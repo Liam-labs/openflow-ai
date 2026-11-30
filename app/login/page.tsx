@@ -92,7 +92,7 @@ function LoginForm() {
           {reset && (
             <details className="text-sm text-white/60">
               <summary className="cursor-pointer">Lost your password?</summary>
-              <p className="mt-2">On the computer or server that runs OpenFlow{reset.inFolder ? ', in the OpenFlow folder,' : ''} run this and choose a new one:</p>
+              <p className="mt-2">On the computer or server that runs OpenFlow{reset.inFolder ? ', in the OpenFlow folder' : ''}, run this and choose a new one:</p>
               <code className="mt-1 block select-all break-all rounded-lg bg-black/40 px-3 py-2 text-white">{reset.command}</code>
             </details>
           )}
