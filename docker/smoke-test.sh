@@ -6,7 +6,11 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 PORT="${SMOKE_PORT:-3920}"
 export OPENFLOW_PORT="$PORT"
-COMPOSE=(docker compose -p openflow-smoke)
+# Its own project and container names, so two runs (or your own install) never remove each other's container.
+RUN_ID="openflow-smoke-$$"
+export OPENFLOW_CONTAINER_NAME="$RUN_ID"
+CTR="$RUN_ID"
+COMPOSE=(docker compose -p "$RUN_ID")
 URL="http://127.0.0.1:$PORT"
 fail=0
 ok()   { echo "  ok    $*"; }
@@ -30,17 +34,17 @@ wait_health && ok "dashboard answers" || { bad "dashboard did not answer"; "${CO
 fresh=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$URL/operations")
 [ "$fresh" = "307 $URL/setup" ] && ok "fresh install: /operations sends you to the setup wizard" || bad "fresh install /operations: expected 307 to $URL/setup, got: $fresh"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/account")" = 200 ] && ok "account settings load on a fresh install" || bad "account settings"
-bind=$(docker inspect openflow --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostIp}}')
+bind=$(docker inspect "$CTR" --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostIp}}')
 [ "$bind" = 127.0.0.1 ] && ok "published on 127.0.0.1 only" || bad "published on $bind"
 curl -s "$URL/api/system/harness-auth" | grep -q '"claude@desktop"' && ok "sign-in list shows Claude Code" || bad "sign-in list"
-agy_version=$(docker exec openflow agy --version 2>&1) && ok "Antigravity runs (agy $(head -1 <<<"$agy_version"))" || bad "agy --version: $agy_version"
-docker exec openflow bash -lc 'command -v agy' >/dev/null && ok "agy is found from a login shell" || bad "agy is not on a login shell's PATH"
+agy_version=$(docker exec "$CTR" agy --version 2>&1) && ok "Antigravity runs (agy $(head -1 <<<"$agy_version"))" || bad "agy --version: $agy_version"
+docker exec "$CTR" bash -lc 'command -v agy' >/dev/null && ok "agy is found from a login shell" || bad "agy is not on a login shell's PATH"
 
 started=$(curl -s -X POST "$URL/api/setup/first-team" -H 'Content-Type: application/json' -d '{"agents":["McKay"],"agentType":"claude"}')
 echo "$started" | grep -q '"started":true' && ok "agent started" || bad "agent start: $started"
 sleep 20
-docker exec openflow tmux ls 2>/dev/null | grep -q collab-agent && ok "agent session is running" || bad "agent session"
-verify=$(docker exec -e DEVFLOW_HOME=/opt/openflow openflow python3 data/scaffolding/sync.py --verify-only 2>&1)   # captured first: grep -q would end the pipe early
+docker exec "$CTR" tmux ls 2>/dev/null | grep -q collab-agent && ok "agent session is running" || bad "agent session"
+verify=$(docker exec -e DEVFLOW_HOME=/opt/openflow "$CTR" python3 data/scaffolding/sync.py --verify-only 2>&1)   # captured first: grep -q would end the pipe early
 # .mcp.json differs from the master by design (the app writes this agent's own tool list), so only missing files and errors count
 grep -q 'McKay:.*missing=0 .*errors=0' <<<"$verify" && ok "agent folder is complete" || bad "agent folder incomplete"
 
@@ -56,10 +60,10 @@ save_step '{"step":5,"data":{}}'
 [ "$setup_ok" = 1 ] && ok "wizard steps 1 to 5 and complete accepted" || bad "wizard steps or complete refused"
 wait_health
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/operations")" = 200 ] && ok "operations page loads once setup is complete (where the wizard ends)" || bad "operations page after setup"
-before=$(docker exec openflow sh -c 'cat /data/openflow.env /opt/openflow/.AppData/api-tokens.json | sha256sum')
-docker restart openflow >/dev/null
+before=$(docker exec "$CTR" sh -c 'cat /data/openflow.env /opt/openflow/.AppData/api-tokens.json | sha256sum')
+docker restart "$CTR" >/dev/null
 wait_health && ok "restart: dashboard answers again" || bad "restart"
-after=$(docker exec openflow sh -c 'cat /data/openflow.env /opt/openflow/.AppData/api-tokens.json | sha256sum')
+after=$(docker exec "$CTR" sh -c 'cat /data/openflow.env /opt/openflow/.AppData/api-tokens.json | sha256sum')
 [ "$before" = "$after" ] && ok "restart: settings and token kept" || bad "restart lost settings"
 
 [ "$fail" = 0 ] && echo "SMOKE TEST PASSED" || echo "SMOKE TEST FAILED"

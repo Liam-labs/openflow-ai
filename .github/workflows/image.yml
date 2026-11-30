@@ -1,0 +1,89 @@
+name: Published image
+# Builds the image strangers pull (Dockerfile --target published) on each release, tests it, pushes it to
+# ghcr.io/liam-labs/openflow-ai for Intel and ARM, and attaches its contents as openflow-linux-x64.tar.gz.
+# The Windows app unpacks that archive with `wsl --import`. A manual run builds and tests without publishing.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/liam-labs/openflow-ai
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build --target published -t openflow-ai:published .
+      - name: Test as a stranger meets it
+        run: docker/published-test.sh openflow-ai:published
+      - name: Push this architecture
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag openflow-ai:published "$IMAGE:$TAG-${{ matrix.arch }}"
+          docker push "$IMAGE:$TAG-${{ matrix.arch }}"
+      - name: Pack the archive for Windows
+        if: matrix.arch == 'amd64'
+        run: |
+          id=$(docker create openflow-ai:published)
+          docker export "$id" | gzip -6 > openflow-linux-x64.tar.gz
+          docker rm "$id" >/dev/null
+          size=$(stat -c %s openflow-linux-x64.tar.gz)
+          echo "openflow-linux-x64.tar.gz: $size bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          # GitHub refuses a release file of 2 GiB or more.
+          [ "$size" -lt 2147483648 ]
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'amd64'
+        with:
+          name: openflow-linux-x64
+          path: openflow-linux-x64.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: One name for both architectures, and latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for name in "$TAG" latest; do
+            docker buildx imagetools create -t "$IMAGE:$name" "$IMAGE:$TAG-amd64" "$IMAGE:$TAG-arm64"
+          done
+      - uses: actions/download-artifact@v8
+        with:
+          name: openflow-linux-x64
+          path: downloads
+      - name: Attach the archive to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" downloads/openflow-linux-x64.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Anyone can pull it without signing in
+        run: |
+          docker logout ghcr.io
+          docker pull "$IMAGE:${{ github.event.release.tag_name }}"

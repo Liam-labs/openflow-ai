@@ -34,6 +34,9 @@ jobs:
       # Some runc versions refuse our seccomp profile when others accept it, so the log says which one this run tested
       - run: docker version && runc --version
       - run: docker/smoke-test.sh
+      # The image a stranger pulls: no Claude Code or Antigravity inside, fetched on first start, memory works offline
+      - name: Published image
+        run: docker build --target published -t openflow-ai:published . && docker/published-test.sh openflow-ai:published
       - name: Fresh server-mode install
         run: docker/vps-verify.sh openflow-ai:local "$GITHUB_SHA" server-install-result.json
       - name: Save server-mode result

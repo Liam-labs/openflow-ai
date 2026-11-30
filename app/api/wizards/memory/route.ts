@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { requireWizardAccess } from '@/lib/wizards/auth';
-import { addAgentAccess, disableMemory, enableMemory, gatherFacts, planMemory, proveMemory, realDeps, skipMemory, MODELS, type Deps, type ModelId } from '@/lib/wizards/memory';
+import { addAgentAccess, bundledVenv, disableMemory, enableMemory, gatherFacts, planMemory, proveMemory, realDeps, skipMemory, MODELS, type Deps, type ModelId } from '@/lib/wizards/memory';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(
 
 async function state(d: Deps) {
   const [facts, record] = await Promise.all([gatherFacts(d), d.readRecord()]);
-  return { facts, plan: planMemory(facts), record: { enabled: record.enabled, skipped: !!record.skipped, stage: record.stage ?? 'none', adopted: !!record.adopted, model: record.model ?? null, mcp: !!record.mcp }, models: MODELS };
+  return { facts, plan: planMemory(facts, bundledVenv(d) ? 'light' : undefined), record: { enabled: record.enabled, skipped: !!record.skipped, stage: record.stage ?? 'none', adopted: !!record.adopted, model: record.model ?? null, mcp: !!record.mcp }, models: MODELS };
 }
 
 export async function GET(request: NextRequest) {
