@@ -1,0 +1,36 @@
+/**
+ * What the app remembers: each server's SSH fingerprint, the app's own key for it, and the web address.
+ * The root password and the setup code are never written here.
+ */
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+
+export function createStore(dir) {
+  const file = path.join(dir, 'openflow.json');
+  const keyFile = (server) => path.join(dir, 'keys', createHash('sha256').update(server).digest('hex').slice(0, 32));
+  const writePrivate = (target, text) => {
+    mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    writeFileSync(target + '.tmp', text, { mode: 0o600 });
+    chmodSync(target + '.tmp', 0o600);
+    renameSync(target + '.tmp', target);
+  };
+  const read = () => {
+    if (!existsSync(file)) return { servers: {}, url: null };
+    // A damaged file must stop the app: silently starting empty would forget a remembered fingerprint.
+    return JSON.parse(readFileSync(file, 'utf8'));
+  };
+  const write = (data) => writePrivate(file, JSON.stringify(data, null, 2) + '\n');
+  return {
+    fingerprint: (server) => read().servers[server]?.fingerprint ?? null,
+    rememberFingerprint(server, fingerprint) {
+      const data = read();
+      data.servers[server] = { ...data.servers[server], fingerprint };
+      write(data);
+    },
+    privateKey: (server) => (existsSync(keyFile(server)) ? readFileSync(keyFile(server), 'utf8') : null),
+    savePrivateKey: (server, key) => writePrivate(keyFile(server), key),
+    url: () => read().url,
+    saveUrl(url) { write({ ...read(), url }); },
+  };
+}

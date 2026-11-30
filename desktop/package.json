@@ -1,0 +1,56 @@
+{
+  "name": "openflow-desktop",
+  "productName": "OpenFlow",
+  "version": "0.1.1",
+  "description": "Installs OpenFlow on your own VPS, then opens it.",
+  "author": "OpenFlow contributors",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "com.openflow.desktop",
+    "productName": "OpenFlow",
+    "npmRebuild": false,
+    "files": [
+      "src/**",
+      "package.json",
+      "!**/node_modules/cpu-features/**",
+      "!**/node_modules/ssh2/lib/protocol/crypto/build/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "OpenFlow-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": {
+        "target": "dmg",
+        "arch": "universal"
+      },
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.developer-tools",
+      "artifactName": "OpenFlow-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}
