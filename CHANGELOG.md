@@ -9,6 +9,8 @@ The install commands always fetch the newest code, so a new install already has 
 ### Fixed
 
 - **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.
+- **Server install on more systems:** `install.sh --server` now works on Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04. It gets Docker and Caddy from their own package sources. On any other system it stops before it changes anything and names the systems that work.
+- **Desktop app, failed install:** the app now shows the real cause of a failed install. It turns off password login on the server only after the install has succeeded.
 
 ## [0.1.0] - 2026-11-30
 
@@ -46,7 +48,7 @@ What a person has run from start to finish: the one-line install on a clean Linu
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
 - **Your own server, three known faults.**
   - The first-login code that the install prints stopped working when OpenFlow started. We fixed this after the release, and a new install has the fix. See "Unreleased" above.
-  - `install.sh --server` fails on Debian 12, Debian 13 and Ubuntu 22.04. It works on Ubuntu 26.04. Ubuntu 24.04 is not proven.
+  - `install.sh --server` failed on Debian 12, Debian 13 and Ubuntu 22.04. We fixed this after the release. Automatic tests now install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only.
   - A free web address is released after about 30 days, because the install does not renew it yet.
 - **Desktop app:** the one-click installer for Windows and Mac is not in this version. It is planned for v0.1.1.
 - **Silent-agent note:** it can appear after 45 seconds while an agent is still thinking. The agent still answers.
