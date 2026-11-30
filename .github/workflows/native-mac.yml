@@ -32,3 +32,83 @@ jobs:
           ./scripts/setup
       - name: Unit tests for the process helpers
         run: npx vitest run tests/unit/proc-info.test.ts tests/unit/agent-liveness.test.ts tests/unit/rollout-base.test.ts
+      - name: Start the app, check login and setup, and start one stub agent
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stub-bin"
+          cat > "$RUNNER_TEMP/stub-bin/claude" <<'EOF'
+          #!/usr/bin/env bash
+          trap 'exit 0' TERM INT
+          printf 'stub-claude ready (? for shortcuts)\n'
+          while true; do sleep 5; done
+          EOF
+          chmod +x "$RUNNER_TEMP/stub-bin/claude"
+          export PATH="$RUNNER_TEMP/stub-bin:$PATH"
+          [ "$(command -v claude)" = "$RUNNER_TEMP/stub-bin/claude" ]
+
+          APP_PID=""
+          cleanup() {
+            rc=$?
+            if [ -n "$APP_PID" ] && kill -0 "$APP_PID" 2>/dev/null; then
+              kill "$APP_PID" 2>/dev/null || true
+              wait "$APP_PID" 2>/dev/null || true
+            fi
+            tmux kill-server >/dev/null 2>&1 || true
+            if [ "$rc" -ne 0 ]; then
+              echo "=== openflow.log ==="
+              cat "$RUNNER_TEMP/openflow.log" 2>/dev/null || true
+              echo "=== collab-claude-debug.log ==="
+              cat /tmp/collab-claude-debug.log 2>/dev/null || true
+              ls -la /tmp/collab-* 2>/dev/null || true
+            fi
+          }
+          trap cleanup EXIT
+
+          npm start > "$RUNNER_TEMP/openflow.log" 2>&1 &
+          APP_PID=$!
+
+          ready=0
+          for _ in $(seq 1 60); do
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "App exited prematurely" >&2
+              exit 1
+            fi
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health)" = 200 ]; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$ready" = 1 ]
+
+          login_code=$(curl -s -o "$RUNNER_TEMP/login.html" -w '%{http_code}' http://127.0.0.1:3000/login)
+          [ "$login_code" = 200 ]
+          grep -q 'OpenFlow' "$RUNNER_TEMP/login.html"
+
+          setup_code=$(curl -s -o "$RUNNER_TEMP/setup.html" -w '%{http_code}' http://127.0.0.1:3000/setup)
+          [ "$setup_code" = 200 ]
+          grep -q 'OpenFlow' "$RUNNER_TEMP/setup.html"
+
+          fresh=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:3000/operations)
+          [ "$fresh" = "307 http://127.0.0.1:3000/setup" ]
+
+          started=$(curl -fsS -X POST http://127.0.0.1:3000/api/setup/first-team \
+            -H 'Content-Type: application/json' \
+            -d '{"agents":["McKay"],"agentType":"claude"}')
+          echo "$started"
+          echo "$started" | grep -q '"started":true'
+
+          agent_ok=0
+          for _ in $(seq 1 20); do
+            if tmux ls 2>/dev/null | grep -q 'collab-agent-' && ls /tmp/collab-ready-*.json >/dev/null 2>&1; then
+              agent_ok=1
+              break
+            fi
+            sleep 1
+          done
+          [ "$agent_ok" = 1 ]
+
+          curl -fsS http://127.0.0.1:3000/api/collab/pty | grep -q '"status":"ready"'
+          verify=$(DEVFLOW_HOME="$PWD" python3 data/scaffolding/sync.py --verify-only 2>&1)
+          echo "$verify"
+          grep -q 'McKay:.*missing=0 .*errors=0' <<<"$verify"
