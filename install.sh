@@ -2,7 +2,8 @@
 # One-line installer for OpenFlow:
 #   Local machine:  curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
 #   Bare VPS:       curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh -s -- --server
-# Local mode checks for git, clones/updates OpenFlow, and runs ./scripts/setup (installs nothing by itself).
+# Local mode lists the tools this computer lacks, asks once, installs them (apt or brew), clones/updates OpenFlow,
+# runs ./scripts/setup and starts OpenFlow.
 # Server mode (--server) runs on Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04. It installs Docker and Compose from
 # Docker's package source, Caddy from Caddy's, and git and Python cryptography from the system's,
 # clones/updates OpenFlow, runs ./scripts/setup-server, and prints OPENFLOW_RESULT {"url":"...","setupCode":"..."}.
@@ -185,13 +186,134 @@ if [ "$SERVER_MODE" = 1 ]; then
     exec ./scripts/setup-server "$@"
 fi
 
-if ! command -v git >/dev/null 2>&1; then
-    echo "install: git is required before OpenFlow can be downloaded." >&2
-    echo "  Install git first: $(git_install_hint)" >&2
-    echo "  Then run this command again." >&2
-    exit 1
+# ---- This computer: find what is missing, ask once, install it on yes ----
+# Node 20 or newer, npm, tmux, git, Python 3.10 or newer with pexpect, and Claude Code when no AI tool is installed.
+# apt (Ubuntu, Debian, WSL) and brew (Mac) are installed automatically. Other systems get the commands to run.
+
+node_ok() {
+    command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || return 1
+    major=$(node --version 2>/dev/null | sed 's/^v//; s/\..*//')
+    [ -n "$major" ] && [ "$major" -ge 20 ] 2>/dev/null
+}
+python_ok() {
+    command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null
+}
+not_windows() {  # WSL puts Windows programs on PATH. They cannot build or run OpenFlow.
+    found=$(command -v "$1" 2>/dev/null) || return 1
+    case "$found" in /mnt/*) return 1 ;; esac
+}
+
+find_missing_tools() {
+    MISSING=""
+    not_windows git || MISSING="$MISSING git"
+    node_ok || MISSING="$MISSING node"
+    not_windows tmux || MISSING="$MISSING tmux"
+    python_ok || MISSING="$MISSING python"
+    { python_ok && python3 -c 'import pexpect' 2>/dev/null; } || MISSING="$MISSING pexpect"
+    not_windows claude || not_windows codex || MISSING="$MISSING claude"
+}
+
+tool_manager() {
+    if [ "$(uname -s 2>/dev/null)" = Darwin ]; then
+        command -v brew >/dev/null 2>&1 && echo brew || echo no-brew
+    elif command -v apt-get >/dev/null 2>&1; then
+        echo apt
+    else
+        echo other
+    fi
+}
+
+# The commands for the missing tools, one per line, as they will run (shown before the question).
+tool_commands() {
+    case "$1" in
+    apt)
+        pkgs="ca-certificates curl"
+        for t in $MISSING; do
+            case "$t" in
+                git) pkgs="$pkgs git" ;; tmux) pkgs="$pkgs tmux" ;; python) pkgs="$pkgs python3" ;; pexpect) pkgs="$pkgs python3-pexpect" ;;
+            esac
+        done
+        echo "$SUDO apt-get update"
+        echo "$SUDO apt-get install -y $pkgs"
+        case " $MISSING " in *" node "*)
+            # Node from NodeSource: the system's own Node is older than 20 on Ubuntu 22.04 and 24.04.
+            echo "curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO bash -"
+            echo "$SUDO apt-get install -y nodejs" ;;
+        esac
+        case " $MISSING " in *" claude "*) echo "$SUDO npm install -g @anthropic-ai/claude-code" ;; esac
+        ;;
+    brew)
+        pkgs=""
+        for t in $MISSING; do
+            case "$t" in git) pkgs="$pkgs git" ;; node) pkgs="$pkgs node" ;; tmux) pkgs="$pkgs tmux" ;; python) pkgs="$pkgs python" ;; esac
+        done
+        [ -z "$pkgs" ] || echo "brew install$pkgs"
+        case " $MISSING " in *" pexpect "*) echo "python3 -m pip install --user --break-system-packages pexpect" ;; esac
+        case " $MISSING " in *" claude "*) echo "npm install -g @anthropic-ai/claude-code" ;; esac
+        ;;
+    esac
+}
+
+# The answer: OPENFLOW_INSTALL_ANSWER (tests and scripted runs), else the terminal. curl | sh gives the script on stdin,
+# so the question is read from /dev/tty. With no terminal there is no answer.
+ask_yes() {
+    case "${OPENFLOW_INSTALL_ANSWER:-}" in [yY]*) return 0 ;; [nN]*) return 1 ;; esac
+    # Try /dev/tty in a sub-shell first: a failed redirection on `exec` would end the whole script in dash.
+    ( : </dev/tty ) 2>/dev/null || return 2
+    exec 3</dev/tty
+    printf '%s' "$1" > /dev/tty
+    answer=""
+    read -r answer <&3 || answer=n
+    exec 3<&-
+    case "$answer" in "" | [yY] | [yY][eE][sS]) return 0 ;; *) return 1 ;; esac
+}
+
+install_local_tools() {
+    [ "${OPENFLOW_SKIP_TOOL_CHECK:-0}" = 1 ] && return 0   # tests of the download step only
+    find_missing_tools
+    [ -n "$MISSING" ] || return 0
+    manager=$(tool_manager)
+    SUDO=""
+    if [ "$(id -u 2>/dev/null || echo 0)" != 0 ] && [ "$manager" = apt ]; then SUDO=sudo; fi
+    echo "OpenFlow needs these on this computer:$MISSING"
+    if [ "$manager" = no-brew ]; then
+        echo "  Install Homebrew first from https://brew.sh, then run this command again."
+        exit 1
+    fi
+    if [ "$manager" = other ] || { [ -n "$SUDO" ] && ! command -v sudo >/dev/null 2>&1; }; then
+        echo "  Install them with your system's package manager (git: $(git_install_hint)), then run this command again."
+        exit 1
+    fi
+    echo "These commands will install them:"
+    tool_commands "$manager" | sed 's/^/    /'
+    status=0
+    ask_yes "Install these now? [Y/n] " || status=$?
+    if [ "$status" != 0 ]; then
+        [ "$status" = 2 ] && echo "There is no terminal to ask, so nothing was installed."
+        echo "Run the commands above yourself, then run this command again."
+        exit 1
+    fi
+    # `|| exit` on each command: set -e does not apply inside a pipe's left side or a sub-shell.
+    tool_commands "$manager" | while IFS= read -r command; do
+        echo "+ $command"
+        sh -c "$command" </dev/null || exit 1
+    done || { echo "install: error: a command above failed. Fix what it says, then run this command again." >&2; exit 1; }
+    hash -r 2>/dev/null || true
+    find_missing_tools
+    if [ -n "$MISSING" ]; then
+        echo "install: error: still missing after the install:$MISSING" >&2
+        exit 1
+    fi
+    echo "Everything OpenFlow needs is installed."
+}
+
+if [ "${OPENFLOW_TOOLS_ONLY:-0}" = 1 ]; then
+    install_local_tools
+    exit 0
 fi
 
+install_local_tools
 sync_checkout
 cd "$TARGET_DIR"
-exec ./scripts/setup "$@"
+# One yes is enough: setup starts OpenFlow at the end instead of asking again.
+OPENFLOW_START_AFTER_SETUP=1 exec ./scripts/setup "$@"
