@@ -359,6 +359,10 @@
       "kind": "openflow-only"
     },
     {
+      "path": "tests/unit/chromium-seccomp.test.ts",
+      "kind": "openflow-only"
+    },
+    {
       "path": "tests/unit/browser-container-profile.test.ts",
       "kind": "openflow-only"
     },

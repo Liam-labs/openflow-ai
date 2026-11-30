@@ -15,7 +15,7 @@ Implementation references: [Tailscale userspace mode](https://tailscale.com/docs
 
 ## Browser and memory runtime
 
-Container images include Chromium, its sandbox, Python venv and the pinned Qdrant binary. Compose uses `docker/chromium-seccomp.json`, the [Playwright Chromium sandbox profile](https://github.com/microsoft/playwright/blob/main/utils/docker/seccomp_profile.json), to allow unprivileged user namespaces while retaining syscall filtering. Chromium runs as the app user with its sandbox enabled. Direct Docker invocations must supply `--security-opt seccomp=/absolute/path/to/docker/chromium-seccomp.json`. No `--privileged`, host Docker socket, or sandbox-disable flag is needed.
+Container images include Chromium, its sandbox, Python venv and the pinned Qdrant binary. Compose uses `docker/chromium-seccomp.json`, the [Playwright Chromium sandbox profile](https://github.com/microsoft/playwright/blob/main/utils/docker/seccomp_profile.json), to allow unprivileged user namespaces while retaining syscall filtering. OpenFlow adds two rules to it so that the container also starts with `runc` 1.3.3 (see `docker/chromium-seccomp.NOTICE`). Chromium runs as the app user with its sandbox enabled. Direct Docker invocations must supply `--security-opt seccomp=/absolute/path/to/docker/chromium-seccomp.json`. No `--privileged`, host Docker socket, or sandbox-disable flag is needed.
 
 The memory wizard starts Qdrant only when requested, binds it to loopback and stores its database in the app data volume. Enabled memory restarts with OpenFlow; undo stops the process and retains data unless deletion is selected. Native installs keep their existing Docker-backed behavior. The source image is the same pinned Qdrant digest used by the native wizard.
 

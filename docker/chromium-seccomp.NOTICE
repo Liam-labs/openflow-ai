@@ -1,5 +1,12 @@
-Chromium seccomp profile copied unmodified from Microsoft Playwright:
+Chromium seccomp profile from Microsoft Playwright, changed by OpenFlow:
 https://github.com/microsoft/playwright/blob/main/utils/docker/seccomp_profile.json
 Retrieved 2026-11-02. Copyright Microsoft Corporation. Apache License 2.0;
 see chromium-seccomp.LICENSE. The profile retains default-deny syscall filtering
 and permits the unprivileged namespace operations needed by Chromium's sandbox.
+
+OpenFlow change (2026-11-30): two rules added at the end of "syscalls". openat2 is
+allowed, because runc 1.3.3 needs it to start the container (Docker's own default
+profile allows it too). open_tree, move_mount, fsopen, fsconfig, fsmount, fspick,
+pidfd_open, clone3 and close_range are listed as "not implemented" (ENOSYS), which
+is the answer they gave before openat2 was listed. Keep both rules when you update
+this profile from upstream.
