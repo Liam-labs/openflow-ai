@@ -110,7 +110,9 @@ PY
     record server_health_probe fail 'Current image local health probe fails in server mode'
   fi
   # The first-login code: an expired code is replaced at start, and the code the installer prints survives starts and restarts.
-  if [[ $(code_hash) != "$expired_hash" ]] && docker logs "$name" 2>&1 | grep -qE '^[A-Za-z0-9_-]{40,}$'; then
+  # Read the whole log first: with pipefail, grep -q ending the pipe early can fail docker logs with SIGPIPE.
+  start_log=$(docker logs "$name" 2>&1)
+  if [[ $(code_hash) != "$expired_hash" ]] && grep -qE '^[A-Za-z0-9_-]{40,}$' <<< "$start_log"; then
     record setup_code_expired pass 'An expired code was replaced at start and the fresh code is in the log'
   else
     record setup_code_expired fail 'An expired code was not replaced with a fresh code in the log'
