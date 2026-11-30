@@ -21,6 +21,15 @@ export function parseResult(line) {
   return { url, setupCode };
 }
 
+// The start of a line that apt, git, Docker, Python or install.sh uses to report a failure.
+const FAILURE = /^(E: |error\b|fatal: |install: |[A-Za-z_.]*(Error|Exception): |failed to )/i;
+
+/** The line that best explains why the install stopped: the last failure line, or else the last line. */
+export function errorLine(lines) {
+  const said = lines.map((line) => line.trim()).filter(Boolean);
+  return said.findLast((line) => FAILURE.test(line)) ?? said.at(-1) ?? null;
+}
+
 /** The https origin of an address, or null. */
 export function siteOrigin(value) {
   try {

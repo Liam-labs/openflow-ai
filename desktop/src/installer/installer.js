@@ -1,6 +1,6 @@
 /* global window, document */
 const $ = (id) => document.getElementById(id);
-const ORDER = ['connect', 'secure', '1', '2', '3'];
+const ORDER = ['connect', 'secure', '1', '2', '3', 'lock'];
 const logLines = [];
 let warningText = '';
 

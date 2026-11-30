@@ -69,3 +69,5 @@ resend.com                 # docs link and the page where the user creates a Res
 typesafe.ai                # link the user opens to create a TypeSafe key
 vercel.com                 # docs link in the connector catalogue
 www.pexels.com             # docs link and the page where the user creates a Pexels key
+download.docker.com  # install.sh --server: Docker's signed package source and its key, on the server being installed
+dl.cloudsmith.io  # install.sh --server: Caddy's signed package source and its key, on the server being installed

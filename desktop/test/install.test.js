@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { install, parseServer } from '../src/lib/install.js';
 import { createStore } from '../src/lib/store.js';
+import { errorLine } from '../src/lib/result.js';
 import { stubVps, PASSWORD, CODE } from './stub-server.js';
 
 const newDir = () => mkdtempSync(path.join(tmpdir(), 'openflow-desktop-'));
@@ -22,9 +23,9 @@ test('password used once, key-only login proven, password login turned off only 
   const result = await go();
   assert.deepEqual(vps.state.events, [
     'login:password', 'password:add-key',
+    'login:key', 'key:install', // the install runs before password login is touched
     'login:key', 'key:disable-password',
     'login:key', // still able to get in after the change
-    'key:install',
   ]);
   assert.equal(vps.state.passwordsSeen, 1);
   assert.equal(vps.state.passwordLogin, false);
@@ -46,9 +47,33 @@ test('a key that never reaches the server leaves password login on', () => withV
   assert.ok(!vps.state.events.some((e) => /disable-password|install/.test(e)));
 }));
 
+test('a failed install leaves password login on and shows the line that explains it', () => {
+  const installOutput = [
+    '[1/4] Installing required server packages (Docker, Compose, Caddy, git)...',
+    'debconf: delaying package configuration, since apt-utils is not installed',
+    'Setting up liberror-perl (0.17029-2) ...',
+    'E: Unable to locate package docker-compose-plugin',
+    'Reading package lists...',
+    '',
+  ].join('\n');
+  return withVps({ installOutput, installExit: 100 }, async ({ vps, go }) => {
+    await assert.rejects(go(), { message: 'The server installer stopped. E: Unable to locate package docker-compose-plugin' });
+    assert.equal(vps.state.passwordLogin, true);
+    assert.ok(!vps.state.events.some((e) => /disable-password/.test(e)));
+  });
+});
+
+test('the red message is the last failure line, or else the last line', () => {
+  assert.equal(errorLine(['E: first', 'ERROR: failed to solve: no space left on device', 'tidying up']), 'ERROR: failed to solve: no space left on device');
+  assert.equal(errorLine(['[3/4] Configuring...', 'Address provisioning did not finish', '  ']), 'Address provisioning did not finish');
+  assert.equal(errorLine(["install: this server runs Debian 11.", '  Nothing was changed.']), 'install: this server runs Debian 11.');
+  assert.equal(errorLine([]), null);
+});
+
 test('if the key stops working after the change, the change is undone', () => {
   const refuseKeys = (state) => !state.passwordLogin;
   return withVps({ refuseKeys }, async ({ vps, events, go }) => {
+    // The key must work for the install, then stop once password login is off.
     const result = await go();
     assert.ok(vps.state.events.includes('key:restore-password'));
     assert.equal(vps.state.passwordLogin, true);

@@ -7,7 +7,7 @@ This page takes you from a new rented server to the OpenFlow setup wizard. You t
 | You need | Detail |
 |---|---|
 | A rented Linux server (a VPS) | Any provider. The provider charges you every month, and the price depends on the provider and the size. OpenFlow charges nothing. |
-| A supported system | Ubuntu 26.04 or 24.04. We tested 26.04 on a real server. Debian 12, Debian 13 and Ubuntu 22.04 do not work yet. |
+| A supported system | Debian 12 or 13, or Ubuntu 22.04, 24.04 or 26.04. We tested 26.04 on a real server. Our automatic tests install the packages on all five in containers. |
 | Size | We run OpenFlow on a server with 4 CPU cores and 16 GB of memory. We have not tested smaller servers. The install builds the app on the server, so we suggest at least 4 GB of memory. |
 | `root` access | The server's address and its `root` password or SSH key. Your provider sends these when the server is ready. |
 | Ports 80 and 443 open | Both must be reachable from the internet. Check your provider's firewall page. |
@@ -21,7 +21,7 @@ Sign in to the server as `root`. Then run:
 
 The command does this:
 
-1. It installs Docker, Caddy and git if they are missing.
+1. It installs Docker, Caddy and git if they are missing. Docker and Caddy come from their makers' own package sources. If Docker is already there, it keeps it.
 2. It downloads OpenFlow into `/opt/openflow-ai`.
 3. It gives your server a free web address, gets an HTTPS certificate and builds and starts OpenFlow. The build takes several minutes.
 
@@ -62,8 +62,8 @@ Run this on the server and choose a new one:
 
     docker exec -it openflow scripts/devflow-password set
 
-**The install stops with "Unable to locate package".**
-Your server runs a system that is not supported yet. Reinstall the server with Ubuntu 26.04 or 24.04 from your provider's control panel, then run the install command again.
+**The install says "this server runs" a system, then stops.**
+That system is not supported. Nothing was changed. Reinstall the server with one of the systems above from your provider's control panel, then run the install command again.
 
 **"Too many names were requested from your address today."**
 The names service gives one server address three new names a day. Wait a day, then run the install command again. Running the command again on a server that already has a name keeps that name.
@@ -83,7 +83,7 @@ The names service hands out a limited number of new names each week. Try again l
 
 OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. The app is not released yet. It is planned for v0.1.1, and this page will link to the download then.
 
-The app turns off password login on the server after it has added its own key. After that, use the app or your provider's web console to reach the server.
+The app turns off password login on the server only after the install has worked. After that, use the app or your provider's web console to reach the server.
 
 ## Start, stop and update
 

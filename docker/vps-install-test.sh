@@ -1,22 +1,40 @@
 #!/bin/bash
-# Fresh Debian container check for `install.sh --server` with a stub HTTPS names registry.
-# Proves package bootstrap, clone, setup-server, Ed25519 claim/confirm, setup-code issuance,
-# OPENFLOW_RESULT output, and idempotent re-run claim reuse inside a clean Debian Bookworm container.
+# `install.sh --server` in a clean container of one release, with a stub HTTPS names registry.
+# Usage: docker/vps-install-test.sh [IMAGE]   (debian:12, debian:13, ubuntu:22.04, ubuntu:24.04 or ubuntu:26.04)
+# The packages are real: they come from the same sources a new server uses. Then docker, caddy and systemctl are
+# stubbed (a container has no daemons) while setup-server runs: clone, name claim, setup code, OPENFLOW_RESULT, re-run.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMAGE="${1:-debian:12}"
 
 docker run --rm \
   -v "${REPO_ROOT}:/src:ro" \
-  debian:bookworm-slim \
+  "$IMAGE" \
   bash -euo pipefail -c '
 export DEBIAN_FRONTEND=noninteractive
+# A new server has none of what OpenFlow needs. Git, Python and cryptography are added here only to build the test
+# fixtures below; Docker, Compose and Caddy are left for install.sh, which is what this checks.
 apt-get update -qq
-apt-get install -y -qq git python3 python3-cryptography ca-certificates >/dev/null
+apt-get install -y -qq git python3 python3-cryptography ca-certificates curl >/dev/null
+! command -v docker && ! command -v caddy
 
 # Prepare local origin git repo from mounted source working tree
 mkdir -p /tmp/work
 cp -a /src/install.sh /src/scripts /src/docker /src/docker-compose.yml /tmp/work/
+# setup-server is wrapped: first it proves the installed programs run, then it puts the daemon stubs in front.
+mv /tmp/work/scripts/setup-server /tmp/work/scripts/setup-server.real
+cat >/tmp/work/scripts/setup-server <<'"'"'SH'"'"'
+#!/bin/sh
+set -eu
+/usr/bin/docker --version
+/usr/bin/docker compose version
+/usr/bin/docker buildx version
+/usr/bin/caddy version
+echo REAL_SERVER_PACKAGES_OK
+PATH="/tmp/fake-bin:$PATH" exec "$(dirname "$0")/setup-server.real" "$@"
+SH
+chmod +x /tmp/work/scripts/setup-server
 git -C /tmp/work init -q -b main
 git -C /tmp/work config user.name "Test"
 git -C /tmp/work config user.email "test@example.com"
@@ -133,7 +151,6 @@ esac
 exit 0
 SH
 chmod +x /tmp/fake-bin/caddy /tmp/fake-bin/systemctl /tmp/fake-bin/docker
-export PATH="/tmp/fake-bin:$PATH"
 
 # Override only the public-port-443 TLS check for the stub host (keeps registry TLS real via SSL_CERT_FILE)
 mkdir -p /tmp/pyhook
@@ -174,6 +191,7 @@ export PYTHONPATH="/tmp/pyhook"
 OUT1=$(OPENFLOW_REPO_URL="file:///tmp/origin.git" OPENFLOW_DIR="/opt/openflow-ai" \
   sh /src/install.sh --server --image openflow-ai:test --registry https://127.0.0.1:18787 --ip 9.9.9.9)
 echo "$OUT1"
+echo "$OUT1" | grep -qx REAL_SERVER_PACKAGES_OK
 LINE1=$(echo "$OUT1" | grep "^OPENFLOW_RESULT " | tail -n 1)
 python3 - "$LINE1" <<'"'"'PY'"'"'
 import json, sys
@@ -191,6 +209,7 @@ PY
 OUT2=$(OPENFLOW_REPO_URL="file:///tmp/origin.git" OPENFLOW_DIR="/opt/openflow-ai" \
   sh /src/install.sh --server --image openflow-ai:test --registry https://127.0.0.1:18787 --ip 9.9.9.9)
 echo "$OUT2"
+echo "$OUT2" | grep -q "Required server packages are already installed"
 LINE2=$(echo "$OUT2" | grep "^OPENFLOW_RESULT " | tail -n 1)
 python3 - "$LINE2" <<'"'"'PY'"'"'
 import json, sys
@@ -199,6 +218,6 @@ payload = json.loads(sys.argv[1].split(" ", 1)[1])
 assert payload["url"] == "https://calm-otter-4821.my.openflow-ai.com", payload
 calls = [json.loads(l) for l in Path("/tmp/registry-calls.jsonl").read_text().splitlines()]
 assert sum(1 for c in calls if c["path"] == "/v1/claim") == 1, f"expected 1 claim, got {calls}"
-print("DEBIAN_VPS_INSTALL_SMOKE_OK")
+print("VPS_INSTALL_SMOKE_OK")
 PY
 '

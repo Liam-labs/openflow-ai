@@ -11,13 +11,13 @@
   <main>
     <section id="ask" aria-labelledby="ask-title">
       <h1 id="ask-title">Where is your VPS?</h1>
-      <p class="lead">Your provider’s “your server is ready” email has both of these: the server’s IP address and the root password.</p>
+      <p class="lead">Your provider’s “your server is ready” email has both of these: the server’s IP address and the root password. The server needs Debian 12 or 13, or Ubuntu 22.04, 24.04 or 26.04.</p>
       <form id="form">
         <label for="server">Server address</label>
         <input id="server" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="203.0.113.10" required autofocus>
         <label for="password">Root password</label>
         <input id="password" type="password" autocomplete="off" aria-describedby="password-help">
-        <p id="password-help" class="help">Used once to add this app’s own key, then password login is turned off. It is never saved. Trying again after the key was added needs no password.</p>
+        <p id="password-help" class="help">Used once to add this app’s own key. After the install works, password login is turned off. The password is never saved. Trying again after the key was added needs no password.</p>
         <p id="ask-error" class="error" role="alert" hidden></p>
         <button type="submit">Install OpenFlow</button>
       </form>
@@ -28,10 +28,11 @@
       <p class="lead">This takes a few minutes. Keep this window open.</p>
       <ol id="ticks" aria-live="polite">
         <li data-key="connect">Connect to your server</li>
-        <li data-key="secure">Add this app’s key and turn off password login</li>
+        <li data-key="secure">Add this app’s own key to the server</li>
         <li data-key="1">Install Docker and the web server</li>
         <li data-key="2">Download OpenFlow</li>
         <li data-key="3">Set up your web address and start OpenFlow</li>
+        <li data-key="lock">Turn off password login</li>
       </ol>
       <p id="fingerprint" class="help" hidden>Server fingerprint (remembered): <code></code></p>
       <p id="warning" class="warning" role="status" hidden></p>

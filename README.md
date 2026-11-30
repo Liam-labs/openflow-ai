@@ -111,7 +111,7 @@ The first build takes a few minutes. Then open <http://localhost:3000> and follo
 
 **What you need**
 
-- A rented Linux server (a VPS) running Ubuntu 26.04 or 24.04, with `root` access. A provider charges for it every month. OpenFlow charges nothing.
+- A rented Linux server (a VPS) running Debian 12 or 13, or Ubuntu 22.04, 24.04 or 26.04, with `root` access. A provider charges for it every month. OpenFlow charges nothing.
 - Ports 80 and 443 open to the internet.
 - One AI account from the list above.
 
