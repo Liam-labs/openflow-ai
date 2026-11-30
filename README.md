@@ -31,11 +31,17 @@ Plus **at least one AI tool and its account**, installed before the wizard's las
 - **Claude Code:** `npm install -g @anthropic-ai/claude-code`, then either press **Sign in to Claude Code** in the setup wizard or give the wizard an Anthropic API key.
 - **Codex:** install it from its own instructions, then press **Sign in to Codex** in the setup wizard.
 
-`./scripts/setup` does not install these or check for them: it says "ready" when OpenFlow itself is built. If no AI tool is installed, the agents cannot start. On Windows with WSL2, install the tools inside WSL, not on Windows.
+`./scripts/setup` checks for Claude Code and Codex and prints the exact install command if neither is found. It never installs tools for you automatically. If no AI tool is installed, OpenFlow still builds, but the example agents cannot start until you install one. On Windows with WSL2, install the tools inside WSL, not on Windows.
 
 Native Windows is not supported yet.
 
 ## Quick start
+
+One-line install (checks for `git`, downloads OpenFlow, checks your tools, builds, and offers to start):
+
+    curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
+
+Or install manually:
 
     git clone https://github.com/Liam-labs/openflow-ai.git
     cd openflow-ai

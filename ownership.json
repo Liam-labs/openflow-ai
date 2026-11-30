@@ -653,6 +653,14 @@
     {
       "path": "tests/unit/broker-start-agent.test.ts",
       "kind": "openflow-only"
+    },
+    {
+      "path": "install.sh",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "tests/test_install_sh.py",
+      "kind": "openflow-only"
     }
   ]
 }
