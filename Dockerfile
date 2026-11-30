@@ -1,7 +1,7 @@
 # OpenFlow in one container: the dashboard, the agent runner (tmux + python) and the Claude Code and Codex programs.
 # For Mac (Docker Desktop, OrbStack, Colima) and for anyone who prefers a container on Linux. Native install: see the README.
 # The build needs no secrets. Your logins and data live in the /data volume, never in the image.
-FROM qdrant/qdrant@sha256:12364fe851b9f17356fc88189fc06d1b521262e04659ec7345975b00c9246a10 AS memory-database
+FROM qdrant/qdrant@sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac AS memory-database
 FROM node:22-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
