@@ -1,4 +1,6 @@
 /** The only bridge into the installer page. The OpenFlow window never loads this. */
+// A sandboxed preload must be CommonJS.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('openflow', {
