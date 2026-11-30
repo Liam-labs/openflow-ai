@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFlow</title>
+  <link rel="stylesheet" href="installer.css">
+</head>
+<body>
+  <main>
+    <section id="ask" aria-labelledby="ask-title">
+      <h1 id="ask-title">Where is your VPS?</h1>
+      <p class="lead">Your provider’s “your server is ready” email has both of these: the server’s IP address and the root password.</p>
+      <form id="form">
+        <label for="server">Server address</label>
+        <input id="server" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="203.0.113.10" required autofocus>
+        <label for="password">Root password</label>
+        <input id="password" type="password" autocomplete="off" aria-describedby="password-help">
+        <p id="password-help" class="help">Used once to add this app’s own key, then password login is turned off. It is never saved. Trying again after the key was added needs no password.</p>
+        <p id="ask-error" class="error" role="alert" hidden></p>
+        <button type="submit">Install OpenFlow</button>
+      </form>
+    </section>
+
+    <section id="working" aria-labelledby="working-title" hidden>
+      <h1 id="working-title" tabindex="-1">Setting up your server</h1>
+      <p class="lead">This takes a few minutes. Keep this window open.</p>
+      <ol id="ticks" aria-live="polite">
+        <li data-key="connect">Connect to your server</li>
+        <li data-key="secure">Add this app’s key and turn off password login</li>
+        <li data-key="1">Install Docker and the web server</li>
+        <li data-key="2">Download OpenFlow</li>
+        <li data-key="3">Set up your web address and start OpenFlow</li>
+      </ol>
+      <p id="fingerprint" class="help" hidden>Server fingerprint (remembered): <code></code></p>
+      <p id="warning" class="warning" role="status" hidden></p>
+      <details id="details"><summary>Show what the server says</summary><pre id="log"></pre></details>
+      <p id="work-error" class="error" role="alert" hidden></p>
+      <button id="back" type="button" hidden>Back</button>
+    </section>
+
+    <section id="ready" aria-labelledby="ready-title" hidden>
+      <h1 id="ready-title" tabindex="-1">Your OpenFlow is ready</h1>
+      <p class="lead">Your web address:</p>
+      <p><button id="link" type="button" class="linklike"></button></p>
+      <p id="ready-warning" class="warning" role="status" hidden></p>
+      <button id="open" type="button">Open</button>
+      <p class="help">You will choose your own password on the next screen. The web address can take a minute to answer the first time.</p>
+    </section>
+  </main>
+  <script src="installer.js"></script>
+</body>
+</html>
