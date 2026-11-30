@@ -86,3 +86,18 @@ def test_native_server_default_uses_the_installer_selected_name_without_host_inp
             assert setup.main(['--repo', str(repo), '--server', '--no-install', '--no-build']) == 0
         assert '--public-state' in calls[0]
         assert setup.parse_env((repo / '.env').read_text())['OPENFLOW_HOST'] == 'calm-otter-4821.my.openflow-ai.com'
+
+
+def test_macos_homebrew_hints_work_without_keg_only_or_pep668_failures():
+    rows = {
+        row['name']: row
+        for row in setup.check_prerequisites(
+            'brew',
+            which=lambda _cmd: None,
+            version_of=lambda _cmd: '',
+            python_version=(3, 12),
+            has_pexpect=False,
+        )
+    }
+    assert rows['node']['fix'] == 'brew install node'
+    assert '--break-system-packages' in rows['pexpect (Python module)']['fix']
