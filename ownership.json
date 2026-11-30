@@ -60,7 +60,7 @@
     },
     {
       "path": "Dockerfile",
-      "kind": "core"
+      "kind": "openflow-only"
     },
     {
       "path": "README.md",
