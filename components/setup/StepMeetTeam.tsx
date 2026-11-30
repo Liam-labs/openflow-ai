@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Users, Loader2, CheckCircle, AlertTriangle, Send } from 'lucide-react';
+import { Users, Loader2, CheckCircle, AlertTriangle, Send, Coffee } from 'lucide-react';
 import { HUMAN_ROUTING_NAME } from '@/lib/human-identity';
 import { PRODUCT_NAME } from '@/lib/brand';
 import { SetupSelect } from '@/components/setup/SetupSelect';
@@ -94,6 +94,10 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
   const [started, setStarted] = useState<string[]>([]);
   const [assistantChannelId, setAssistantChannelId] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  // The sample project button: offered only when this install has the sample (the route answers), used once per run.
+  const [sampleOffered, setSampleOffered] = useState(false);
+  const [sample, setSample] = useState<{ state: 'idle' | 'sending' | 'sent' | 'error'; error?: string; pageUrl?: string; pagePath?: string; ready?: boolean }>({ state: 'idle' });
+  const joinedIdRef = useRef<string | null>(null);
   const stopRef = useRef(false);
   // Ids of the messages already in the channel when this run started. A reused channel (BUG-53) may hold replies from an
   // earlier run; only messages whose id is not in here count as an answer to this run's hello (BUG-54).
@@ -116,11 +120,47 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
         setFolder(json.defaultWorkingDirectory || '');
       })
       .catch(() => !cancelled && setLoadError(`Could not reach ${PRODUCT_NAME} to load the example agents.`));
+    fetch('/api/setup/sample-project')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => { if (!cancelled && json?.available) setSampleOffered(true); })
+      .catch(() => { /* no sample on this install: no button */ });
     return () => {
       cancelled = true;
       stopRef.current = true;
     };
   }, []);
+
+  // Once the sample is sent, check every few seconds whether the team has written index.html, so the link says when it is ready.
+  useEffect(() => {
+    if (sample.state !== 'sent' || sample.ready || !channelId) return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const json = await (await fetch(`/api/setup/sample-project?channelId=${encodeURIComponent(channelId)}&check=1`)).json();
+        if (!cancelled && json?.ready) setSample((s) => ({ ...s, ready: true }));
+      } catch { /* try again next time */ }
+    }, 5_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [sample.state, sample.ready, channelId]);
+
+  const startSample = async () => {
+    if (!channelId || !joinedIdRef.current) return;
+    setSample({ state: 'sending' });
+    try {
+      const res = await fetch('/api/setup/sample-project', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId, agents: started }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || 'Could not set up the sample project.');
+      const sent = await postCollab({ action: 'message', channelId, participantId: joinedIdRef.current, content: json.kickoff });
+      if (!sent.ok) throw new Error(String(sent.data.error || 'Could not send the brief to your team.'));
+      setSample({ state: 'sent', pageUrl: json.pageUrl, pagePath: json.pagePath, ready: false });
+    } catch (e) {
+      setSample({ state: 'error', error: e instanceof Error ? e.message : 'Could not start the sample project.' });
+    }
+  };
 
   const toggle = (name: string) =>
     setSelected((prev) => {
@@ -200,6 +240,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
       });
       if (!join.ok) throw new Error(String(join.data.error || 'Could not join the channel'));
       const joinedId = (join.data.participantId as string) || participantId;
+      joinedIdRef.current = joinedId;
       // Record the messages already in the channel before sending the hellos. In a reused channel these include replies
       // from an earlier run, which must not be mistaken for an answer to this run's hello (BUG-54).
       try {
@@ -400,6 +441,35 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
               The agents started but have not answered yet. Check that the {RUNTIMES.find((r) => r.value === runtime)?.label} sign-in
               or API key works on this machine. You can carry on; the replies will appear in the channel when they arrive.
             </p>
+          )}
+
+          {sampleOffered && started.length > 0 && phase !== 'waiting' && (
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex flex-col gap-2" data-testid="sample-project">
+              {sample.state === 'sent' ? (
+                <>
+                  <p className="text-sm text-white">
+                    Your team has the brief for a one-page café website. Open the channel to watch them plan it on the board and build it.
+                  </p>
+                  <p className="text-sm text-white/70">
+                    {sample.ready ? 'The page is ready: ' : 'When it is built, open the page here: '}
+                    <a href={sample.pageUrl} target="_blank" rel="noopener noreferrer" className="text-[#60a5fa] underline">Open the café page</a>
+                  </p>
+                  <p className="text-xs text-white/40">It is saved as <code>{sample.pagePath}</code>.</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-white/70">Not sure what to ask first? Give your team a small practice job: a one-page website for a café.</p>
+                  <button
+                    onClick={startSample}
+                    disabled={sample.state === 'sending'}
+                    className="glass-button flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                  >
+                    {sample.state === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coffee className="w-4 h-4" />} Try the sample project
+                  </button>
+                  {sample.state === 'error' && <p className="text-sm text-red-400" role="alert">{sample.error}</p>}
+                </>
+              )}
+            </div>
           )}
 
           <button

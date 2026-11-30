@@ -661,6 +661,14 @@
     {
       "path": "tests/test_install_sh.py",
       "kind": "openflow-only"
+    },
+    {
+      "path": "app/api/setup/sample-project/**",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "tests/unit/setup-sample-project.test.ts",
+      "kind": "openflow-only"
     }
   ]
 }
