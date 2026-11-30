@@ -17,7 +17,7 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 
 ## Before you start
 
-You need a Linux machine or Windows with WSL2, and the tools below. **On a Mac, use the container install further down** (a native Mac install is being worked on and is not tested yet).
+You need a Linux machine, macOS, or Windows with WSL2, and the tools below. On a Mac, the native install is tested by CI and the container install further down also works.
 
 | Tool | Version |
 |---|---|
