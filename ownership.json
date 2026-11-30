@@ -171,6 +171,10 @@
       "kind": "openflow-only"
     },
     {
+      "path": "CHANGELOG.md",
+      "kind": "openflow-only"
+    },
+    {
       "path": "CODE_OF_CONDUCT.md",
       "kind": "openflow-only"
     },
