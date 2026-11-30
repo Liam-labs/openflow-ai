@@ -31,6 +31,15 @@ export function createStore(dir) {
     privateKey: (server) => (existsSync(keyFile(server)) ? readFileSync(keyFile(server), 'utf8') : null),
     savePrivateKey: (server, key) => writePrivate(keyFile(server), key),
     url: () => read().url,
-    saveUrl(url) { write({ ...read(), url }); },
+    /** The server behind the web address. An older settings file that knows only one server means that one. */
+    server() {
+      const data = read();
+      const known = Object.keys(data.servers);
+      const id = data.server ?? (known.length === 1 ? known[0] : null);
+      if (!id) return null;
+      const at = id.lastIndexOf(':');
+      return { id, host: id.slice(0, at), port: Number(id.slice(at + 1)) };
+    },
+    saveUrl(url, server) { write({ ...read(), url, server }); },
   };
 }

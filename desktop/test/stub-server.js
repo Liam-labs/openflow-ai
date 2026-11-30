@@ -43,6 +43,10 @@ export async function stubVps(options = {}) {
             if (options.disableFails) { channel.stderr.write('sshd still allows passwords with the new settings\n'); code = 1; } else state.passwordLogin = false;
           }
           if (name === 'restore-password') state.passwordLogin = true;
+          if (name === 'setup-code') {
+            const issued = options.setupCode ? options.setupCode() : CODE;
+            channel.write(`${issued}\n`);
+          }
           if (name === 'install') {
             const output = options.installOutput ?? [
               '[1/4] Installing required server packages (Docker, Compose, Caddy, git)...', '[2/4] Downloading OpenFlow...',

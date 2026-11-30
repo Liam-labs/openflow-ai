@@ -90,7 +90,7 @@ export async function install({ server, password, store, onEvent = () => {}, mak
     lines.end();
     if (badResult) throw badResult;
     if (!result) throw Object.assign(new Error('The server installer finished without a web address.'), { log: recent });
-    store.saveUrl(result.url);
+    store.saveUrl(result.url, target.id);
     // Only now: a failed install must leave password login as the user found it.
     onEvent({ type: 'stage', stage: 'lock' });
     const passwordOff = await turnPasswordOff({ withKey, key: () => store.privateKey(target.id), onEvent, retryDelayMs });
