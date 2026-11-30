@@ -23,6 +23,9 @@ jobs:
       - run: docker/smoke-test.sh
       - name: Fresh server-mode install
         run: docker/vps-verify.sh openflow-ai:local "$GITHUB_SHA" server-install-result.json
+      - name: Bare Debian VPS install.sh --server check
+        if: matrix.runner == 'ubuntu-24.04'
+        run: docker/vps-install-debian-test.sh
       - name: Save server-mode result
         if: always()
         uses: actions/upload-artifact@v7
