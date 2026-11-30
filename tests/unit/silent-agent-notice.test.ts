@@ -3,27 +3,42 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SilentAgentNotice } from '@/components/collab/SilentAgentNotice';
+import type { SilentReason } from '@/lib/silent-agents';
 
 let container: HTMLDivElement;
 let root: Root;
 const base = Date.parse('2026-11-04T10:00:00Z');
-const roster = [{ name: 'Lead', participantId: 'a1', tmuxSessionName: 'collab-lead-1', status: 'running' }];
+const roster = [{ name: 'Lead', participantId: 'a1', tmuxSessionName: 'collab-lead-1', status: 'running', agentType: 'claude' }];
 const messages = [{ id: 'm1', from: { id: 'u', type: 'user' }, content: '@Lead hello', timestamp: new Date(base).toISOString() }];
 
 let command = 'tmux attach -t collab-lead-1';
+let reason: SilentReason | undefined;
+
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   command = 'tmux attach -t collab-lead-1';
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('/api/collab/attach-command')
-    ? { ok: true, json: async () => ({ success: true, command }) }
-    : { ok: false, json: async () => ({}) })));
+  reason = undefined;
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (String(url).includes('/api/collab/attach-command')) {
+      return { ok: true, json: async () => ({ success: true, command, ...(reason ? { reason } : {}) }) };
+    }
+    if (String(url).includes('/api/system/harness-auth')) {
+      return { ok: true, json: async () => ({ credentials: [] }) };
+    }
+    return { ok: false, json: async () => ({}) };
+  }));
   vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
   vi.setSystemTime(base + 1_000);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('stays quiet at first, then after 45 seconds says the agent has not answered and shows the command with a copy button', async () => {
   await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
@@ -68,4 +83,56 @@ it('falls back to the plain command when the server cannot be asked', async () =
   await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
   await act(async () => { await vi.advanceTimersByTimeAsync(46_000); });
   expect(container.querySelector('code')?.textContent).toBe('tmux attach -t collab-lead-1');
+});
+
+it('shows the specific reason and install command when the AI tool is not installed', async () => {
+  reason = {
+    code: 'not_installed',
+    tool: 'Claude Code',
+    reason: 'Claude Code is not installed on this machine.',
+    fix: 'Install it with this command, then restart the agent:',
+    command: 'npm install -g @anthropic-ai/claude-code',
+  };
+  await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
+  await act(async () => { await vi.advanceTimersByTimeAsync(46_000); });
+  const text = container.querySelector('[data-testid="silent-agents"]')?.textContent ?? '';
+  expect(text).toContain('Claude Code is not installed on this machine.');
+  expect(text).toContain('Install it with this command');
+  expect(container.querySelector('code')?.textContent).toBe('npm install -g @anthropic-ai/claude-code');
+  expect(text).not.toContain('Ctrl+B then D');
+});
+
+it('shows the not-signed-in reason, fix, and an Open Logins button', async () => {
+  reason = {
+    code: 'not_signed_in',
+    tool: 'Claude Code',
+    reason: 'Claude Code is not signed in.',
+    fix: 'Open Logins to sign in, or add an API key in Setup, then restart the agent.',
+  };
+  await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
+  await act(async () => { await vi.advanceTimersByTimeAsync(46_000); });
+  const text = container.querySelector('[data-testid="silent-agents"]')?.textContent ?? '';
+  expect(text).toContain('Claude Code is not signed in.');
+  expect(text).toContain('Open Logins to sign in');
+  expect(container.querySelector('code')).toBeNull();
+  const btn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Open Logins'));
+  expect(btn).toBeTruthy();
+  await act(async () => { btn?.click(); });
+  expect(document.body.querySelector('[role="dialog"][aria-label="Logins"]')).toBeTruthy();
+});
+
+it('shows the terminal question reason and attach command when a trust or sign-in prompt is waiting', async () => {
+  reason = {
+    code: 'prompt_waiting',
+    tool: 'Claude Code',
+    reason: 'Claude Code is waiting at a folder-trust question in its terminal.',
+    fix: 'Attach to its terminal and answer it:',
+    command: 'tmux attach -t collab-lead-1',
+  };
+  await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
+  await act(async () => { await vi.advanceTimersByTimeAsync(46_000); });
+  const text = container.querySelector('[data-testid="silent-agents"]')?.textContent ?? '';
+  expect(text).toContain('folder-trust question');
+  expect(container.querySelector('code')?.textContent).toBe('tmux attach -t collab-lead-1');
+  expect(text).toContain('Ctrl+B then D');
 });
