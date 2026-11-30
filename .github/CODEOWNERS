@@ -1,0 +1,27 @@
+# Default repository owner for pull request reviews.
+# Detailed path ownership rules live in ownership.json and CONTRIBUTING.md.
+
+/scripts/                   @Liam-labs
+/docker/                    @Liam-labs
+/Dockerfile                 @Liam-labs
+/docker-compose.yml         @Liam-labs
+/docker-compose.server.yml  @Liam-labs
+/lib/                       @Liam-labs
+/app/api/                   @Liam-labs
+/host-bridge/               @Liam-labs
+/components/                @Liam-labs
+/hooks/                     @Liam-labs
+/app/                       @Liam-labs
+/public/                    @Liam-labs
+/tests/                     @Liam-labs
+/.github/                   @Liam-labs
+/docs/                      @Liam-labs
+/data/                      @Liam-labs
+/README.md                  @Liam-labs
+/CHANGELOG.md               @Liam-labs
+/CONTRIBUTING.md            @Liam-labs
+/ARCHITECTURE.md            @Liam-labs
+/SECURITY.md                @Liam-labs
+/LICENSE                    @Liam-labs
+/NOTICE                     @Liam-labs
+/ownership.json             @Liam-labs
