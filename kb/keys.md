@@ -20,6 +20,8 @@ Nothing extra. It works on every install. The Vault page is optional.
 
 The wizard's **AI access** step starts with a short note, "Where OpenFlow keeps your keys". It says your keys are kept on this computer in an encrypted private file, and it saves that choice by itself. **See the choices** lists the options. A password manager (1Password) is shown as an optional later choice and cannot be picked yet. If OpenFlow was started with its own key source (the environment), the note says it reads keys from there and never writes them.
 
+**Removing a key:** leaving a key field empty keeps the saved key. When an Anthropic or DeepSeek key is saved, the AI access step says so under its field and offers **Remove saved key**. Remove a key that has no credit: Claude Code can use a saved key instead of your subscription, and the agent then stays silent. Restart any agent that is already running.
+
 1. Open Systems, then Connections, and find the service.
 2. Paste the key and press the test button.
 3. Remove a key the same way when you no longer want it.

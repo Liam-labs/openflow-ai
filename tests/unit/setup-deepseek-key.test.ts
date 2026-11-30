@@ -6,7 +6,7 @@ import { StepCredentials } from '@/components/setup/StepCredentials';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it('the credentials screen suggests DeepSeek first, with the how-to, a rough cost, the price page and a Test that checks DeepSeek', async () => {
+it('the credentials screen puts the subscription first and DeepSeek first among the keys, with the how-to, a rough cost, the price page and a Test that checks DeepSeek', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ success: true }) }));
   vi.stubGlobal('fetch', fetchMock);
@@ -16,13 +16,16 @@ it('the credentials screen suggests DeepSeek first, with the how-to, a rough cos
   const data = { anthropicKey: '', openrouterKey: '', grokKey: '', deepseekKey: 'sk-test', ollamaUrl: '' };
   await act(async () => { root.render(createElement(StepCredentials, { data, update: () => {} } as never)); });
   const block = container.querySelector('[data-testid="deepseek-key"]')!;
-  expect(block.textContent).toContain('under $1 for every 1,000 messages');
+  expect(container.textContent).toContain('Sign in with your subscription, or add an API key. You need only one.');
+  expect(block.textContent).toContain('DeepSeek API key (cheapest if you have no subscription)');
+  expect(block.textContent).toContain('Jack, your OpenFlow assistant, runs on whichever AI you connect.');
+  expect(block.textContent).toContain('under $1 for every 1,000 short messages');
   expect(block.textContent).toContain('sent to DeepSeek');
   expect([...block.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     'https://platform.deepseek.com/api_keys', 'https://api-docs.deepseek.com/quick_start/pricing',
   ]);
   expect(container.querySelector('#cred-deepseek')).not.toBeNull();
-  // Suggested first: it comes before the Anthropic field.
+  // First among the keys: it comes before the Anthropic field.
   expect(container.innerHTML.indexOf('cred-deepseek')).toBeLessThan(container.innerHTML.indexOf('cred-anthropic'));
   const test = [...block.querySelectorAll('button')].find((b) => b.textContent?.includes('Test'))!;
   await act(async () => { test.dispatchEvent(new MouseEvent('click', { bubbles: true })); });

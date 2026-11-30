@@ -147,3 +147,17 @@ export function loginAction(credential: HarnessCredential): LoginAction {
 export function needsAttention(credential: HarnessCredential): boolean {
   return credential.state === 'needs_login' || credential.state === 'limit_reached' || isSignInActive(credential.signIn);
 }
+
+/** The order the team step tries the subscriptions in. */
+export const SUBSCRIPTION_ORDER = ['claude', 'codex', 'antigravity'] as const;
+export type SubscriptionRuntime = (typeof SUBSCRIPTION_ORDER)[number];
+
+/**
+ * The subscriptions signed in on the machine the agents run on, in that order. A login at its usage limit is still signed in, as on the
+ * AI access step.
+ */
+export function signedInRuntimes(credentials: readonly HarnessCredential[] | null): SubscriptionRuntime[] {
+  return SUBSCRIPTION_ORDER.filter((runtime) =>
+    credentials?.some((c) => c.id === `${runtime}@desktop` && (c.state === 'ok' || c.state === 'limit_reached')),
+  );
+}

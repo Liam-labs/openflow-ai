@@ -143,7 +143,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
     if (signIn) { autoStartedRef.current = true; return; }
     if (!credential || busy || !canStartSignIn(credential)) return;
     autoStartedRef.current = true;
-    void start();
+    queueMicrotask(() => void start()); // after the effect, which must not set state itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simple, credential, busy, signIn]);
 
@@ -194,7 +194,8 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
 
               {credential.state !== 'ok' && <LoginHints credential={credential} />}
 
-              {canStartSignIn(credential) && signIn?.state !== 'done' && (
+              {/* Not while a sign-in is under way: a second start is refused, and the button sat above the steps as if it came first. */}
+              {canStartSignIn(credential) && !active && signIn?.state !== 'done' && (
                 <button onClick={start} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} {signIn?.state === 'failed' || signIn?.state === 'expired' ? 'Try again' : 'Sign in'}
                 </button>

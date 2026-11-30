@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { KeyRound, Eye, EyeOff, Zap, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import type { SetupData } from '@/components/SetupWizard';
 import { SubscriptionSignIn } from '@/components/setup/SubscriptionSignIn';
+import { SavedKey, useSavedKeys, type SavedKeyProvider } from '@/components/setup/SavedKey';
 
 interface StepCredentialsProps {
   data: SetupData['credentials'];
@@ -160,6 +161,12 @@ export function StepCredentials({ data, onChange }: StepCredentialsProps) {
   const update = (field: keyof SetupData['credentials'], value: string) => {
     onChange({ ...data, [field]: value });
   };
+  const { saved: savedKeys, forget: forgetSavedKey } = useSavedKeys();
+  /** A removed key also leaves the field, so that finishing setup does not save it again. */
+  const removed = (provider: SavedKeyProvider, field: keyof SetupData['credentials']) => () => {
+    forgetSavedKey(provider);
+    update(field, '');
+  };
 
   return (
     <div className="glass-card p-8">
@@ -177,7 +184,7 @@ export function StepCredentials({ data, onChange }: StepCredentialsProps) {
         </div>
         <div>
           <h2 className="text-lg font-semibold text-white leading-tight">Connect your AI</h2>
-          <p className="text-sm text-white/40 mt-0.5">Sign in with a subscription, or use an API key. Either one is enough. A DeepSeek key is the quickest start.</p>
+          <p className="text-sm text-white/40 mt-0.5">Sign in with your subscription, or add an API key. You need only one.</p>
         </div>
       </div>
 
@@ -193,27 +200,28 @@ export function StepCredentials({ data, onChange }: StepCredentialsProps) {
         <div className="flex-1 h-px" style={{ background: 'rgba(59, 130, 246, 0.15)' }} />
       </div>
 
-      {/* Recommended first: DeepSeek. Cheapest way to get the setup assistant talking. */}
+      {/* DeepSeek comes first among the keys: the cheapest way in for someone with no subscription. */}
       <div className="flex flex-col gap-3 mb-6" data-testid="deepseek-key">
         <PasswordField
           id="cred-deepseek"
-          label="DeepSeek API Key (suggested first)"
+          label="DeepSeek API key (cheapest if you have no subscription)"
           value={data.deepseekKey}
           onChange={(v) => update('deepseekKey', v)}
           placeholder="sk-..."
-          helpText="The quickest and cheapest way to start. Jack, your OpenFlow assistant, uses it to help you with the rest of setup."
+          helpText="Jack, your OpenFlow assistant, runs on whichever AI you connect."
           showTestButton
           provider="deepseek"
         />
+        <SavedKey provider="deepseek" saved={savedKeys.deepseek} onRemoved={removed('deepseek', 'deepseekKey')} />
         <ol className="text-xs text-white/55 leading-relaxed list-decimal pl-5 flex flex-col gap-1">
           <li>Open <a className="underline text-[#60a5fa]" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">platform.deepseek.com/api_keys</a> and sign in.</li>
           <li>Add a small balance. Start with a few dollars.</li>
           <li>Press &quot;Create new API key&quot;, copy it and paste it here.</li>
         </ol>
         <p className="text-xs text-white/55 leading-relaxed">
-          Rough cost: under $1 for every 1,000 messages with Jack. Check{' '}
+          Rough cost: under $1 for every 1,000 short messages. Check{' '}
           <a className="underline text-[#60a5fa]" href="https://api-docs.deepseek.com/quick_start/pricing" target="_blank" rel="noopener noreferrer">DeepSeek&apos;s price page</a>{' '}
-          for today&apos;s rates. Money comes off a balance you top up on DeepSeek&apos;s site. Everything you type to Jack is sent to DeepSeek to be answered.
+          for today&apos;s rates. Money comes off a balance you top up on DeepSeek&apos;s site. Everything you or your agents say to a DeepSeek model is sent to DeepSeek to be answered.
         </p>
       </div>
 
@@ -228,6 +236,7 @@ export function StepCredentials({ data, onChange }: StepCredentialsProps) {
           helpText="Optional. Billed per use by Anthropic. If you set a key, Claude Code uses it instead of your subscription, so leave it empty to use the subscription. Get one at console.anthropic.com"
           showTestButton
         />
+        <SavedKey provider="anthropic" saved={savedKeys.anthropic} onRemoved={removed('anthropic', 'anthropicKey')} />
       </div>
 
       {/* Divider */}

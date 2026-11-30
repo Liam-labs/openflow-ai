@@ -80,7 +80,7 @@
   },
   {
     "id": "deepseek",
-    "title": "DeepSeek, the suggested first model",
+    "title": "DeepSeek, the cheapest start without a subscription",
     "page": "kb/deepseek.md",
     "paths": [
       "lib/deepseek-env.ts",

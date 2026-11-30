@@ -54,6 +54,39 @@ describe('plainSession', () => {
 });
 
 describe('classifySilentAgentPane', () => {
+  // Recorded 30 Nov 2026 from Claude Code 2.1.332 in a container with no network, 100 columns wide. A local stand-in answered with the
+  // provider's no-credit error. The key was made up.
+  const recorded = (answer: string) => [
+    ' ▐▛███▛█   Claude Code v2.1.332',
+    '▝▜██████▀  Opus 5.5 · API Usage Billing',
+    ' ▝▝   ▝▝   /tmp/w',
+    '',
+    '❯ hello',
+    answer,
+    '',
+    '────────────────────────────────────────────────────────────────────────────────────────────────────',
+    '  ⏵⏵ auto mode on (shift+tab to cycle)',
+  ].join('\n');
+
+  it.each([
+    ['Claude credit balance, as Claude Code shows it', recorded('  ⎿  Credit balance too low · Add funds: https://platform.claude.com/settings/billing')],
+    ['DeepSeek insufficient balance, as Claude Code shows it', recorded('● API Error: 402 Insufficient Balance')],
+    ['the same line wrapped by a narrow terminal', recorded('  ⎿  Credit balance too low · Add\n     funds: https://platform.claude.com/settings/billing')],
+    ["the API's own message", 'API Error: 400 {"type":"error","error":{"message":"Your credit balance is too low to access the Anthropic API."}}'],
+    ["a provider's raw reply", '{"error":{"message":"Insufficient Balance","type":"unknown_error"}}'],
+  ])('says the saved key has no credit: %s', (_name, pane) => {
+    expect(classifySilentAgentPane(pane, 'claude')).toMatchObject({
+      code: 'no_credit',
+      reason: 'The API key saved for this AI has no credit.',
+      fix: 'Remove it on the AI access step to use your subscription, or add credit.',
+    });
+  });
+
+  it('does not read the words in a task as a billing error', () => {
+    const pane = recorded('● I will show "Insufficient balance" when a card payment fails, and "credit balance too low" in the log.');
+    expect(classifySilentAgentPane(pane, 'claude').code).toBe('unknown');
+  });
+
   it('identifies AI tool not installed from recorded shell and wrapper pane text', () => {
     const claudeMissing = classifySilentAgentPane('bash: claude: command not found\n');
     expect(claudeMissing).toMatchObject({
