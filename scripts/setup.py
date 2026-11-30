@@ -422,7 +422,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nBuilding:")
         clear_old_build(args.repo)
         run_step("npm run build:local", ["npm", "run", "build:local"], args.repo)
-    if args.server:
+    # In a container the entrypoint issues the code itself, with --if-missing, so a code the installer already printed survives.
+    if args.server and not args.container_init:
         print("\nCreate your login using this one-time code (expires in 60 minutes):", flush=True)
         run_step("issue setup code", ["python3", "scripts/setup-code.py", "--repo", str(args.repo)], args.repo)
     address = "https://" + args.host if args.host else "http://localhost:" + (parse_env((args.repo / ".env").read_text()).get("PORT") or "3000")
