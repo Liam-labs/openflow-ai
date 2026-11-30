@@ -20,7 +20,7 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 | Route | Choose it when | You type |
 |---|---|---|
 | [This computer](#route-1-this-computer) | You use Linux, a Mac, or Windows with WSL2 | One command in a terminal |
-| [A container](#route-2-a-container-mac-or-any-machine-with-docker) | You have Docker and want nothing else installed | Three commands |
+| [A container](#route-2-a-container-mac-or-any-machine-with-docker) | You have Docker and want nothing else installed | One command |
 | [Your own server](#route-3-your-own-server) | You want OpenFlow always on, with its own web address | One command on the server |
 
 OpenFlow itself needs no account. You do not need a GitHub account to install it.
@@ -89,20 +89,28 @@ On a Mac, the native install is tested by CI. The container route below also wor
 **What you need**
 
 - Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) or Colima on a Mac, or Docker on Linux.
-- git.
-- One AI account from the list above. Claude Code, Codex and Antigravity are already inside the image.
+- One AI account from the list above.
 
-**Install**
+**Install.** Run this one command. It downloads the ready-built image, so nothing is built on your computer:
+
+    docker run -d --name openflow --init --shm-size 256m --restart unless-stopped -p 127.0.0.1:3000:8080 -v openflow-data:/data -v openflow-appdata:/opt/openflow/.AppData ghcr.io/liam-labs/openflow-ai
+
+Then open <http://localhost:3000> and follow the setup wizard. On its first start the container fetches Claude Code and Antigravity from their makers, which takes about a minute. Codex is already inside.
+
+- **The agents' own browser** needs the container's security profile, which comes with the source. To use it, start OpenFlow with `docker compose` instead (below).
+- **Update:** `docker pull ghcr.io/liam-labs/openflow-ai`, then `docker rm -f openflow` and run the install command again. Your data and logins are in the volumes, so they are kept.
+
+**Or build it from the source** with Docker Compose. This also turns on the agents' browser:
 
     git clone https://github.com/Liam-labs/openflow-ai.git
     cd openflow-ai
     docker compose up -d
 
-The first build takes a few minutes. Then open <http://localhost:3000> and follow the setup wizard.
+The first build takes a few minutes. Then open <http://localhost:3000>.
 
 - **Only your computer can reach it.** The port is published on `127.0.0.1`. Do not change that to `0.0.0.0`: anyone who could reach the dashboard could run agents on your behalf.
 - **Your data and logins** live in Docker volumes (`openflow-data`, `openflow-appdata`, `openflow-userdata`, `openflow-logs`), so `docker compose down` and an update keep them. `docker compose down -v` deletes them, including your sign-ins.
-- **Update:** `git pull && docker compose up -d --build`.
+- **Update (source build):** `git pull && docker compose up -d --build`.
 - **Another port:** `OPENFLOW_PORT=3005 docker compose up -d`.
 - **Agents working on your own files:** uncomment the `./workspace:/workspace` line in `docker-compose.yml`, then pick `/workspace` as an agent's folder. Agents inside the container cannot see the rest of your computer.
 - **Limits:** the sign-in runs inside the container, so Claude Code, Codex and Antigravity open their sign-in link for you to follow in your own browser (the wizard shows it). Anything that needs your desktop (a local browser, the Mac's own apps) is out of reach for agents in the container.

@@ -17,6 +17,20 @@ def issue_setup_code(repo: Path, data_dir: Path) -> str | None:
     return module.issue(repo, data_dir=data_dir)
 
 
+PUBLISHED_IMAGE = 'ghcr.io/liam-labs/openflow-ai:latest'
+
+
+def pull_or_build(repo: Path, build: bool) -> str:
+    """The ready-built published image, so nothing is built on the server. Build from this checkout only when asked, or when the pull fails."""
+    if not build:
+        print('Downloading the ready-built OpenFlow image...', flush=True)
+        if subprocess.run(['docker', 'pull', PUBLISHED_IMAGE]).returncode == 0:
+            return PUBLISHED_IMAGE
+        print('The ready-built image could not be downloaded. Building it on this server instead (this takes several minutes).', flush=True)
+    subprocess.run(['docker', 'build', '-t', 'openflow-ai:local', str(repo)], check=True)
+    return 'openflow-ai:local'
+
+
 def prepare_appdata(image, volume):
     """Match the volume root and installer result to the image's app user.
 
@@ -34,7 +48,8 @@ def prepare_appdata(image, volume):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--image', help='Use this already-built immutable image instead of building')
+    parser.add_argument('--image', help='Use this already-built immutable image instead of pulling or building')
+    parser.add_argument('--build', action='store_true', help='Build the image from this checkout instead of pulling the published one')
     parser.add_argument('--project', default='openflow-ai')
     parser.add_argument('--container', default='openflow')
     parser.add_argument('--port', type=int, default=3000)
@@ -69,9 +84,7 @@ def main(argv=None):
     if address['state'] != 'ready':
         raise SystemExit('Address provisioning did not finish')
     setup_code = issue_setup_code(repo, mount)
-    image = args.image or 'openflow-ai:local'
-    if not args.image:
-        subprocess.run(['docker', 'build', '-t', image, str(repo)], check=True)
+    image = args.image or pull_or_build(repo, args.build)
     prepare_appdata(image, volume)
     host = address['url'].removeprefix('https://')
     saved_claim = state_dir / 'public-claim.json'
@@ -84,8 +97,8 @@ def main(argv=None):
         'DEVFLOW_SERVER_MODE': '1', 'DEVFLOW_REQUIRE_TOKEN': '1', 'OPENFLOW_HOST': host,
         'DEVFLOW_ALLOWED_HOSTS': ','.join(hosts), 'DEVFLOW_ALLOWED_ORIGINS': ','.join(origins),
     }}
-    if args.image:
-        service['image'] = args.image
+    if image != 'openflow-ai:local':
+        service['image'] = image
     override = repo / ('docker-compose.address.' + args.project + '.json')
     override.write_text(json.dumps({'services': {'openflow': service}}, indent=2) + '\n')
     if not args.configure_only:

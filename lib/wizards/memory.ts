@@ -56,7 +56,7 @@ export const UV_PYTHON = '3.12';
 const SAFE_DIR = /^\/[A-Za-z0-9._\/ -]{1,300}$/;
 const NO_DOTDOT = (p: string) => !p.split('/').includes('..');
 
-export function allowedCommand(file: string, args: string[], root: string): boolean {
+export function allowedCommand(file: string, args: string[], root: string, bundled: string | null = null): boolean {
   const dir = (p: string) => SAFE_DIR.test(p) && NO_DOTDOT(p);
   if (file === 'docker') {
     const k = args.join('\u0000');
@@ -91,7 +91,7 @@ export function allowedCommand(file: string, args: string[], root: string): bool
     return false;
   }
   if (file.startsWith(root + '/') && dir(file) && file.endsWith('/bin/pip')) return args.length === 3 && args[0] === 'install' && args[1] === '--disable-pip-version-check' && args[2] === MCP_PACKAGE;
-  if (file.startsWith(root + '/') && dir(file) && file.endsWith('/bin/python')) {
+  if ((file.startsWith(root + '/') || (bundled !== null && file === `${bundled}/bin/python`)) && dir(file) && file.endsWith('/bin/python')) {
     return args.length === 4 && /\/memory-wizard-proof\.py$/.test(args[0]) && dir(args[0]) && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(args[1]) && Object.values(MODELS).some((m) => m.id === args[2]) && /^[A-Za-z0-9-]{4,40}$/.test(args[3]);
   }
   return false;
@@ -104,8 +104,8 @@ export function findUv(exists: (p: string) => boolean = existsSync, env: Env = p
   return dirs.map((d) => path.join(d, 'uv')).find((p) => exists(p)) ?? null;
 }
 
-export const realExec = (root: string): Exec => (file, args, timeoutMs) => new Promise((resolve) => {
-  if (!allowedCommand(file, args, root)) { resolve({ code: 126, stdout: '', stderr: 'command not allowed' }); return; }
+export const realExec = (root: string, bundled: string | null = null): Exec => (file, args, timeoutMs) => new Promise((resolve) => {
+  if (!allowedCommand(file, args, root, bundled)) { resolve({ code: 126, stdout: '', stderr: 'command not allowed' }); return; }
   const program = file === 'uv' ? findUv() : file;
   if (!program) { resolve({ code: 127, stdout: '', stderr: 'uv not found' }); return; }
   execFile(program, args, { timeout: timeoutMs, maxBuffer: 4 << 20 }, (error, stdout, stderr) => {
@@ -177,7 +177,15 @@ export interface Deps {
 }
 
 export const storageDir = (d: Pick<Deps, 'root'>) => `${d.root}/qdrant-storage`;
-export const venvDir = (d: Pick<Deps, 'root'>) => `${d.root}/memory-venv`;
+/**
+ * The ready-made environment a published image carries (OPENFLOW_MEMORY_VENV, with the Light model in FASTEMBED_CACHE_PATH), so memory
+ * turns on with no download. Null when there is none: the wizard then makes its own in the data folder, as before.
+ */
+export function bundledVenv(d: Pick<Deps, 'env' | 'exists'>): string | null {
+  const v = d.env.OPENFLOW_MEMORY_VENV;
+  return v && SAFE_DIR.test(v) && NO_DOTDOT(v) && d.exists(`${v}/bin/mcp-server-qdrant`) ? v : null;
+}
+export const venvDir = (d: Pick<Deps, 'root' | 'env' | 'exists'>) => bundledVenv(d) ?? `${d.root}/memory-venv`;
 
 export async function gatherFacts(d: Deps): Promise<MemoryFacts> {
   const [info, ps, py, uv, qdrantUp, availableMB, diskFreeMB] = await Promise.all([
@@ -208,7 +216,8 @@ const first = (s: string) => s.trim().split('\n').filter(Boolean).slice(-1)[0]?.
 
 export async function enableMemory(d: Deps, wanted?: ModelId): Promise<StepResult<{ model: ModelId; adopted: boolean }>> {
   const facts = await gatherFacts(d);
-  const plan = planMemory(facts, wanted);
+  // The image's own model needs no download, so it is the default there. "Better" stays a choice the person can make.
+  const plan = planMemory(facts, wanted ?? (bundledVenv(d) ? 'light' : undefined));
   if (!plan.ok) return { ok: false, error: plan.reason, fix: plan.fix };
   let rec: MemoryRecord = { ...(await d.readRecord()), enabled: true, skipped: false, model: plan.model, adopted: plan.adopt };
   const save = async (stage: MemoryRecord['stage']) => { rec = { ...rec, stage }; await d.writeRecord(rec); };
@@ -360,7 +369,7 @@ export async function disableMemory(d: Deps, opts: { deleteData?: boolean } = {}
     }
     try {
       if (!rec.adopted) await removeStorage(d);
-      await d.removeDir(venvDir(d));
+      if (!bundledVenv(d)) await d.removeDir(venvDir(d));
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
       return { ok: false, error: `Memory is switched off, but the stored memories could not be deleted (${why.slice(0, 200)}). Delete the folder ${storageDir(d)} yourself.` };
@@ -407,17 +416,17 @@ export async function realDropOwnCollection(): Promise<{ ok: boolean; status: nu
   }
 }
 
-export function mcpConnector(venvBin: string, model: ModelId) {
+export function mcpConnector(venvBin: string, model: ModelId, modelCache?: string) {
   return {
     id: 'wizard-memory', name: 'Shared memory', category: 'mcp', kind: 'mcp', summary: '', costKind: 'free', cost: 'Free.', detect: { mcp: MCP_NAME },
-    setup: { steps: [], mcp: { name: MCP_NAME, transport: 'stdio' as const, command: `${venvBin}/mcp-server-qdrant`, args: [], fixedEnv: { QDRANT_URL: `http://127.0.0.1:${QDRANT_PORT}`, COLLECTION_NAME: COLLECTION, EMBEDDING_MODEL: MODELS[model].id } } },
+    setup: { steps: [], mcp: { name: MCP_NAME, transport: 'stdio' as const, command: `${venvBin}/mcp-server-qdrant`, args: [], fixedEnv: { QDRANT_URL: `http://127.0.0.1:${QDRANT_PORT}`, COLLECTION_NAME: COLLECTION, EMBEDDING_MODEL: MODELS[model].id, ...(modelCache && SAFE_DIR.test(modelCache) ? { FASTEMBED_CACHE_PATH: modelCache } : {}) } } },
   } as unknown as import('../connectors/catalog').Connector;
 }
 
 export async function realMcp(): Promise<Deps['mcp']> {
   const apply = await import('../connectors/mcp-apply');
   return {
-    add: async (venvBin, model) => { const r = await apply.addMcp(mcpConnector(venvBin, model), {}, new Set()); return { ok: r.ok, message: r.results.map((x) => x.message).join(' ') }; },
+    add: async (venvBin, model) => { const r = await apply.addMcp(mcpConnector(venvBin, model, process.env.FASTEMBED_CACHE_PATH), {}, new Set()); return { ok: r.ok, message: r.results.map((x) => x.message).join(' ') }; },
     remove: async () => { const r = await apply.removeMcp(mcpConnector('', 'light')); return { ok: r.ok || r.results.length === 0, message: r.results.map((x) => x.message).join(' ') }; },
   };
 }
@@ -426,7 +435,7 @@ export async function realDeps(env: Env = process.env): Promise<Deps> {
   const root = path.resolve(path.dirname(DataPaths.memoryWizard));
   return {
     database: env.OPENFLOW_MANAGED_QDRANT === '1' ? (await import('./memory-runtime')).managedDatabase(root) : undefined,
-    env, now: () => new Date().toISOString(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), root, exec: realExec(root),
+    env, now: () => new Date().toISOString(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), root, exec: realExec(root, bundledVenv({ env, exists: existsSync })),
     readRecord: async () => readJsonFileStrict<MemoryRecord>(DataPaths.memoryWizard, { enabled: false }).catch(() => ({ enabled: false } as MemoryRecord)),
     writeRecord: (r) => writeJsonFile(DataPaths.memoryWizard, r),
     availableMB: realAvailableMB, diskFreeMB: () => realDiskFreeMB(root), healthz: realHealthz, dropOwnCollection: realDropOwnCollection,

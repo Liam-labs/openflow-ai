@@ -16,6 +16,8 @@ It runs a small search database called Qdrant and a small local model on your ow
 
 On your own computer, Docker, or a Qdrant database already running on port 6333. A server install manages its own private database and needs no Docker. It also needs some disk space for the local model.
 
+The ready-made container image (`ghcr.io/liam-labs/openflow-ai`) already holds the database, the memory server and the Light model. In that image, memory turns on with no download, even with no internet connection. The card picks the Light model there, and you can still choose Better.
+
 ## How to set it up
 
 1. Open Systems, then Connections, then **Set up more**.
@@ -31,4 +33,4 @@ The test finds the note it stored, and the card shows **On**. Switching it off s
 
 **What it stores:** only the notes agents write, in a folder on your machine. The database cannot be reached from outside the machine.
 **Not yet proved:** the add-on's search has passed on a live VPS using test data. No agent has yet stored and recalled a real note.
-**Last checked:** 4 Nov 2026, from the live VPS tests of 2 Nov.
+**Last checked:** 30 Nov 2026. The ready-made image turned memory on and passed the search test with its network switched off.

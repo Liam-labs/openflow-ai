@@ -6,6 +6,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 The install commands always fetch the newest code, so a new install already has these.
 
+### Added
+
+- **A ready-made container image:** run one `docker run` line and OpenFlow starts with nothing built on your computer. The image is `ghcr.io/liam-labs/openflow-ai`. A server install now downloads this image instead of building it. On its first start the image fetches Claude Code and Antigravity from their makers, and shared memory works with no internet connection.
+
 ### Fixed
 
 - **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.

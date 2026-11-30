@@ -4,7 +4,7 @@ services:
   openflow:
     build: .
     image: openflow-ai:local
-    container_name: openflow
+    container_name: ${OPENFLOW_CONTAINER_NAME:-openflow}
     # Chromium keeps its sandbox; permit its unprivileged user namespaces.
     security_opt:
       - seccomp=./docker/chromium-seccomp.json

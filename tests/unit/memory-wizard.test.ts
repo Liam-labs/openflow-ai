@@ -617,3 +617,40 @@ describe('container-managed memory database', () => {
     expect(w.record.enabled).toBe(false);
   });
 });
+
+describe('the ready-made environment in a published image', () => {
+  const BUNDLED = '/opt/openflow-memory/venv';
+  const env = { OPENFLOW_MEMORY_VENV: BUNDLED, FASTEMBED_CACHE_PATH: '/opt/openflow-memory/models' };
+  it('uses it with no Python install or download, and picks the Light model it carries', async () => {
+    const { enableMemory, venvDir } = memoryModule;
+    const w = world({ files: new Set([`${BUNDLED}/bin/mcp-server-qdrant`, `${BUNDLED}/bin/python`]) });
+    const d = deps(w, { env });
+    expect(venvDir(d)).toBe(BUNDLED);
+    expect(await enableMemory(d)).toEqual({ ok: true, model: 'light', adopted: false });
+    expect(w.cmds.filter((c) => / -m venv | venv --python |pip install|\/bin\/pip /.test(c))).toEqual([]);
+  });
+  it('lets the proof run on it, and nothing else outside the data folder', () => {
+    const m = memoryModule;
+    const proof = ['/repo/scripts/memory-wizard-proof.py', 'http://127.0.0.1:6333', m.MODELS.light.id, 'nonce-1234'];
+    expect(m.allowedCommand(`${BUNDLED}/bin/python`, proof, ROOT, BUNDLED)).toBe(true);
+    expect(m.allowedCommand(`${BUNDLED}/bin/python`, proof, ROOT)).toBe(false);
+    expect(m.allowedCommand('/opt/other/bin/python', proof, ROOT, BUNDLED)).toBe(false);
+  });
+  it('is ignored when its server is missing or the path is unsafe', () => {
+    const m = memoryModule;
+    expect(m.bundledVenv({ env, exists: () => false })).toBeNull();
+    expect(m.bundledVenv({ env: { OPENFLOW_MEMORY_VENV: '/opt/../etc' }, exists: () => true })).toBeNull();
+    expect(m.venvDir({ root: ROOT, env: {}, exists: () => true })).toBe(`${ROOT}/memory-venv`);
+  });
+  it('is never deleted when memory is switched off with its data', async () => {
+    const { disableMemory } = memoryModule;
+    const w = world({ files: new Set([`${BUNDLED}/bin/mcp-server-qdrant`]), record: { enabled: true, stage: 'ready', model: 'light' } });
+    expect((await disableMemory(deps(w, { env }), { deleteData: true })).ok).toBe(true);
+    expect(w.removed).not.toContain(BUNDLED);
+  });
+  it("gives agents' memory server the model folder", () => {
+    const c = memoryModule.mcpConnector(`${BUNDLED}/bin`, 'light', '/opt/openflow-memory/models');
+    expect(c.setup.mcp!.fixedEnv!.FASTEMBED_CACHE_PATH).toBe('/opt/openflow-memory/models');
+    expect(memoryModule.mcpConnector('/v/bin', 'light').setup.mcp!.fixedEnv!.FASTEMBED_CACHE_PATH).toBeUndefined();
+  });
+});
