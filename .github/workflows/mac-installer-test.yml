@@ -1,0 +1,53 @@
+name: Mac installer test
+# Installs the shipped Mac .dmg on a GitHub macOS runner and uses it to set up the team's test VPS.
+# Runs only on pushes to this test branch. Logs show timings and pass or fail, never the server address, password or setup link.
+on:
+  push:
+    branches: [thorne/mac-installer-test]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Hide the secrets in the log
+        env:
+          VPS_ADDRESS: ${{ secrets.OPENFLOW_TEST_VPS_ADDRESS }}
+          VPS_ROOT_PW: ${{ secrets.OPENFLOW_TEST_VPS_ROOT_PW }}
+        run: |
+          echo "::add-mask::$VPS_ADDRESS"
+          echo "::add-mask::$VPS_ROOT_PW"
+      - uses: actions/checkout@v7
+      - name: Download the .dmg from the latest green Desktop app build on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow desktop.yml --branch main --status success --limit 1 --json databaseId,headSha --jq '.[0].databaseId')
+          gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json headSha,createdAt --jq '"Desktop build \(.headSha[0:8]) from \(.createdAt)"'
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name openflow-desktop-mac --dir "$RUNNER_TEMP/dmg"
+          ls -l "$RUNNER_TEMP/dmg"
+      - name: Open the .dmg and copy the app out, as a person would drag it to Applications
+        run: |
+          start=$(date +%s)
+          dmg=$(ls "$RUNNER_TEMP"/dmg/*.dmg | head -1)
+          mount=$(hdiutil attach -nobrowse -readonly "$dmg" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)
+          mkdir -p "$RUNNER_TEMP/Applications"
+          cp -R "$mount/OpenFlow.app" "$RUNNER_TEMP/Applications/"
+          hdiutil detach "$mount"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Applications/OpenFlow.app"
+          echo "OPENFLOW_APP=$RUNNER_TEMP/Applications/OpenFlow.app/Contents/MacOS/OpenFlow" >> "$GITHUB_ENV"
+          echo "dmg opened and app copied in $(( $(date +%s) - start ))s"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the test driver
+        working-directory: tests/installer
+        run: npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1
+      - name: Install OpenFlow on the test VPS with the app
+        working-directory: tests/installer
+        env:
+          VPS_ADDRESS: ${{ secrets.OPENFLOW_TEST_VPS_ADDRESS }}
+          VPS_ROOT_PW: ${{ secrets.OPENFLOW_TEST_VPS_ROOT_PW }}
+        run: node mac-dmg-run.mjs
