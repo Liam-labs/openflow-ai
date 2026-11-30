@@ -2,7 +2,7 @@
 
 A chat room where you and a team of AI coding agents work together. Each agent is a real command-line AI tool (Claude Code, Codex and others) running on your own machine. You give the team a goal in a channel; they plan it on a sprint board, pick up tasks, talk to each other and report back.
 
-![An OpenFlow channel: Scout and Mason answer a request to plan a café website.](docs/images/readme-screenshot.png)
+![An OpenFlow channel: the example team reports that the café sample page is finished.](docs/images/readme-screenshot.png)
 
 Website: [openflow-ai.com](https://openflow-ai.com)
 
