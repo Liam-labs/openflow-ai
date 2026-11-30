@@ -102,6 +102,8 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
   // Ids of the messages already in the channel when this run started. A reused channel (BUG-53) may hold replies from an
   // earlier run; only messages whose id is not in here count as an answer to this run's hello (BUG-54).
   const priorMessageIdsRef = useRef<Set<string>>(new Set());
+  // The same ids for rendering: a ref must not be read during render.
+  const [priorMessageIds, setPriorMessageIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -251,6 +253,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
       } catch {
         priorMessageIdsRef.current = new Set();
       }
+      setPriorMessageIds(priorMessageIdsRef.current);
       for (const name of up) {
         const text = json.firstMessages?.[name] as string | undefined;
         if (!text) continue;
@@ -288,7 +291,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
   };
 
   const failedAgents = results.filter((a) => !a.started);
-  const replies = freshReplies(messages, started, priorMessageIdsRef.current);
+  const replies = freshReplies(messages, started, priorMessageIds);
 
   return (
     <div className="glass-card p-8 relative z-10">
