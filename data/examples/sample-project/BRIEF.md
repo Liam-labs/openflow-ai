@@ -27,4 +27,4 @@ It must read well on a phone and on a laptop, and the text must have strong cont
 
 1. Plan it on the board first: one task for each part above, plus one task to check the finished page.
 2. Build the page and tick the tasks off as they are done.
-3. When `index.html` is finished, say so in the channel in one line.
+3. When `index.html` is finished, say so in the channel in one line, with the page's link from the kickoff message. The person may be on another computer, so never tell them to open the file itself.

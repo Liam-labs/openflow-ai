@@ -160,7 +160,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
       const res = await fetch('/api/setup/sample-project', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channelId, agents: started }),
+        body: JSON.stringify({ channelId, agents: started, origin: window.location.origin }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) throw new Error(json.error || 'Could not set up the sample project.');

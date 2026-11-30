@@ -17,7 +17,7 @@ import { requireAuthOrLocal } from '@/lib/api-auth';
 import { tracked } from '@/lib/api-tracking';
 import { appPath } from '@/lib/app-paths';
 import { getChannel } from '@/app/api/agent/actions/collab';
-import { sampleKickoff, sampleWorkspace } from '@/lib/setup/sample-project';
+import { sampleKickoff, samplePageLink, sampleWorkspace } from '@/lib/setup/sample-project';
 import type { AgentApiRequest, AgentAuthContext } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -97,11 +97,13 @@ export const POST = tracked('/api/setup/sample-project', async (request: NextReq
     return NextResponse.json({ success: false, error: `Could not put the brief in the project folder: ${error instanceof Error ? error.message : 'unknown error'}` }, { status: 500 });
   }
 
+  const pageUrl = `/api/setup/sample-project?channelId=${encodeURIComponent(channelId)}`;
   return NextResponse.json({
     success: true,
     briefPath,
     pagePath: path.join(found.workspace, PAGE),
-    pageUrl: `/api/setup/sample-project?channelId=${encodeURIComponent(channelId)}`,
-    kickoff: sampleKickoff(started),
+    pageUrl,
+    // The browser's own address, so the link works where the person is, on a server too.
+    kickoff: sampleKickoff(started, samplePageLink(body.origin, pageUrl)),
   });
 });
