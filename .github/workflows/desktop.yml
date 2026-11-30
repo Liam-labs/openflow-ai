@@ -55,12 +55,21 @@ jobs:
       - name: Build the download
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Without this a pull request build skips signing, so it would not match what a release ships.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           if [ "${{ github.event_name }}" = release ]; then
             npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
           fi
           npm run dist
           ls -l dist
+      - name: The Mac app's signature is whole
+        # No paid certificate yet, so the signature is ad hoc. A missing or broken one makes Apple Silicon call the app damaged.
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/mac-universal/OpenFlow.app
+          codesign -dv dist/mac-universal/OpenFlow.app
+          lipo -archs dist/mac-universal/OpenFlow.app/Contents/MacOS/OpenFlow
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
