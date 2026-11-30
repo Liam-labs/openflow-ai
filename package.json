@@ -1,6 +1,6 @@
 {
   "name": "openflow-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source workspace where a team of AI agents and you work together in shared channels, with a task board, memory and an API",
   "private": true,
   "scripts": {
