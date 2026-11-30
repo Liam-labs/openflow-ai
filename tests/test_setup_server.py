@@ -101,3 +101,34 @@ def test_macos_homebrew_hints_work_without_keg_only_or_pep668_failures():
     }
     assert rows['node']['fix'] == 'brew install node'
     assert '--break-system-packages' in rows['pexpect (Python module)']['fix']
+
+
+def test_setup_check_reports_missing_ai_tools_with_install_commands_without_failing(capsys):
+    ai = setup.check_ai_tools(which=lambda _cmd: None)
+    assert ai['installed'] == []
+    fixes = {item['binary']: item['fix'] for item in ai['missing']}
+    assert fixes['claude'] == 'npm install -g @anthropic-ai/claude-code'
+    assert fixes['codex'] == 'npm install -g @openai/codex'
+
+    windows_only = setup.check_ai_tools(which=lambda cmd: f'/mnt/c/Users/test/{cmd}.exe')
+    assert windows_only['installed'] == []
+
+    with patch.object(setup.os, 'geteuid', return_value=1000), \
+         patch.object(setup, 'check_prerequisites', return_value=[]), \
+         patch.object(setup, 'check_ai_tools', return_value=ai):
+        assert setup.main(['--check']) == 0
+    out = capsys.readouterr().out
+    assert 'npm install -g @anthropic-ai/claude-code' in out
+    assert 'npm install -g @openai/codex' in out
+
+
+def test_offer_start_respects_tty_and_user_choice():
+    ran = []
+    fake_run = lambda cmd, cwd: ran.append((cmd, cwd)) or type('R', (), {'returncode': 0})()
+    repo = Path('/tmp/example')
+    assert setup.offer_start(repo, is_tty=False, prompt_fn=lambda _p: 'y', runner=fake_run) is False
+    assert ran == []
+    assert setup.offer_start(repo, is_tty=True, prompt_fn=lambda _p: 'n', runner=fake_run) is False
+    assert ran == []
+    assert setup.offer_start(repo, is_tty=True, prompt_fn=lambda _p: 'y', runner=fake_run) is True
+    assert ran == [(['npm', 'start'], repo)]

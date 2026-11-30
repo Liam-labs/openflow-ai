@@ -72,6 +72,43 @@ INSTALL_HINTS = {
 }
 
 
+AI_TOOL_HINTS = [
+    ("claude", "Claude Code (claude)", "npm install -g @anthropic-ai/claude-code"),
+    ("codex", "Codex (codex)", "npm install -g @openai/codex"),
+]
+
+
+def check_ai_tools(which=shutil.which) -> dict:
+    """Check whether at least one supported AI CLI (Claude Code or Codex) is available on PATH."""
+    def non_windows_which(command: str):
+        found = which(command)
+        return None if found and str(found).startswith("/mnt/") else found
+
+    installed = []
+    missing = []
+    for binary, label, fix in AI_TOOL_HINTS:
+        if non_windows_which(binary):
+            installed.append(binary)
+        else:
+            missing.append({"binary": binary, "name": label, "fix": fix})
+    return {"installed": installed, "missing": missing}
+
+
+def offer_start(repo: Path, is_tty: bool | None = None, prompt_fn=input, runner=subprocess.run) -> bool:
+    """Offer to run `npm start` on an interactive terminal. Never blocks non-interactive runs or CI."""
+    interactive = sys.stdin.isatty() if is_tty is None else is_tty
+    if not interactive:
+        return False
+    try:
+        answer = prompt_fn("\nStart OpenFlow now? [y/N] ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    if answer not in ("y", "yes"):
+        return False
+    done = runner(["npm", "start"], cwd=repo)
+    return getattr(done, "returncode", 0) == 0
+
+
 def parse_version(text: str) -> tuple[int, ...] | None:
     match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?", text or "")
     return tuple(int(g or 0) for g in match.groups()) if match else None
@@ -333,13 +370,26 @@ def main(argv: list[str] | None = None) -> int:
     rows = check_prerequisites(here["manager"])
     for row in rows:
         print("  [%s] %-24s found %-10s need %s" % ("ok" if row["ok"] else "!!", row["name"], row["found"], row["need"]))
+    ai = check_ai_tools()
+    if ai["installed"]:
+        print("  [ok] %-24s found %-10s need at least one (claude or codex)" % ("AI tool", ",".join(ai["installed"])))
+    else:
+        print("  [!!] %-24s found %-10s need at least one (claude or codex)" % ("AI tool", "missing"))
     missing = [r for r in rows if not r["ok"]]
     if missing:
         print("\nBefore setup can continue, install what is missing:")
         for row in missing:
             print("  - %s: %s" % (row["name"], row["fix"]))
+        if not ai["installed"]:
+            print("  Also install at least one AI tool so your agents can start:")
+            for tool in ai["missing"]:
+                print("    - %s: %s" % (tool["name"], tool["fix"]))
         print("Then run ./scripts/setup again.")
         return 1
+    if not ai["installed"]:
+        print("\nNote: no AI tool (Claude Code or Codex) is installed yet. OpenFlow will build, but agents cannot start until you install one:")
+        for tool in ai["missing"]:
+            print("  - %s: %s" % (tool["name"], tool["fix"]))
     if args.check:
         print("\nThis machine is ready.")
         return 0
@@ -377,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
         run_step("issue setup code", ["python3", "scripts/setup-code.py", "--repo", str(args.repo)], args.repo)
     address = "https://" + args.host if args.host else "http://localhost:" + (parse_env((args.repo / ".env").read_text()).get("PORT") or "3000")
     print("\nDone. Start it with:  npm start\nThen open %s in your browser. Your access token is in .env (do not share or commit it)." % address)
+    if not args.server and not args.no_build and not args.no_install:
+        offer_start(args.repo)
     return 0
 
 
