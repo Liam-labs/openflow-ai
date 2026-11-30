@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findSilentAgents, plainSession, SILENT_AFTER_MS } from '@/lib/silent-agents';
+import { classifySilentAgentPane, findSilentAgents, plainSession, SILENT_AFTER_MS } from '@/lib/silent-agents';
 
 const T0 = Date.parse('2026-11-04T10:00:00Z');
 const at = (ms: number) => new Date(T0 + ms).toISOString();
@@ -50,5 +50,102 @@ describe('plainSession', () => {
     expect(plainSession(undefined)).toBeUndefined();
     expect(plainSession('x; rm -rf ~')).toBeUndefined();
     expect(plainSession('a b')).toBeUndefined();
+  });
+});
+
+describe('classifySilentAgentPane', () => {
+  it('identifies AI tool not installed from recorded shell and wrapper pane text', () => {
+    const claudeMissing = classifySilentAgentPane('bash: claude: command not found\n');
+    expect(claudeMissing).toMatchObject({
+      code: 'not_installed',
+      tool: 'Claude Code',
+      command: 'npm install -g @anthropic-ai/claude-code',
+    });
+    expect(claudeMissing.reason).toContain('not installed');
+
+    const codexMissing = classifySilentAgentPane('\u001b[31mError: Codex is not installed or executable on PATH or in a supported installation\u001b[0m\n');
+    expect(codexMissing).toMatchObject({
+      code: 'not_installed',
+      tool: 'Codex',
+      command: 'npm install -g @openai/codex',
+    });
+  });
+
+  it('identifies not signed in from recorded Claude Code, Codex and Antigravity pane text', () => {
+    const claudeSignedOut = [
+      ' \u001b[38;5;209m▐▛███▛█\u001b[0m   Claude Code v2.1.332',
+      '▝▜██████▀  Opus 5.5 · API Usage Billing',
+      ' ▝▝   ▝▝   ~/proj',
+      '',
+      '❯ hello',
+      '  ⎿  Not logged in · Please run /login',
+      '────────────────────────────────────────',
+      '❯ Once fixed, resend your message',
+    ].join('\n');
+    expect(classifySilentAgentPane(claudeSignedOut)).toMatchObject({
+      code: 'not_signed_in',
+      tool: 'Claude Code',
+    });
+
+    const codexSignedOut = [
+      '  Welcome to Codex, OpenAI\'s command-line coding agent',
+      '',
+      '  Choose how you want to use Codex.',
+      '',
+      '> 1. Sign in with ChatGPT',
+      '     Usage included with Plus, Pro, Business, and Enterprise plans',
+      '',
+      '  2. Sign in with Device Code',
+    ].join('\n');
+    expect(classifySilentAgentPane(codexSignedOut)).toMatchObject({
+      code: 'not_signed_in',
+      tool: 'Codex',
+    });
+
+    expect(classifySilentAgentPane('Welcome to the Antigravity CLI. You are currently not signed in.\nSelect login method:\n')).toMatchObject({
+      code: 'not_signed_in',
+      tool: 'Antigravity',
+    });
+  });
+
+  it('identifies a trust or sign-in question waiting on screen', () => {
+    const claudeTrust = [
+      ' Accessing workspace:',
+      '',
+      ' /home/user/project',
+      '',
+      ' Quick safety check: Is this a project you created or one you trust?',
+      ' ❯ No, exit',
+      '   Yes, I trust this folder',
+      '',
+      ' Enter to confirm · Esc to cancel',
+    ].join('\n');
+    expect(classifySilentAgentPane(claudeTrust, 'claude', 'tmux attach -t collab-lead-1')).toMatchObject({
+      code: 'prompt_waiting',
+      tool: 'Claude Code',
+      command: 'tmux attach -t collab-lead-1',
+    });
+
+    const codexTrust = 'Do you trust the contents of this directory?\n1. Yes, continue\n2. No, quit\n';
+    expect(classifySilentAgentPane(codexTrust, 'codex', 'tmux attach -t collab-codex-1')).toMatchObject({
+      code: 'prompt_waiting',
+      tool: 'Codex',
+      command: 'tmux attach -t collab-codex-1',
+    });
+
+    const signInQuestion = 'Open this link in your browser:\nhttps://claude.ai/oauth/authorize\nPaste code here if prompted > ';
+    const promptResult = classifySilentAgentPane(signInQuestion, 'claude', 'tmux attach -t collab-lead-1');
+    expect(promptResult).toMatchObject({
+      code: 'prompt_waiting',
+      command: 'tmux attach -t collab-lead-1',
+    });
+    expect(promptResult.reason).toContain('sign-in question');
+  });
+
+  it('returns unknown for empty, normal idle, or unrelated screens (and ignores stale scrollback)', () => {
+    expect(classifySilentAgentPane('')).toMatchObject({ code: 'unknown' });
+    expect(classifySilentAgentPane('❯ hello\n  Thinking...\nFile not found: foo.txt\n')).toMatchObject({ code: 'unknown' });
+    const staleTrustPlusHealthy = ['Yes, I trust this folder', ...Array.from({ length: 45 }, (_, i) => `output line ${i}`)].join('\n');
+    expect(classifySilentAgentPane(staleTrustPlusHealthy)).toMatchObject({ code: 'unknown' });
   });
 });
