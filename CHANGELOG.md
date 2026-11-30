@@ -21,6 +21,7 @@ So far a person has run OpenFlow from start to finish in three places. They are 
 
 ### Added
 
+- **OpenFlow Desktop on Windows, on this computer:** the app's first screen asks where OpenFlow should run. **On this computer** unpacks OpenFlow, which is inside the app, into its own WSL space and opens it, with nothing else to install.
 - **A ready-made container image:** run one `docker run` line and OpenFlow starts with nothing built on your computer. The image is `ghcr.io/liam-labs/openflow-ai`. A server install now downloads this image instead of building it. On its first start the image fetches Claude Code and Antigravity from their makers, and shared memory works with no internet connection.
 - **OpenFlow Desktop for Windows and Mac, first download:** the app installs OpenFlow onto a server you rent, then becomes the window onto it. You type the server's address and its `root` password. The `.exe` and the `.dmg` are attached to this release. Read [desktop/README.md](desktop/README.md) before you use it.
 - **Help when the server route gets stuck:** the setup page shows the command for a new setup code. The sign-in page shows how to set a new password. A refused free-name claim says why, and you can run the install again after it. A finished server install ends with the address and the next step.

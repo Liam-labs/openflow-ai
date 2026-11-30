@@ -31,3 +31,8 @@ li[data-state=failed]::before { content: '✕'; color: #f87171; }
 @media (prefers-reduced-motion: reduce) { li::before { animation: none !important; } }
 code { overflow-wrap: anywhere; }
 pre { max-height: 180px; overflow: auto; background: #060b17; border-radius: 8px; padding: 12px; font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.choice { display: block; width: 100%; text-align: left; padding: 16px 18px; background: #12203d; border: 1px solid #2c3f66; }
+.choice span { display: block; margin-top: 4px; color: #c3cbe0; font-size: .9rem; }
+.choice:hover { background: #18294d; }
+.secondary { background: transparent; border: 1px solid #2c3f66; }
+.secondary:hover { background: #12203d; }

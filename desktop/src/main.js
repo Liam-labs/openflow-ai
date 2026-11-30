@@ -8,7 +8,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { install } from './lib/install.js';
 import { createStore } from './lib/store.js';
-import { firstOpenUrl, siteOrigin } from './lib/result.js';
+import { firstOpenUrl, localOrigin, siteOrigin } from './lib/result.js';
+import { findArchive, freePort, importSpace, installWsl, localState, removeTemporary, startSpace, stopSpace, waitReady } from './lib/local-wsl.js';
 import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 
@@ -35,7 +36,7 @@ function showInstaller() {
 }
 
 function showSite(address) {
-  const origin = siteOrigin(address);
+  const origin = siteOrigin(address) ?? localOrigin(address);
   if (!origin) return showInstaller();
   siteWindow?.destroy();
   siteWindow = new BrowserWindow({
@@ -104,6 +105,27 @@ async function openSaved(origin) {
   if (error && siteWindow) void sayNoCode(siteWindow, error);
 }
 
+/** OpenFlow on this computer (Windows): one child process in the app's own Linux space, for as long as the app runs. */
+let local = null;
+// Local, not roaming: the Linux disk grows to gigabytes and must not follow a Windows profile around.
+const localData = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'OpenFlow');
+const spaceFolder = () => path.join(localData(), 'wsl');
+const downloads = () => path.join(localData(), 'download');
+
+async function runLocal(port, onEvent = () => {}) {
+  if (local && local.exitCode === null) return;
+  local = startSpace(port, { onLine: (line) => onEvent({ type: 'log', line }) });
+  const child = local;
+  await waitReady(`http://127.0.0.1:${port}`, { alive: () => child.exitCode === null });
+}
+
+async function stopLocal() {
+  if (!local) return;
+  local.kill();
+  local = null;
+  await stopSpace();
+}
+
 /** Only the installer page may use the bridge. */
 const fromInstaller = (event) => installerWindow && event.sender === installerWindow.webContents && event.senderFrame?.url === pathToFileURL(installerPage).href;
 
@@ -126,6 +148,38 @@ handle('install', async (event, server, password) => {
     busy = false;
   }
 });
+handle('local-state', () => (process.platform === 'win32' ? localState() : 'unsupported'));
+handle('local-install-wsl', async () => {
+  try { await installWsl(); return { ok: true }; } catch (error) { return { ok: false, error: error.message }; }
+});
+handle('local-start', async (event) => {
+  if (busy) return { ok: false, error: 'An install is already running.' };
+  busy = true;
+  const say = (e) => { if (!event.sender.isDestroyed()) event.sender.send('progress', e); };
+  try {
+    if ((await localState()) !== 'ready') {
+      say({ type: 'stage', stage: 'unpack' });
+      const archive = await findArchive({ resources: process.resourcesPath, cache: downloads(), onProgress: (percent) => say({ type: 'download', percent }) });
+      await importSpace({ archive, folder: spaceFolder() });
+    }
+    say({ type: 'stage', stage: 'start' });
+    const port = store.localPort() ?? (await freePort());
+    await runLocal(port, say);
+    store.saveLocal(port);
+    return { ok: true };
+  } catch (error) {
+    removeTemporary(downloads());
+    return { ok: false, error: error.message };
+  } finally {
+    busy = false;
+  }
+});
+handle('open-local', () => {
+  if (!store.localPort()) return;
+  showSite(store.url());
+  installerWindow?.close();
+});
+
 handle('open-app', () => {
   if (!finished) return;
   showSite(firstOpenUrl(finished));
@@ -152,6 +206,13 @@ function buildMenu() {
 
 let opening = null;
 const start = () => {
+  if (store.localPort()) {
+    opening ??= runLocal(store.localPort()).then(() => showSite(store.url()), (error) => {
+      dialog.showErrorBox('OpenFlow did not start.', error.message);
+      showInstaller();
+    }).finally(() => { opening = null; });
+    return;
+  }
   if (!store.url()) return showInstaller();
   opening ??= openSaved(store.url()).finally(() => { opening = null; });
 };
@@ -167,4 +228,12 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) start(); });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  // Closing the app stops OpenFlow on this computer, and only its own space.
+  let stopped = false;
+  app.on('before-quit', (event) => {
+    if (stopped || !local) return;
+    event.preventDefault();
+    stopped = true;
+    void stopLocal().finally(() => app.quit());
+  });
 }

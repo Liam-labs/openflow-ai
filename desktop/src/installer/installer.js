@@ -5,7 +5,7 @@ const logLines = [];
 let warningText = '';
 
 function show(id) {
-  for (const section of ['ask', 'working', 'ready']) $(section).hidden = section !== id;
+  for (const section of ['choose', 'wsl', 'local', 'ask', 'working', 'ready']) $(section).hidden = section !== id;
   if (id !== 'ask') $(`${id}-title`).focus();
 }
 
@@ -18,7 +18,19 @@ function tick(key) {
   }
 }
 
+const LOCAL = ['unpack', 'start'];
+function localTick(key, state = 'active') {
+  const at = LOCAL.indexOf(key);
+  for (const item of $('local-ticks').children) {
+    const index = LOCAL.indexOf(item.dataset.key);
+    item.dataset.state = index < at ? 'done' : index === at ? state : '';
+  }
+}
+
 window.openflow.onProgress((update) => {
+  if (update.type === 'stage' && LOCAL.includes(update.stage)) localTick(update.stage);
+  if (update.type === 'download') $('download').textContent = `(downloading, ${update.percent}%)`;
+  if (update.type === 'log' && !$('local').hidden) { const log = $('local-log'); log.textContent = (log.textContent + update.line + '\n').slice(-8000); return; }
   if (update.type === 'stage' && update.stage !== 'install') tick(update.stage);
   if (update.type === 'stage' && update.stage === 'install') tick('1');
   if (update.type === 'step' && ORDER.includes(String(update.step))) tick(String(update.step));
@@ -65,3 +77,38 @@ $('form').addEventListener('submit', async (event) => {
 $('back').addEventListener('click', () => { show('ask'); $('server').focus(); });
 $('open').addEventListener('click', () => { void window.openflow.openApp(); });
 $('link').addEventListener('click', () => { void window.openflow.openLink(); });
+
+async function startLocal() {
+  show('local');
+  $('local-error').hidden = true;
+  $('local-back').hidden = true;
+  localTick('unpack');
+  const result = await window.openflow.startLocal().catch((error) => ({ ok: false, error: error.message }));
+  if (result.ok) { localTick('start', 'done'); return window.openflow.openLocal(); }
+  const active = $('local-ticks').querySelector('[data-state=active]');
+  if (active) active.dataset.state = 'failed';
+  $('local-error').textContent = result.error;
+  $('local-error').hidden = false;
+  $('local-back').hidden = false;
+}
+
+$('pick-local').addEventListener('click', async () => {
+  if ((await window.openflow.localState()) === 'no-wsl') return show('wsl');
+  void startLocal();
+});
+$('pick-server').addEventListener('click', () => { $('ask-back').hidden = false; show('ask'); $('server').focus(); });
+$('ask-back').addEventListener('click', () => show('choose'));
+$('wsl-back').addEventListener('click', () => show('choose'));
+$('local-back').addEventListener('click', () => show('choose'));
+$('wsl-go').addEventListener('click', async () => {
+  $('wsl-go').disabled = true;
+  $('wsl-error').hidden = true;
+  const result = await window.openflow.installWsl();
+  $('wsl-go').disabled = false;
+  if (result.ok) { $('wsl-done').hidden = false; $('wsl-go').hidden = true; return; }
+  $('wsl-error').textContent = result.error;
+  $('wsl-error').hidden = false;
+});
+
+// Windows offers both places. Elsewhere the app installs on a server only, for now.
+void window.openflow.localState().then((state) => { if (state !== 'unsupported') show('choose'); });

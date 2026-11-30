@@ -21,19 +21,30 @@
       "src/**",
       "package.json",
       "!**/node_modules/cpu-features/**",
-      "!**/node_modules/ssh2/lib/protocol/crypto/build/**"
+      "!**/node_modules/ssh2/lib/protocol/crypto/build/**",
+      "!bundle/**"
     ],
     "directories": {
       "output": "dist"
     },
     "win": {
       "target": "nsis",
-      "artifactName": "OpenFlow-Setup-${version}.${ext}"
+      "artifactName": "OpenFlow-Setup-${version}.${ext}",
+      "extraResources": [
+        {
+          "from": "bundle",
+          "to": "bundle",
+          "filter": [
+            "*.tar.gz"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
       "createDesktopShortcut": "always",
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "include": "build/uninstall.nsh"
     },
     "mac": {
       "target": {

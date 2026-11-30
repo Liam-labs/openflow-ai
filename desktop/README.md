@@ -1,6 +1,21 @@
 # OpenFlow Desktop
 
-One small app. The first time, it installs OpenFlow on your own VPS. After that it is the window onto it.
+The first time, the app asks where OpenFlow should run. After that it is the window onto it.
+
+## On this computer (Windows)
+
+Press **On this computer**. OpenFlow is inside the app, so there is nothing else to install.
+
+- The app unpacks OpenFlow into its own Linux space, called `OpenFlow`, with Windows Subsystem for Linux (WSL). Docker is not needed.
+- If WSL is not turned on, the app asks first, then Windows asks for your permission. Restart your computer and open OpenFlow again.
+- Your channels and your agents' work stay inside that space. An update replaces only the app's own files.
+- Closing the app stops OpenFlow. The app stops only its own space. Your other Linux spaces keep running.
+- Uninstalling asks before it deletes that space. Choose **No** to keep your data for a later install.
+- Agents can work on your Windows files through `/mnt/c/Users/...`.
+
+On a Mac the app installs on a server only, for now.
+
+## On a server you rent
 
 1. Type the server's address and root password. Both are in your provider's "your server is ready" email.
 2. Watch the steps tick off.
