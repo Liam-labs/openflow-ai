@@ -41,9 +41,9 @@ Without one of these, OpenFlow installs and opens, but the agents cannot answer.
 **What you need**
 
 - Linux, macOS, or Windows with WSL2. Native Windows is not supported yet.
-- The tools in the table below.
-- One AI tool installed: Claude Code, Codex or Antigravity.
 - One AI account from the list above.
+
+The install command below checks for these tools. On Ubuntu, Debian, WSL2, or a Mac with Homebrew, it asks once and installs what is missing. You only need the table to install by hand.
 
 | Tool | Version | Ubuntu, Debian or WSL2 | Mac with Homebrew |
 |---|---|---|---|
@@ -69,7 +69,9 @@ Then install one AI tool:
 
     curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
 
-The command downloads OpenFlow into a folder named `openflow-ai`, checks your tools, builds the app and offers to start it. If a tool is missing, it prints the exact command to install it. Run that command, then run the install command again. It installs nothing by itself.
+The command checks your tools first. If any are missing, it lists them with the exact commands, then asks **Install these now? [Y/n]**. Press Enter or type `y`, and it installs them. Your computer may ask for your password once, because the commands use `sudo`. Then the command downloads OpenFlow into a folder named `openflow-ai`, builds the app, and starts it. Open the address it prints.
+
+If you answer `n`, nothing is installed. Run the commands it showed yourself, then run the install command again.
 
 Or install by hand:
 

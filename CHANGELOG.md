@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **One command and one yes on a bare machine:** on Ubuntu, Debian, WSL2 or a Mac with Homebrew, the install command now lists the missing tools (Node, git, tmux, Python with pexpect, and Claude Code if you have no AI tool), asks once, installs them, and starts OpenFlow.
+
 ### Fixed
 
 - **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
