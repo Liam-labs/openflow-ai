@@ -38,6 +38,8 @@ export function siteOrigin(value) {
   } catch { return null; }
 }
 
+export const isSetupCode = (value) => typeof value === 'string' && CODE.test(value);
+
 /** The page to open first. The code goes after # so the browser never sends it to the server. */
 export function firstOpenUrl({ url, setupCode }) {
   return setupCode ? `${url}/setup#code=${setupCode}` : url;

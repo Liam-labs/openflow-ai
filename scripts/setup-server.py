@@ -116,7 +116,7 @@ def main(argv=None):
     print('Next: open ' + address['url'] + '/setup in your browser. It can take a minute to answer the first time.')
     if setup_code:
         # The code is not repeated here: OpenFlow Desktop shows these lines in its log.
-        print('For a setup code that works for 60 minutes, run: docker exec ' + args.container + ' python3 scripts/setup-code.py')
+        print('Lost the setup code, or it ran out? Run: docker exec ' + args.container + ' python3 scripts/setup-code.py')
     else:
         print('A login already exists. Sign in with your password.')
     print('OPENFLOW_RESULT ' + json.dumps({'url': address['url'], 'setupCode': setup_code}, separators=(',', ':')))

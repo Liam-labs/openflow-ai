@@ -10,6 +10,7 @@ import { install } from './lib/install.js';
 import { createStore } from './lib/store.js';
 import { firstOpenUrl, siteOrigin } from './lib/result.js';
 import { isSameSite } from './lib/window-rules.js';
+import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installerPage = path.join(here, 'installer', 'index.html');
@@ -49,10 +50,17 @@ function showSite(address) {
   siteWindow.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
   // Only copying to the clipboard is allowed.
   const allowed = (permission) => permission === 'clipboard-sanitized-write';
-  const own = session.fromPartition('persist:openflow-site');
+  const own = siteSession();
   own.setPermissionRequestHandler((_contents, permission, done) => done(allowed(permission)));
   own.setPermissionCheckHandler((_contents, permission) => allowed(permission));
   siteWindow.on('closed', () => { siteWindow = null; });
+  // A setup code lasts an hour. If the page's code is refused, fetch a new one and load the page with it.
+  let renewing = false;
+  own.webRequest.onCompleted((details) => {
+    if (renewing || !isRefusedCode(details, origin)) return;
+    renewing = true;
+    void renewCode(window, origin).finally(() => { renewing = false; });
+  });
   // A server that is still starting, or offline, gets a plain question instead of an empty window.
   const window = siteWindow;
   window.webContents.on('did-fail-load', (_event, code, description, _failed, isMainFrame) => {
@@ -68,6 +76,32 @@ function showSite(address) {
     });
   });
   void window.loadURL(address).catch(() => {}); // reported by did-fail-load above
+}
+
+const siteSession = () => session.fromPartition('persist:openflow-site');
+const lookUp = (origin) => entryAddress({ origin, store, fetchPage: (url, options) => siteSession().fetch(url, options) });
+
+function sayNoCode(window, error) {
+  return dialog.showMessageBox(window, { type: 'warning', message: 'OpenFlow could not get a new setup code.', detail: `${error}\nThe setup page shows how to get one yourself.`, buttons: ['OK'] });
+}
+
+async function renewCode(window, origin) {
+  const { address, error } = await lookUp(origin);
+  if (window.isDestroyed()) return;
+  if (error) return sayNoCode(window, error);
+  if (!address.includes('#code=')) return; // there is a login now
+  await dialog.showMessageBox(window, { type: 'info', message: 'That setup code did not work.', detail: 'It was wrong or had run out. OpenFlow got a new one from your server and filled it in. Choose your password again.', buttons: ['OK'] });
+  if (window.isDestroyed()) return;
+  // A change after the # alone does not reload the page, so leave it first.
+  await window.loadURL('about:blank');
+  await window.loadURL(address).catch(() => {});
+}
+
+/** Opens the saved install: straight to the setup page, with a fresh code, while it still has no login. */
+async function openSaved(origin) {
+  const { address, error } = await lookUp(origin);
+  showSite(address);
+  if (error && siteWindow) void sayNoCode(siteWindow, error);
 }
 
 /** Only the installer page may use the bridge. */
@@ -104,8 +138,8 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'OpenFlow', submenu: [
-      { label: 'Open in browser', click: () => { const url = site(); if (url) openOutside(url); } },
-      { label: 'Open in this app', click: () => { const url = site(); if (url) showSite(url); else showInstaller(); } },
+      { label: 'Open in browser', click: () => { const url = site(); if (url) void lookUp(url).then(({ address }) => openOutside(address)); } },
+      { label: 'Open in this app', click: () => { const url = site(); if (url) void openSaved(url); else showInstaller(); } },
       { type: 'separator' },
       { label: 'Install on a server…', click: showInstaller },
       ...(process.platform === 'darwin' ? [] : [{ role: 'quit' }]),
@@ -116,7 +150,11 @@ function buildMenu() {
   ]));
 }
 
-const start = () => (store.url() ? showSite(store.url()) : showInstaller());
+let opening = null;
+const start = () => {
+  if (!store.url()) return showInstaller();
+  opening ??= openSaved(store.url()).finally(() => { opening = null; });
+};
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();

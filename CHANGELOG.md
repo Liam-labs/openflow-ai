@@ -7,6 +7,7 @@ All notable changes to OpenFlow are recorded in this file.
 ### Fixed
 
 - **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
+- **Desktop app, setup code:** if you close the app before choosing your password, or the setup code runs out, the app gets a new code from your server and fills it in. Before, the setup page asked for a code you had never seen.
 
 ## [0.1.1] - 2026-11-30
 
