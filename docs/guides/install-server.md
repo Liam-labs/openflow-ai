@@ -39,7 +39,7 @@ The first login needs a one-time setup code. Run this on the server:
 
 It prints a code. The code works for 60 minutes and only once.
 
-Use this command and not the code that the install printed. A known fault makes the printed code stop working when OpenFlow starts.
+The install also prints a setup code. It is in the last line the install prints, after `"setupCode"`. You can use that code and skip the command. If you do run the command, use the new code, because the new code replaces the old one.
 
 ## 3. Choose your password
 
@@ -52,7 +52,7 @@ The setup wizard then opens. It has three steps: **About you**, **Connect your A
 ## If something goes wrong
 
 **"That setup code is invalid or expired."**
-Run the command from step 2 again and use the new code. A code also stops working if the server restarts before you use it.
+Run the command from step 2 again and use the new code. A code stops working after 60 minutes, after one use, or when a newer code replaces it.
 
 **The address does not open.**
 The address can take a minute to answer the first time. If it still does not open, check that ports 80 and 443 are open in your provider's firewall.
@@ -81,7 +81,7 @@ The names service hands out a limited number of new names each week. Try again l
 
 ## Use the desktop app
 
-OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. See the **Download** section of the [README](../../README.md).
+OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. The app is not released yet. It is planned for v0.1.1, and this page will link to the download then.
 
 The app turns off password login on the server after it has added its own key. After that, use the app or your provider's web console to reach the server.
 

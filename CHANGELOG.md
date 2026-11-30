@@ -2,6 +2,14 @@
 
 All notable changes to OpenFlow are recorded in this file.
 
+## [Unreleased]
+
+The install commands always fetch the newest code, so a new install already has these.
+
+### Fixed
+
+- **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.
+
 ## [0.1.0] - 2026-11-30
 
 First tester release of OpenFlow AI (self-hosted multi-agent workspace).
@@ -32,12 +40,12 @@ What a person has run from start to finish: the one-line install on a clean Linu
 
 ### Known limits
 
-- **Windows:** use WSL2. Native Windows is not supported yet. In WSL2 we ran the install as far as the setup page, not a full agent run.
+- **Windows:** use WSL2. Native Windows is not supported yet. In WSL2 the install reaches the setup page and the sign-in works. In our one full run there, on a very busy PC, the agents did not answer. We do not know the cause yet. If your agents stay silent in WSL2, please open an issue, and use the container route meanwhile.
 - **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet.
-- **Container:** the container starts and CI checks it on every change. A person has not done a full agent run in it yet.
+- **Container:** the container starts and CI checks it on every change. Since this release, a full run with real agents has passed in the container. The first answers came in 16 seconds and the finished café page in 74 seconds.
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
-- **Your own server, three known faults.** They are fixed in v0.1.1.
-  - The first-login code that the install prints stops working when OpenFlow starts. Issue a fresh one with `docker exec openflow python3 scripts/setup-code.py`.
+- **Your own server, three known faults.**
+  - The first-login code that the install prints stopped working when OpenFlow started. We fixed this after the release, and a new install has the fix. See "Unreleased" above.
   - `install.sh --server` fails on Debian 12, Debian 13 and Ubuntu 22.04. It works on Ubuntu 26.04. Ubuntu 24.04 is not proven.
   - A free web address is released after about 30 days, because the install does not renew it yet.
 - **Desktop app:** the one-click installer for Windows and Mac is not in this version. It is planned for v0.1.1.
