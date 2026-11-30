@@ -20,6 +20,11 @@ Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspa
 - **A silent agent says why:** when an agent has not answered after 45 seconds, the note now names the reason (AI tool not installed, not signed in, or a question waiting on its screen) and gives the one fix.
 - **Native Mac checked in CI:** the Mac CI now starts the app, checks the login and setup pages and starts an agent on macOS. The Homebrew install hints for Node and `pexpect` are fixed.
 - **VPS bootstrap:** `install.sh --server` prepares a bare Debian or Ubuntu VPS (Docker, Caddy, git), then runs `./scripts/setup-server` and prints the address and first-login code.
+- **Sign in with your subscription:** setup offers **Sign in to Claude Code**, **Sign in to Codex** (ChatGPT plan) and **Sign in to Antigravity** (Google account, Gemini plans). You need only one of these or an API key. The team step starts your agents on the AI you signed in to.
+- **API key with no credit:** when a saved API key has no credit, the silent-agent note says so and tells you to remove the key to use your subscription, or add credit.
+- **Gemini in the container:** the container image also installs the Antigravity program, so a Google account works on the container and VPS routes.
+- **Setup code in the link:** a first-login link that carries the setup code fills it in, so you only choose a password.
+- **Container starts on newer Docker:** `docker compose up` starts again on Docker with runc 1.3.3.
 - **Automated quality gates:** Pull request CI covering ownership rules, TypeScript typecheck, changed-file lint, unit tests, public docs link and privacy checks, outbound host checks, secret scanning, container smoke tests, and native macOS checks.
 
 ### Known limits
@@ -27,7 +32,7 @@ Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspa
 - **Windows:** use WSL2. Native Windows is not supported yet.
 - **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet. The container install also works on a Mac.
 - **VPS:** `./scripts/setup-server` installs on a Linux VPS over SSH, with a free address and HTTPS. A one-click desktop installer for Windows and Mac is planned for v0.1.1.
-- **Your own AI account:** you need Claude Code or Codex, with your own API key or your own subscription. OpenFlow does not provide one.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider.
 - **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
 - **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
 - **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
