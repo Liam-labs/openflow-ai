@@ -80,6 +80,8 @@ Or install by hand:
 
 Then open <http://localhost:3000>. To start OpenFlow again later, run `npm start` in the `openflow-ai` folder.
 
+OpenFlow uses port 3000 on this route. If another program already uses port 3000, close that program first. On another port the agents do not answer yet. We are fixing that.
+
 `./scripts/setup` checks your tools, creates your `.env` file, makes your access token, installs the dependencies and builds the app. It is safe to run again: it never overwrites a value or a token that already exists. `./scripts/setup --check` only reports. If your token file is ever damaged, setup keeps a copy and stops with a message that names it; `./scripts/setup --reset-token-store` starts a fresh one.
 
 On a Mac, the native install is tested by CI. The container route below also works.
