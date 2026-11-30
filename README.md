@@ -15,77 +15,128 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 - **A dashboard** for the processes, scheduled jobs and health of your projects.
 - **Shared memory** (optional) so your agents can save notes and search them later, once you give them access. It keeps notes your agents write, never your files, and stays on your computer. Turn it on in Systems > Connections.
 
-## Before you start
+## Choose how to install
 
-You need a Linux machine, macOS, or Windows with WSL2, and the tools below. On a Mac, the native install is tested by CI and the container install further down also works.
+| Route | Choose it when | You type |
+|---|---|---|
+| [This computer](#route-1-this-computer) | You use Linux, a Mac, or Windows with WSL2 | One command in a terminal |
+| [A container](#route-2-a-container-mac-or-any-machine-with-docker) | You have Docker and want nothing else installed | Three commands |
+| [Your own server](#route-3-your-own-server) | You want OpenFlow always on, with its own web address | One command on the server |
 
-| Tool | Version |
-|---|---|
-| Node.js and npm | 20 or newer |
-| Python | 3.10 or newer, with the `pexpect` package |
-| tmux | any recent version |
-| git | any recent version |
+OpenFlow itself needs no account. You do not need a GitHub account to install it.
 
-Plus **at least one AI tool and its account**, installed before the wizard's last step (starting the example agents):
+### What every route needs: one AI account
 
-- **Claude Code:** `npm install -g @anthropic-ai/claude-code`, then either press **Sign in to Claude Code** in the setup wizard or give the wizard an Anthropic API key.
-- **Codex:** install it from its own instructions, then press **Sign in to Codex** in the setup wizard.
+OpenFlow runs AI tools that you pay for yourself. You need **one** of these. The setup wizard asks for it in its second step, "Connect your AI".
 
-`./scripts/setup` checks for Claude Code and Codex and prints the exact install command if neither is found. It never installs tools for you automatically. If no AI tool is installed, OpenFlow still builds, but the example agents cannot start until you install one. On Windows with WSL2, install the tools inside WSL, not on Windows.
+- **A Claude plan** (Pro, Max, Team or Enterprise). In the wizard, press **Sign in to Claude Code**.
+- **A ChatGPT plan** (Plus, Pro, Business or Enterprise). Press **Sign in to Codex**.
+- **A Google account with Gemini access.** Press **Sign in to Antigravity**.
+- **An API key with credit.** The wizard lists the providers. A DeepSeek key is the cheapest.
 
-Native Windows is not supported yet.
+Without one of these, OpenFlow installs and opens, but the agents cannot answer.
 
-## Quick start
+### Route 1: this computer
 
-One-line install (checks for `git`, downloads OpenFlow, checks your tools, builds, and offers to start):
+**What you need**
+
+- Linux, macOS, or Windows with WSL2. Native Windows is not supported yet.
+- The tools in the table below.
+- One AI tool installed: Claude Code, Codex or Antigravity.
+- One AI account from the list above.
+
+| Tool | Version | Ubuntu, Debian or WSL2 | Mac with Homebrew |
+|---|---|---|---|
+| git | any recent version | `sudo apt install -y git` | `brew install git` |
+| Node.js and npm | 20 or newer | see [nodejs.org](https://nodejs.org/en/download) | `brew install node` |
+| Python | 3.10 or newer, with `pexpect` | `sudo apt install -y python3 python3-pexpect` | `brew install python`, then `python3 -m pip install --user --break-system-packages pexpect` |
+| tmux | any recent version | `sudo apt install -y tmux` | `brew install tmux` |
+
+Then install one AI tool:
+
+- **Claude Code:** `npm install -g @anthropic-ai/claude-code`
+- **Codex:** `npm install -g @openai/codex`
+- **Antigravity (Gemini):** `curl -fsSL https://antigravity.google/cli/install.sh | bash`
+
+**On Windows, set up WSL2 first**
+
+1. Open PowerShell as administrator and run `wsl --install`.
+2. Restart the computer when Windows asks.
+3. Open **Ubuntu** from the Start menu and choose a username and password.
+4. Do every step below inside that Ubuntu window, not in PowerShell.
+
+**Install**
 
     curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
 
-Or install manually:
+The command downloads OpenFlow into a folder named `openflow-ai`, checks your tools, builds the app and offers to start it. If a tool is missing, it prints the exact command to install it. Run that command, then run the install command again. It installs nothing by itself.
+
+Or install by hand:
 
     git clone https://github.com/Liam-labs/openflow-ai.git
     cd openflow-ai
     ./scripts/setup
     npm start
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3000>. To start OpenFlow again later, run `npm start` in the `openflow-ai` folder.
 
 `./scripts/setup` checks your tools, creates your `.env` file, makes your access token, installs the dependencies and builds the app. It is safe to run again: it never overwrites a value or a token that already exists. `./scripts/setup --check` only reports. If your token file is ever damaged, setup keeps a copy and stops with a message that names it; `./scripts/setup --reset-token-store` starts a fresh one.
 
-The first time you open the dashboard, the setup wizard helps you:
+On a Mac, the native install is tested by CI. The container route below also works.
 
-1. Choose which AI tools you want to use and add their keys.
-2. Create your first channel.
-3. Start two example agents and send your first message.
+### Route 2: a container (Mac, or any machine with Docker)
 
-## Run it in a container (Mac, or any machine with Docker)
+**What you need**
 
-This needs only Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) or Colima on a Mac, or Docker on Linux. Node, Python, tmux, Claude Code, Codex and Antigravity (Gemini) are already inside the image.
+- Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) or Colima on a Mac, or Docker on Linux.
+- git.
+- One AI account from the list above. Claude Code, Codex and Antigravity are already inside the image.
+
+**Install**
 
     git clone https://github.com/Liam-labs/openflow-ai.git
     cd openflow-ai
     docker compose up -d
 
-The first build takes a few minutes. Then open <http://localhost:3000> and follow the setup wizard; press **Sign in to Claude Code** or **Sign in to Codex** there, as above.
+The first build takes a few minutes. Then open <http://localhost:3000> and follow the setup wizard.
 
 - **Only your computer can reach it.** The port is published on `127.0.0.1`. Do not change that to `0.0.0.0`: anyone who could reach the dashboard could run agents on your behalf.
 - **Your data and logins** live in Docker volumes (`openflow-data`, `openflow-appdata`, `openflow-userdata`, `openflow-logs`), so `docker compose down` and an update keep them. `docker compose down -v` deletes them, including your sign-ins.
 - **Update:** `git pull && docker compose up -d --build`.
 - **Another port:** `OPENFLOW_PORT=3005 docker compose up -d`.
-
-For a public Linux VPS, use `./scripts/setup-server` instead. It automatically
-obtains a free OpenFlow hostname and trusted HTTPS, then starts the protected
-server. No DNS setup or hostname choice is required. See
-[server installation and first login](docs/guides/server-first-login.md).
 - **Agents working on your own files:** uncomment the `./workspace:/workspace` line in `docker-compose.yml`, then pick `/workspace` as an agent's folder. Agents inside the container cannot see the rest of your computer.
 - **Limits:** the sign-in runs inside the container, so Claude Code, Codex and Antigravity open their sign-in link for you to follow in your own browser (the wizard shows it). Anything that needs your desktop (a local browser, the Mac's own apps) is out of reach for agents in the container.
+
+### Route 3: your own server
+
+**What you need**
+
+- A rented Linux server (a VPS) running Ubuntu 26.04 or 24.04, with `root` access. A provider charges for it every month. OpenFlow charges nothing.
+- Ports 80 and 443 open to the internet.
+- One AI account from the list above.
+
+You do not need a domain name. The install gives your server a free web address with HTTPS.
+
+**Install.** Sign in to the server as `root` and run:
+
+    curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh -s -- --server
+
+The full steps, the first login and what to do when something goes wrong are in [Install OpenFlow on your own server](docs/guides/install-server.md).
+
+### The setup wizard
+
+The first time you open OpenFlow, the setup wizard has three steps:
+
+1. **About you:** your name and your role.
+2. **Connect your AI:** sign in with your plan, or add an API key. One is enough.
+3. **Meet your team:** start two example agents and say hello. Then press **Try the sample project** to watch them plan and build a one-page café website.
 
 ## How your accounts are used
 
 OpenFlow starts each AI tool on your machine, the same way you would start it yourself. It does not hold your login, and it does not share one person's login with another person.
 
-- The easiest route is your own **API keys**, put in `.env` or in the wizard. The wizard keeps them in a private file the app reads itself (`.AppData/secrets.json`); agents you start get keys from the app. If you also want a key in your own terminal, export it yourself, or turn on `DEVFLOW_WRITE_SHELL_SECRETS=1` and accept that a file your shells run on every start then exists.
-- Or use your own subscription. In the setup wizard, press **Sign in to Claude Code** or **Sign in to Codex**. The wizard starts that program's own sign-in on your machine and shows you its link; you sign in on the provider's page and paste the code back (Claude) or type the code shown (Codex). The program keeps the login in its own folder, and OpenFlow never reads or stores it. If you also set an API key, Claude Code uses the key instead of the subscription. Each provider has terms about using its subscription with other software, and signing in is between you and the provider. Read them first; they are yours to follow.
+- Use your own subscription. In the setup wizard, press **Sign in to Claude Code**, **Sign in to Codex** or **Sign in to Antigravity**. The wizard starts that program's own sign-in on your machine and shows you its link; you sign in on the provider's page and paste the code back (Claude) or type the code shown (Codex). The program keeps the login in its own folder, and OpenFlow never reads or stores it. If you also set an API key, Claude Code uses the key instead of the subscription. Each provider has terms about using its subscription with other software, and signing in is between you and the provider. Read them first; they are yours to follow.
+- Or use your own **API keys**, put in `.env` or in the wizard. The wizard keeps them in a private file the app reads itself (`.AppData/secrets.json`); agents you start get keys from the app. If you also want a key in your own terminal, export it yourself, or turn on `DEVFLOW_WRITE_SHELL_SECRETS=1` and accept that a file your shells run on every start then exists.
 - This is built for one person, or a small team that trusts each other, on a machine they control. It is not a hosted service for other people's logins.
 
 ## Safe by default
