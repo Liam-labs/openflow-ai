@@ -8,6 +8,7 @@ The install commands always fetch the newest code, so a new install already has 
 
 ### Fixed
 
+- **Agents on another port:** when OpenFlow runs on a port other than 3000, its agents now reach it. Before, they still called port 3000, so on a computer where something else used that port none of them answered.
 - **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.
 - **Server install on more systems:** `install.sh --server` now works on Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04. It gets Docker and Caddy from their own package sources. On any other system it stops before it changes anything and names the systems that work.
 - **Desktop app, failed install:** the app now shows the real cause of a failed install. It turns off password login on the server only after the install has succeeded.
