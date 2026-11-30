@@ -16,3 +16,14 @@ Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspa
 - **Remote screenshot device registry:** Device enrolment from a signed-in session, long-poll capture hand-off without open inbound ports, pause/revoke controls, and an activity log.
 - **Model features API:** Server catalog, provider key checks, and suggest-only Overwatch configuration.
 - **Automated quality gates:** Pull request CI covering ownership rules, TypeScript typecheck, changed-file lint, unit tests, public docs link and privacy checks, outbound host checks, secret scanning, container smoke tests, and native macOS checks.
+
+### Known limits
+
+- **Windows:** use WSL2. Native Windows is not supported yet.
+- **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet. The container install also works on a Mac.
+- **VPS:** `./scripts/setup-server` installs on a Linux VPS over SSH, with a free address and HTTPS. A one-click desktop installer for Windows and Mac is planned for v0.1.1.
+- **Your own AI account:** you need Claude Code or Codex, with your own API key or your own subscription. OpenFlow does not provide one.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
