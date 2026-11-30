@@ -47,7 +47,8 @@ What a person has run from start to finish: the one-line install on a clean Linu
 
 ### Known limits
 
-- **Windows:** use WSL2. Native Windows is not supported yet. In WSL2 the install reaches the setup page and the sign-in works. In our one full run there, on a very busy PC, the agents did not answer. We do not know the cause yet. If your agents stay silent in WSL2, please open an issue, and use the container route meanwhile.
+- **Windows:** use WSL2. Native Windows is not supported yet. Since this release, a full run with real agents has passed in a clean WSL2 Ubuntu 24.04. The install took 90 seconds, the first answers came in 23 seconds and the finished café page in 63 seconds.
+- **Port 3000:** on the "this computer" route, OpenFlow must run on port 3000. If another program uses that port and you start OpenFlow on a different one, the agents do not answer. Close the other program first. We are fixing this.
 - **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet.
 - **Container:** the container starts and CI checks it on every change. Since this release, a full run with real agents has passed in the container. The first answers came in 16 seconds and the finished café page in 74 seconds.
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
