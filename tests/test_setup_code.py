@@ -30,3 +30,16 @@ def test_issued_code_is_hashed_private_expiring_and_never_replaces_password():
         before = target.read_bytes()
         assert module.issue(repo) is None
         assert target.read_bytes() == before
+
+
+def test_issued_code_supports_explicit_data_dir_without_env():
+    with tempfile.TemporaryDirectory() as temp:
+        data_dir = Path(temp) / 'appdata'
+        code = module.issue(ROOT, data_dir=data_dir)
+        assert isinstance(code, str) and len(code) >= 20
+        target = data_dir / 'setup-code.json'
+        issued = json.loads(target.read_text())
+        assert issued['hash'] == hashlib.sha256(code.encode()).hexdigest()
+        assert target.stat().st_mode & 0o777 == 0o600
+        (data_dir / 'dashboard-auth.json').write_text(json.dumps({'password': {'hash': 'existing'}}))
+        assert module.issue(ROOT, data_dir=data_dir) is None
