@@ -43,3 +43,34 @@ def test_issued_code_supports_explicit_data_dir_without_env():
         assert target.stat().st_mode & 0o777 == 0o600
         (data_dir / 'dashboard-auth.json').write_text(json.dumps({'password': {'hash': 'existing'}}))
         assert module.issue(ROOT, data_dir=data_dir) is None
+
+
+def test_if_missing_keeps_an_unexpired_code_and_replaces_an_expired_one():
+    with tempfile.TemporaryDirectory() as temp:
+        data_dir = Path(temp) / 'appdata'
+        first = module.issue(ROOT, data_dir=data_dir)
+        target = data_dir / 'setup-code.json'
+        before = target.read_bytes()
+        # The container start: the installer's code is still valid, so it is kept.
+        assert module.issue(ROOT, data_dir=data_dir, if_missing=True) is None
+        assert target.read_bytes() == before
+        assert json.loads(before)['hash'] == hashlib.sha256(first.encode()).hexdigest()
+        # Without the option (the documented way to get a new code), it is replaced.
+        second = module.issue(ROOT, data_dir=data_dir)
+        assert second and second != first
+        # Expired: the container start issues a fresh one.
+        target.write_text(json.dumps({'hash': json.loads(target.read_text())['hash'], 'expiresAt': int(time.time() * 1000) - 1}))
+        third = module.issue(ROOT, data_dir=data_dir, if_missing=True)
+        assert third and json.loads(target.read_text())['hash'] == hashlib.sha256(third.encode()).hexdigest()
+
+
+def test_if_missing_treats_a_damaged_file_as_no_code_and_never_issues_after_a_password():
+    with tempfile.TemporaryDirectory() as temp:
+        data_dir = Path(temp) / 'appdata'
+        data_dir.mkdir()
+        (data_dir / 'setup-code.json').write_text('{not json')
+        assert module.issue(ROOT, data_dir=data_dir, if_missing=True)
+        (data_dir / 'dashboard-auth.json').write_text(json.dumps({'password': {'hash': 'existing'}}))
+        (data_dir / 'setup-code.json').unlink()
+        assert module.issue(ROOT, data_dir=data_dir, if_missing=True) is None
+        assert not (data_dir / 'setup-code.json').exists()

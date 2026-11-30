@@ -2,7 +2,7 @@
 
 New to this? Follow [Install OpenFlow on your own server](install-server.md) first. This page explains how the setup code and the owner login work.
 
-A server install requires a login even when requests arrive through a local reverse proxy. The installer creates a random setup code. It stores only the code's hash. The code expires after 60 minutes and can create one owner login.
+A server install requires a login even when requests arrive through a local reverse proxy. The installer creates a random setup code. It stores only the code's hash. The code expires after 60 minutes and can create one owner login. Starting or restarting the container keeps an unexpired code. It issues a new code only when the old one has expired.
 
 ## Docker with HTTPS
 

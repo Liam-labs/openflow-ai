@@ -20,8 +20,9 @@ else
 fi
 
 if [ "${DEVFLOW_SERVER_MODE:-0}" = 1 ]; then
-  echo "First login: open /setup and enter the code below (valid 60 minutes)."
-  python3 scripts/setup-code.py
+  # --if-missing keeps a code the installer already printed (only its hash is stored), so a start or restart never breaks it.
+  echo "First login: open /setup and enter your setup code (each code is valid for 60 minutes)."
+  python3 scripts/setup-code.py --if-missing
 fi
 
 # A distinct unprivileged node, with no TUN device, host socket, host routes or DNS changes.
