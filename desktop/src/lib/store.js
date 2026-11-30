@@ -40,6 +40,9 @@ export function createStore(dir) {
       const at = id.lastIndexOf(':');
       return { id, host: id.slice(0, at), port: Number(id.slice(at + 1)) };
     },
-    saveUrl(url, server) { write({ ...read(), url, server }); },
+    saveUrl(url, server) { write({ ...read(), url, server, local: null }); },
+    /** OpenFlow on this computer: its port, or null. */
+    localPort: () => read().local?.port ?? null,
+    saveLocal(port) { write({ ...read(), url: `http://127.0.0.1:${port}`, server: null, local: { port } }); },
   };
 }

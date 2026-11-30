@@ -52,5 +52,8 @@ tailscaled --tun=userspace-networking --outbound-http-proxy-listen=127.0.0.1:105
   --state=/data/home/.openflow-tailscale/tailscaled.state \
   > /data/home/.openflow-tailscale/daemon.log 2>&1 &
 
-socat TCP-LISTEN:"${OPENFLOW_PUBLIC_PORT}",fork,reuseaddr,bind=0.0.0.0 TCP:127.0.0.1:"${PORT}" &
+# Docker publishes this port. OpenFlow Desktop on Windows leaves it empty: WSL forwards 127.0.0.1 to Windows by itself.
+if [ -n "${OPENFLOW_PUBLIC_PORT:-}" ]; then
+  socat TCP-LISTEN:"${OPENFLOW_PUBLIC_PORT}",fork,reuseaddr,bind=0.0.0.0 TCP:127.0.0.1:"${PORT}" &
+fi
 exec npm start

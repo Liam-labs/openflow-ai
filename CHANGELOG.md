@@ -6,6 +6,7 @@ All notable changes to OpenFlow are recorded in this file.
 
 ### Added
 
+- **OpenFlow Desktop on Windows, on this computer:** the app's first screen asks where OpenFlow should run. **On this computer** unpacks OpenFlow, which is inside the app, into its own WSL space and opens it, with nothing else to install.
 - **One command and one yes on a bare machine:** on Ubuntu, Debian, WSL2 or a Mac with Homebrew, the install command now lists the missing tools (Node, git, tmux, Python with pexpect, and Claude Code if you have no AI tool), asks once, installs them, and starts OpenFlow.
 
 ### Fixed

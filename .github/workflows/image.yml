@@ -1,7 +1,8 @@
 name: Published image
 # Builds the image strangers pull (Dockerfile --target published) on each release, tests it, pushes it to
 # ghcr.io/liam-labs/openflow-ai for Intel and ARM, and attaches its contents as openflow-linux-x64.tar.gz.
-# The Windows app unpacks that archive with `wsl --import`. A manual run builds and tests without publishing.
+# The Windows app carries that archive inside and unpacks it with `wsl --import`, so its installer is built here, after the
+# archive. A manual run builds and tests both without publishing; the installer is then a build file of the run.
 on:
   release:
     types: [published]
@@ -57,6 +58,48 @@ jobs:
           path: openflow-linux-x64.tar.gz
           compression-level: 0
           if-no-files-found: error
+  windows-app:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: openflow-linux-x64
+          path: desktop/bundle
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Build the installer with OpenFlow inside
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          if [ "${{ github.event_name }}" = release ]; then
+            npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+          fi
+          npm run dist
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openflow-desktop-windows-full
+          path: desktop/dist/*.exe
+          compression-level: 0
+          if-no-files-found: error
+      - name: Attach it to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.exe --clobber --repo "$GITHUB_REPOSITORY"
   publish:
     if: github.event_name == 'release'
     needs: build
