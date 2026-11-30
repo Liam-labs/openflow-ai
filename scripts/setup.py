@@ -65,8 +65,8 @@ INSTALL_HINTS = {
                "node": "sudo pacman -S --needed nodejs npm", "python": "sudo pacman -S --needed python"},
     "zypper": {"tmux": "sudo zypper install tmux", "git": "sudo zypper install git", "pexpect": "sudo zypper install python3-pexpect",
                "node": "sudo zypper install nodejs20", "python": "sudo zypper install python3"},
-    "brew": {"tmux": "brew install tmux", "git": "brew install git", "pexpect": "python3 -m pip install --user pexpect",
-             "node": "brew install node@20", "python": "brew install python"},
+    "brew": {"tmux": "brew install tmux", "git": "brew install git", "pexpect": "python3 -m pip install --user --break-system-packages pexpect",
+             "node": "brew install node", "python": "brew install python"},
     None: {"tmux": "install tmux with your system's package manager", "git": "install git with your system's package manager",
            "pexpect": "python3 -m pip install --user pexpect", "node": "install Node 20 or newer from https://nodejs.org", "python": "install Python 3.10 or newer"},
 }
