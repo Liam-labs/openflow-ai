@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     return json({ error: 'Too many wrong passwords. Try again later.', retryAfterSeconds: result.retryAfterSeconds }, 429, { 'Retry-After': String(result.retryAfterSeconds ?? 60) });
   }
   if (result.reason === 'no_password') {
-    return json({ error: 'No password has been set yet. Set one on the computer that runs this (see the setup page or scripts/devflow-password).', code: 'no_password' }, 409);
+    return json({ error: 'No password has been set yet. Open /setup to create your login.', code: 'no_password' }, 409);
   }
   return json({ error: 'That password is not right.' }, 401);
 }

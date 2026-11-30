@@ -44,6 +44,35 @@ def write_json(path: Path, value: dict, mode=0o600) -> None:
         temporary.unlink(missing_ok=True)
 
 
+ISSUES = 'https://github.com/Liam-labs/openflow-ai/issues'
+AGAIN = 'then run the same install command again'
+# Why the free-name service said no, and what to do next. Chosen by its reason or error code: its own text is never shown.
+REFUSALS = {
+    'source_limit': f"The free-name service limits how many new names one server address can get in a day, and today's are used. Wait a day, {AGAIN}.",
+    'full': f'New free names are paused because many were made this week. Wait a few days, {AGAIN}.',
+    'rate_limited': f'The free-name service is getting too many requests. Wait an hour, {AGAIN}.',
+    'unreachable': f"The free-name service could not reach this server on port 80. Open ports 80 and 443 in your provider's firewall, {AGAIN}.",
+    'token_mismatch': f'Something else answered on port 80 of this server. Stop the other web server, {AGAIN}.',
+    'not_pending': 'The claim for a free name ran out before it was proved. Run the same install command again to ask for a new one.',
+    'stale': f"This server's clock is wrong. Set the clock, {AGAIN}.",
+    'bad_address': "This server's address is not a public IPv4 address, so it cannot have a free name. Use a server with a public IPv4 address.",
+    'suspended': f'The free name of this server has been suspended. To ask why, open an issue at {ISSUES}',
+    'key_in_use': f'The free-name service already has a name for this server, but the server has lost its record of it. Open an issue at {ISSUES}',
+}
+# The service made no name when it answers with one of these, so the saved half-finished claim can be thrown away.
+NOTHING_CLAIMED = {'source_limit', 'full', 'rate_limited', 'bad_address', 'no_name', 'no_base', 'not_pending'}
+# A claim the service never confirmed runs out there after 10 minutes. After this long it is safe to ask again.
+CLAIM_RETRY_AFTER = 15 * 60
+
+
+class Refused(RuntimeError):
+    def __init__(self, status: int, code: str = '', reason: str = ''):
+        known = reason if reason in REFUSALS else code
+        message = REFUSALS.get(known) or f'The free-name service refused the request (HTTP {status}). Wait an hour, {AGAIN}.'
+        super().__init__(message)
+        self.status, self.code, self.reason = status, code, reason
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -60,8 +89,13 @@ def request(registry: str, endpoint: str, payload=None) -> dict:
         with urllib.request.build_opener(NoRedirect()).open(req, timeout=20) as response:
             result = json.loads(response.read(16384))
     except urllib.error.HTTPError as error:
-        # Never print a server response containing claim material.
-        raise RuntimeError(f'Registry refused the request (HTTP {error.code})') from None
+        # Never print a server response containing claim material: only its error code and reason are read.
+        try:
+            detail = json.loads(error.read(4096))['error']
+            code, reason = str(detail.get('code', '')), str(detail.get('reason', ''))
+        except Exception:
+            code, reason = '', ''
+        raise Refused(error.code, code, reason) from None
     if not isinstance(result, dict):
         raise ValueError('Invalid registry response')
     return result
@@ -89,12 +123,32 @@ def run(action: str, directory: Path, webroot: Path, public_state: Path,
     state = json.loads(state_path.read_text()) if state_path.exists() else None
     if state and (state['registryUrl'] != registry or state['installDomain'] != domain):
         raise ValueError('Existing claim belongs to a different registry/base')
+    if action == 'claim' and state and state['state'] == 'claiming' \
+            and time.time() - state.get('startedAt', state_path.stat().st_mtime) > CLAIM_RETRY_AFTER:
+        state_path.unlink()
+        state = None
+    if action == 'claim' and state and state['state'] == 'pending' and time.time() > state['expiresAt']:
+        # Too old to prove. Keep it only if the service says it did become active.
+        try:
+            current = call(registry, '/v1/status?name=' + urllib.parse.quote(state['name']))
+        except Refused as error:
+            if error.status != 404:
+                raise
+            current = {}
+        if current.get('state') != 'active':
+            state_path.unlink()
+            state = None
     if action == 'claim' and not state:
         # Persist before the network call: an interrupted claim must not be replayed blindly.
-        state = {'registryUrl': registry, 'installDomain': domain, 'ip': ip, 'state': 'claiming'}
+        state = {'registryUrl': registry, 'installDomain': domain, 'ip': ip, 'state': 'claiming', 'startedAt': int(time.time())}
         write_json(state_path, state)
         public_key = b64(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
-        result = call(registry, '/v1/claim', {'public_key': public_key, 'ip': ip})
+        try:
+            result = call(registry, '/v1/claim', {'public_key': public_key, 'ip': ip})
+        except Refused as error:
+            if error.reason in NOTHING_CLAIMED or error.code in NOTHING_CLAIMED:
+                state_path.unlink()
+            raise
         name, token = result.get('name', ''), result.get('token', '')
         if not re.fullmatch(r'[a-z]+-[a-z]+-[0-9]{4}\.' + re.escape(domain), name):
             raise ValueError('Registry returned a name outside the configured install base')
@@ -103,7 +157,7 @@ def run(action: str, directory: Path, webroot: Path, public_state: Path,
         state.update(name=name, token=token, state='pending', expiresAt=int(time.time()) + int(result['expires_in']))
         write_json(state_path, state)
     if not state or state['state'] == 'claiming':
-        raise ValueError('Claim outcome unknown; reconcile it with the registry before another claim')
+        raise ValueError(f'Claim outcome unknown: the last request for a free name was cut off. Wait 15 minutes, {AGAIN}.')
     name = state['name']
     if action == 'claim' and state['state'] == 'pending':
         challenge.parent.mkdir(parents=True, exist_ok=True)
@@ -113,9 +167,14 @@ def run(action: str, directory: Path, webroot: Path, public_state: Path,
         current = call(registry, '/v1/status?name=' + urllib.parse.quote(name))
         if current.get('state') != 'active':
             if state['state'] != 'pending' or int(time.time()) > state['expiresAt']:
-                raise ValueError('Claim expired or unavailable; reconcile the saved claim before retrying')
+                raise ValueError('The claim for a free name ran out before it was proved. Run the same install command again to ask for a new one.')
             message = f"openflow-names/confirm\n{name}\n{state['token']}".encode()
-            current = call(registry, '/v1/confirm', {'name': name, 'signature': b64(key.sign(message))})
+            try:
+                current = call(registry, '/v1/confirm', {'name': name, 'signature': b64(key.sign(message))})
+            except Refused as error:
+                if error.code == 'not_pending':
+                    state_path.unlink()
+                raise
         if current.get('state') != 'active':
             raise ValueError('Registry has not activated the name')
         state['state'] = 'active'

@@ -25,7 +25,7 @@ The command does this:
 2. It downloads OpenFlow into `/opt/openflow-ai`.
 3. It gives your server a free web address, gets an HTTPS certificate and builds and starts OpenFlow. The build takes several minutes.
 
-When it finishes, it prints your address:
+When it finishes, it says `[4/4] OpenFlow is installed.` and prints your address:
 
     OpenFlow address: https://calm-otter-4821.my.openflow-ai.com
 
@@ -37,9 +37,7 @@ The first login needs a one-time setup code. Run this on the server:
 
     docker exec openflow python3 scripts/setup-code.py
 
-It prints a code. The code works for 60 minutes and only once.
-
-Use this command and not the code that the install printed. A known fault makes the printed code stop working when OpenFlow starts.
+It prints a code. The code works for 60 minutes and only once. The setup page shows this command too.
 
 ## 3. Choose your password
 
@@ -52,7 +50,7 @@ The setup wizard then opens. It has three steps: **About you**, **Connect your A
 ## If something goes wrong
 
 **"That setup code is invalid or expired."**
-Run the command from step 2 again and use the new code. A code also stops working if the server restarts before you use it.
+Run the command from step 2 again and use the new code.
 
 **The address does not open.**
 The address can take a minute to answer the first time. If it still does not open, check that ports 80 and 443 are open in your provider's firewall.
@@ -65,11 +63,8 @@ Run this on the server and choose a new one:
 **The install says "this server runs" a system, then stops.**
 That system is not supported. Nothing was changed. Reinstall the server with one of the systems above from your provider's control panel, then run the install command again.
 
-**"Too many names were requested from your address today."**
-The names service gives one server address three new names a day. Wait a day, then run the install command again. Running the command again on a server that already has a name keeps that name.
-
-**"New names are paused for now."**
-The names service hands out a limited number of new names each week. Try again later.
+**The install says the free-name service refused, or could not reach the server.**
+The last line says why and what to do, for example wait a day or open port 80. Then run the install command again. A server that already has a name keeps it.
 
 ## About your free web address
 

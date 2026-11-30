@@ -183,4 +183,5 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as error:
-        raise SystemExit(str(error)) from None
+        # The "install:" start is how OpenFlow Desktop finds the line that explains a failure.
+        raise SystemExit('install: ' + str(error)) from None
