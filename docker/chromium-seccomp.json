@@ -826,6 +826,35 @@
 				]
 			},
 			"excludes": {}
+		},
+		{
+			"comment": "OpenFlow: runc 1.3.3 calls openat2 after loading this profile, so the container cannot start without it",
+			"names": [
+				"openat2"
+			],
+			"action": "SCMP_ACT_ALLOW",
+			"args": [],
+			"includes": {},
+			"excludes": {}
+		},
+		{
+			"comment": "OpenFlow: keep these answering ENOSYS (not implemented). runc gives that answer only to calls newer than the newest one listed, so listing openat2 would otherwise turn them into EPERM, and programs do not fall back from clone3 on EPERM",
+			"names": [
+				"open_tree",
+				"move_mount",
+				"fsopen",
+				"fsconfig",
+				"fsmount",
+				"fspick",
+				"pidfd_open",
+				"clone3",
+				"close_range"
+			],
+			"action": "SCMP_ACT_ERRNO",
+			"errnoRet": 38,
+			"args": [],
+			"includes": {},
+			"excludes": {}
 		}
 	]
 }
