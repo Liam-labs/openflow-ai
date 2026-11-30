@@ -37,12 +37,12 @@ export function SetupEntry({ children, nextPath = '/setup' }: { children?: React
   const [state, setState] = useState<EntryState>('loading');
   const [attempt, setAttempt] = useState(0);
   const [serverMode, setServerMode] = useState(false);
-  const [linkCode, setLinkCode] = useState('');
+  // The code from the first-login link is read once, as the page starts. The first render is always the loading step, so the server and browser match.
+  const [linkCode, setLinkCode] = useState(() => (typeof window === 'undefined' ? '' : setupCodeFromHash(window.location.hash)));
 
-  // Read the code from the link once, then take it out of the address bar and this history entry.
+  // Then it comes out of the address bar and this history entry.
   useEffect(() => {
     if (!new URLSearchParams(window.location.hash.replace(/^#/, '')).has('code')) return;
-    setLinkCode(setupCodeFromHash(window.location.hash));
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }, []);
 
