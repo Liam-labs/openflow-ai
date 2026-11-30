@@ -49,10 +49,12 @@ export const INSTALL_URL = 'https://raw.githubusercontent.com/Liam-labs/openflow
 export function installScript(url = INSTALL_URL) {
   return `# openflow:install
 set -eu
-if ! command -v curl >/dev/null 2>&1; then apt-get update -y </dev/null && apt-get install -y curl ca-certificates </dev/null; fi
+# Everything, errors too, goes into one stream, so the app can show the line that explains a failure.
+exec 2>&1
+if ! command -v curl >/dev/null 2>&1; then apt-get -o DPkg::Lock::Timeout=300 update -y </dev/null && apt-get -o DPkg::Lock::Timeout=300 install -y curl ca-certificates </dev/null; fi
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 curl -fsSL ${quote(url)} -o "$tmp"
-sh "$tmp" --server </dev/null 2>&1
+sh "$tmp" --server </dev/null
 `;
 }

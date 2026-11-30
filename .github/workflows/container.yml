@@ -10,6 +10,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}-${{ github.base_ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # The one-command server install on every release the docs name, with the real packages
+  server-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:26.04']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker/vps-install-test.sh ${{ matrix.release }}
   smoke:
     strategy:
       fail-fast: false
@@ -25,9 +36,6 @@ jobs:
       - run: docker/smoke-test.sh
       - name: Fresh server-mode install
         run: docker/vps-verify.sh openflow-ai:local "$GITHUB_SHA" server-install-result.json
-      - name: Bare Debian VPS install.sh --server check
-        if: matrix.runner == 'ubuntu-24.04'
-        run: docker/vps-install-debian-test.sh
       - name: Save server-mode result
         if: always()
         uses: actions/upload-artifact@v7

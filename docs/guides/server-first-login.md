@@ -4,6 +4,10 @@ New to this? Follow [Install OpenFlow on your own server](install-server.md) fir
 
 A server install requires a login even when requests arrive through a local reverse proxy. The installer creates a random setup code. It stores only the code's hash. The code expires after 60 minutes and can create one owner login.
 
+## Server releases
+
+The one-command server install (`install.sh --server`, which OpenFlow Desktop also runs) works on Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04. On any other release it stops before it changes anything. It installs Docker and its Compose plugin from [Docker's package source](https://docs.docker.com/engine/install/), and Caddy from [Caddy's](https://caddyserver.com/docs/install). If Docker is already there, it leaves it alone and adds only a missing Compose plugin.
+
 ## Docker with HTTPS
 
 On a Linux VPS with Docker installed, run:

@@ -83,7 +83,7 @@ test('nothing the install script runs can swallow the rest of it from standard i
   // A bare server: no curl until apt-get installs it, and both apt-get and the installer read whatever is on standard input.
   for (const name of ['sh', 'mktemp', 'rm', 'cat', 'chmod']) tool(name, `exec ${real(name)} "$@"`);
   tool('apt-get', `${real('cat')} > /dev/null
-if [ "$1" = install ]; then printf '#!/bin/sh\\nprintf "cat >/dev/null\\\\necho installer-ran \\\\$*\\\\n" > "$4"\\n' > "${server.root}/bin/curl"; ${real('chmod')} 755 "${server.root}/bin/curl"; fi`);
+case "$*" in *" install "*) true ;; *) false ;; esac && { printf '#!/bin/sh\\nprintf "cat >/dev/null\\\\necho installer-ran \\\\$*\\\\n" > "$4"\\n' > "${server.root}/bin/curl"; ${real('chmod')} 755 "${server.root}/bin/curl"; }\ntrue`);
   // bash reads a piped script byte by byte, so a child that reads standard input shows up. dash reads ahead and can hide it.
   const output = execFileSync('/bin/bash', ['--posix', '-s'], { input: installScript(), env: { PATH: path.join(server.root, 'bin'), TMPDIR: server.root } }).toString();
   assert.match(output, /installer-ran --server/);
