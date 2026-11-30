@@ -1,9 +1,13 @@
 import base64
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
+import urllib.error
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
@@ -67,6 +71,77 @@ class SetupNameTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'outcome unknown'):
                 client.run(*args)
             self.assertEqual(len(calls), 1)
+
+    def claim_args(self, root, api, action='claim'):
+        return (action, root / 'private', root / 'web', root / 'address.json',
+                'https://names.example.com', 'my.openflow-ai.com', '8.8.8.8', api)
+
+    @staticmethod
+    def accepting(*args):
+        return {'name': 'calm-otter-4821.my.openflow-ai.com', 'token': 'x' * 32, 'expires_in': 600}
+
+    def test_each_refusal_says_why_and_what_to_do_without_repeating_the_servers_text(self):
+        cases = [(429, 'rate_limited', 'source_limit', 'Wait a day, then run the same install command again'),
+                 (429, 'rate_limited', 'full', 'paused because many were made this week. Wait a few days'),
+                 (400, 'unreachable', '', "Open ports 80 and 443 in your provider's firewall"),
+                 (403, 'token_mismatch', '', 'Stop the other web server'),
+                 (403, 'suspended', '', 'open an issue at https://github.com/'),
+                 (500, 'server_error', '', 'refused the request (HTTP 500). Wait an hour')]
+        for status, code, reason, expected in cases:
+            with self.subTest(code=code, reason=reason):
+                body = json.dumps({'error': {'code': code, 'reason': reason, 'message': 'SECRET-SERVER-TEXT'}}).encode()
+                failure = urllib.error.HTTPError('https://names.example.com/v1/claim', status, 'no', {}, io.BytesIO(body))
+                with patch.object(client.urllib.request.OpenerDirector, 'open', side_effect=failure), \
+                     self.assertRaises(client.Refused) as raised:
+                    client.request('https://names.example.com', '/v1/claim', {})
+                self.assertIn(expected, str(raised.exception))
+                self.assertNotIn('SECRET-SERVER-TEXT', str(raised.exception))
+
+    def test_a_refused_claim_can_be_run_again(self):
+        for refusal in (client.Refused(429, 'rate_limited', 'source_limit'), client.Refused(429, 'rate_limited', 'full'),
+                        client.Refused(503, 'no_name')):
+            with self.subTest(refusal=refusal.reason or refusal.code), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+
+                def refused(*args):
+                    raise refusal
+
+                with self.assertRaises(client.Refused):
+                    client.run(*self.claim_args(root, refused))
+                self.assertEqual(client.run(*self.claim_args(root, self.accepting))['state'], 'pending')
+
+    def test_a_cut_off_claim_is_asked_again_only_after_the_service_has_dropped_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+
+            def cut_off(*args):
+                raise TimeoutError('request timed out')
+
+            with self.assertRaises(TimeoutError):
+                client.run(*self.claim_args(root, cut_off))
+            with self.assertRaisesRegex(ValueError, 'Wait 15 minutes'):
+                client.run(*self.claim_args(root, self.accepting))
+            with patch.object(client.time, 'time', return_value=time.time() + client.CLAIM_RETRY_AFTER + 1):
+                self.assertEqual(client.run(*self.claim_args(root, self.accepting))['state'], 'pending')
+
+    def test_a_claim_that_ran_out_is_replaced_unless_it_became_active(self):
+        for current, claims in (({'state': 'expired'}, 2), (client.Refused(404, 'unknown_name'), 2), ({'state': 'active'}, 1)):
+            with self.subTest(current=str(current)), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                calls = []
+
+                def api(registry, endpoint, payload=None):
+                    calls.append(endpoint)
+                    if endpoint == '/v1/claim':
+                        return self.accepting()
+                    if isinstance(current, Exception):
+                        raise current
+                    return current
+
+                client.run(*self.claim_args(root, api))
+                with patch.object(client.time, 'time', return_value=time.time() + 601):
+                    client.run(*self.claim_args(root, api))
+                self.assertEqual(calls.count('/v1/claim'), claims)
 
     def test_registry_cannot_put_an_arbitrary_name_in_installer_state(self):
         with tempfile.TemporaryDirectory() as temporary:

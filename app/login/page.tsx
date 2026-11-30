@@ -13,6 +13,16 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reset, setReset] = useState<{ command: string; inFolder: boolean } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/auth/setup', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data: { commands?: { setPassword?: string; inFolder?: boolean } }) => {
+        if (data.commands?.setPassword) setReset({ command: data.commands.setPassword, inFolder: data.commands.inFolder === true });
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch('/api/auth/session', { cache: 'no-store' })
@@ -55,7 +65,7 @@ function LoginForm() {
       {info && !info.passwordSet ? (
         <div className="mt-6 space-y-3 text-sm text-white/80" role="status">
           <p>No password has been set yet, so nobody can sign in from here.</p>
-          <p>Open the setup page to create your first login with the code from your installer.</p>
+          <p>Open the setup page to create your first login. It says how to get a setup code.</p>
           <a href="/setup" className="inline-block text-blue-300 underline">Continue setup</a>
         </div>
       ) : (
@@ -79,6 +89,13 @@ function LoginForm() {
           >
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
+          {reset && (
+            <details className="text-sm text-white/60">
+              <summary className="cursor-pointer">Lost your password?</summary>
+              <p className="mt-2">On the computer or server that runs OpenFlow{reset.inFolder ? ', in the OpenFlow folder' : ''}, run this and choose a new one:</p>
+              <code className="mt-1 block select-all break-all rounded-lg bg-black/40 px-3 py-2 text-white">{reset.command}</code>
+            </details>
+          )}
         </form>
       )}
     </div>

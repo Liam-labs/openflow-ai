@@ -8,10 +8,12 @@ export interface CreateLoginProps {
   onCreated: () => void;
   /** The code carried by the first-login link, when there was one. */
   initialCode?: string;
+  /** What to run on the server for a new code, and whether it must be run from the OpenFlow folder. */
+  codeCommand?: { command: string; inFolder: boolean };
 }
 
 /** The installer supplies the one-time code. Secrets live only in this form. */
-export function CreateLogin({ createLogin, onCreated, initialCode = '' }: CreateLoginProps) {
+export function CreateLogin({ createLogin, onCreated, initialCode = '', codeCommand }: CreateLoginProps) {
   const [code, setCode] = useState(initialCode);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -29,7 +31,7 @@ export function CreateLogin({ createLogin, onCreated, initialCode = '' }: Create
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
-    if (!code.trim()) return fail('Enter the setup code from your installer.');
+    if (!code.trim()) return fail('Enter your setup code.');
     if (password.length < 12 || password.length > 256) return fail('Use a password with 12 to 256 characters.');
     if (password !== confirmation) return fail('The passwords do not match. Enter the same password in both fields.');
     busy.current = true;
@@ -65,7 +67,15 @@ export function CreateLogin({ createLogin, onCreated, initialCode = '' }: Create
         <div className="flex flex-col gap-2">
           <label htmlFor="setup-code" className="text-sm text-white/80">Setup code</label>
           <input id="setup-code" name="setupCode" type="password" autoComplete="one-time-code" spellCheck={false} autoCapitalize="none" className="glass-input w-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" value={code} onChange={(e) => setCode(e.target.value)} required disabled={saving} aria-describedby="setup-code-help" />
-          <p id="setup-code-help" className="text-sm text-white/60">{initialCode && code === initialCode ? 'Filled in from your link. You only need to choose a password.' : 'Paste the one-time code shown by your installer. Keep it private.'}</p>
+          <p id="setup-code-help" className="text-sm text-white/60">{initialCode && code === initialCode && !error ? 'Filled in from your link. You only need to choose a password.' : 'Paste your one-time setup code. Keep it private.'}</p>
+          {codeCommand && (
+            <details className="text-sm text-white/70" open={!initialCode || !!error}>
+              <summary className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">No code, or it stopped working?</summary>
+              <p className="mt-2">Sign in to your server as root{codeCommand.inFolder ? ', go to the OpenFlow folder' : ''} and run:</p>
+              <code className="mt-1 block select-all break-all rounded-lg bg-black/40 px-3 py-2 text-white">{codeCommand.command}</code>
+              <p className="mt-2">Paste the code it prints into the box above. A code works once, for 60 minutes. Your hosting provider&apos;s web console also gives you this sign-in.</p>
+            </details>
+          )}
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="setup-password" className="text-sm text-white/80">Choose a password</label>
