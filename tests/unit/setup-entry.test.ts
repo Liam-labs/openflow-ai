@@ -86,3 +86,46 @@ it('shows the shared Connections child after authenticated setup checks', async 
   await act(async () => root.render(createElement(SetupEntry, {nextPath:'/setup/connections'}, createElement('p',null,'Protected connections'))));
   expect(host.textContent).toContain('Protected connections');
 });
+
+// The first-login link: <server>/setup#code=<code>
+const LINK_CODE = 'A1b2-C3d4_E5f6g7H8i9J0k1L2m3N4o5P6q7R8s9T0u';
+const field = (id: string) => host.querySelector<HTMLInputElement>(`#${id}`)!;
+it('fills the code from the link, clears it from the address bar and needs only a password', async () => {
+  window.history.replaceState(null, '', `/setup#code=${LINK_CODE}`);
+  fetchMock.mockResolvedValueOnce(reply({ serverMode: true, needsSetup: true })).mockResolvedValueOnce(reply({ ok: true })).mockResolvedValueOnce(reply({ signedIn: true }));
+  await render();
+  expect(window.location.hash).toBe('');
+  expect(field('setup-code').value).toBe(LINK_CODE);
+  expect(host.textContent).toContain('Filled in from your link');
+  expect(document.activeElement).toBe(field('setup-password'));
+  await input('setup-password', 'several ordinary words');
+  await input('setup-password-confirm', 'several ordinary words');
+  await act(async () => { host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body).code).toBe(LINK_CODE);
+  expect(host.textContent).toContain('Protected wizard');
+});
+it('says an expired link code is invalid or expired and stays on the login step', async () => {
+  window.history.replaceState(null, '', `/setup#code=${LINK_CODE}`);
+  fetchMock.mockResolvedValueOnce(reply({ serverMode: true, needsSetup: true })).mockResolvedValueOnce(reply({ code: 'invalid_code' }, false));
+  await render();
+  await input('setup-password', 'several ordinary words');
+  await input('setup-password-confirm', 'several ordinary words');
+  await act(async () => { host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(host.textContent).toContain('This setup code is invalid or expired');
+  expect(host.textContent).not.toContain('Protected wizard');
+});
+it('asks for sign-in when a spent link is opened on a server that already has a login', async () => {
+  window.history.replaceState(null, '', `/setup#code=${LINK_CODE}`);
+  fetchMock.mockResolvedValueOnce(reply({ serverMode: true, needsSetup: false })).mockResolvedValueOnce(reply({ signedIn: false }));
+  await render();
+  expect(window.location.hash).toBe('');
+  expect(host.textContent).toContain('This server already has a login.');
+  expect(host.querySelector('form')).toBeNull();
+});
+it('ignores a malformed link code', async () => {
+  window.history.replaceState(null, '', '/setup#code=not%20a%20code');
+  fetchMock.mockResolvedValueOnce(reply({ serverMode: true, needsSetup: true }));
+  await render();
+  expect(field('setup-code').value).toBe('');
+  expect(window.location.hash).toBe('');
+});
