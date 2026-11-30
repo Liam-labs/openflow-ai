@@ -6,11 +6,13 @@ import { Loader2, LockKeyhole } from 'lucide-react';
 export interface CreateLoginProps {
   createLogin: (code: string, password: string) => Promise<{ ok: boolean; error?: string; signInRequired?: boolean }>;
   onCreated: () => void;
+  /** The code carried by the first-login link, when there was one. */
+  initialCode?: string;
 }
 
 /** The installer supplies the one-time code. Secrets live only in this form. */
-export function CreateLogin({ createLogin, onCreated }: CreateLoginProps) {
-  const [code, setCode] = useState('');
+export function CreateLogin({ createLogin, onCreated, initialCode = '' }: CreateLoginProps) {
+  const [code, setCode] = useState(initialCode);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [saving, setSaving] = useState(false);
@@ -63,11 +65,11 @@ export function CreateLogin({ createLogin, onCreated }: CreateLoginProps) {
         <div className="flex flex-col gap-2">
           <label htmlFor="setup-code" className="text-sm text-white/80">Setup code</label>
           <input id="setup-code" name="setupCode" type="password" autoComplete="one-time-code" spellCheck={false} autoCapitalize="none" className="glass-input w-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" value={code} onChange={(e) => setCode(e.target.value)} required disabled={saving} aria-describedby="setup-code-help" />
-          <p id="setup-code-help" className="text-sm text-white/60">Paste the one-time code shown by your installer. Keep it private.</p>
+          <p id="setup-code-help" className="text-sm text-white/60">{initialCode && code === initialCode ? 'Filled in from your link. You only need to choose a password.' : 'Paste the one-time code shown by your installer. Keep it private.'}</p>
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="setup-password" className="text-sm text-white/80">Choose a password</label>
-          <input id="setup-password" name="newPassword" type="password" autoComplete="new-password" className="glass-input w-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} maxLength={256} disabled={saving} aria-describedby="setup-password-help" />
+          <input id="setup-password" name="newPassword" type="password" autoFocus={!!initialCode} autoComplete="new-password" className="glass-input w-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} maxLength={256} disabled={saving} aria-describedby="setup-password-help" />
           <p id="setup-password-help" className="text-sm text-white/60">Use at least 12 characters. A few ordinary words in a row is fine.</p>
         </div>
         <div className="flex flex-col gap-2">

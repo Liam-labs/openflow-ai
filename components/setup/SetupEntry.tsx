@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { SetupWizard } from '@/components/SetupWizard';
+import { setupCodeFromHash } from '@/lib/setup/code-from-link';
 import { CreateLogin, type CreateLoginProps } from './CreateLogin';
 
 type EntryState = 'loading' | 'create' | 'signin' | 'wizard' | 'error';
@@ -36,6 +37,14 @@ export function SetupEntry({ children, nextPath = '/setup' }: { children?: React
   const [state, setState] = useState<EntryState>('loading');
   const [attempt, setAttempt] = useState(0);
   const [serverMode, setServerMode] = useState(false);
+  // The code from the first-login link is read once, as the page starts. The first render is always the loading step, so the server and browser match.
+  const [linkCode, setLinkCode] = useState(() => (typeof window === 'undefined' ? '' : setupCodeFromHash(window.location.hash)));
+
+  // Then it comes out of the address bar and this history entry.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.hash.replace(/^#/, '')).has('code')) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,7 +70,7 @@ export function SetupEntry({ children, nextPath = '/setup' }: { children?: React
   }, [attempt]);
 
   if (state === 'wizard') return children ?? <SetupWizard showInstallAddress={serverMode} />;
-  if (state === 'create') return <CreateLogin createLogin={createLogin} onCreated={() => setState('wizard')} />;
+  if (state === 'create') return <CreateLogin createLogin={createLogin} initialCode={linkCode} onCreated={() => { setLinkCode(''); setState('wizard'); }} />;
   return <section className="glass-card p-5 sm:p-8 text-white" aria-live="polite">
     {state === 'loading' && <p role="status">Checking your setup…</p>}
     {state === 'signin' && <><h1 className="text-xl font-semibold mb-4">Sign in to continue setup</h1><p className="text-white/70 mb-5">This server already has a login.</p><a href={`/login?next=${encodeURIComponent(nextPath)}`} className="glass-button inline-block px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Sign in</a></>}
