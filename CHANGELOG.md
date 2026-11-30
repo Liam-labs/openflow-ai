@@ -27,6 +27,7 @@ So far a person has run OpenFlow from start to finish in three places. They are 
 
 ### Fixed
 
+- **Free web address no longer lapses:** a server install now sets up a timer that renews its free name every week. Before, the name stopped working after 30 days. If a renewal fails, the dashboard's bell shows a warning with the reason.
 - **Sample project link:** when the café page is built, the agents now give you its link, which opens in your browser on a server too. Before, they told you to open `index.html` on your own computer, where it does not exist.
 - **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.
 - **Server install on more systems:** `install.sh --server` now works on Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04. It gets Docker and Caddy from their own package sources. On any other system it stops before it changes anything and names the systems that work.

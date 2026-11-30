@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { requireAuthOrLocal } from '@/lib/api-auth';
 import { DataPaths } from '@/lib/data-paths';
+import { readRenewal } from '@/lib/setup/address-renewal';
 
 /** Installer-owned status. Reading the wizard never claims a name or changes DNS. */
 export async function GET(request: NextRequest) {
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ serverMode, address: {
       url: saved.url, state: saved.state, source: saved.source,
       ...(typeof saved.reason === 'string' ? { reason: saved.reason.slice(0, 400) } : {}),
+      ...(readRenewal(saved) ? { renewal: readRenewal(saved) } : {}),
     } }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ serverMode, address: null }, { headers: { 'Cache-Control': 'no-store' } });
