@@ -64,7 +64,11 @@ def main(argv=None):
         network += ['--registry', args.registry]
     if args.ip:
         network += ['--ip', args.ip]
-    subprocess.run(network, check=True)
+    try:
+        subprocess.run(network, check=True)
+    except subprocess.CalledProcessError as error:
+        # It has already said why. A Python traceback after it would bury that line.
+        raise SystemExit(error.returncode) from None
     address = json.loads(state.read_text())
     if address['state'] != 'ready':
         raise SystemExit('Address provisioning did not finish')
@@ -93,8 +97,15 @@ def main(argv=None):
         command = ['docker', 'compose', '-p', args.project, '-f', str(repo / 'docker-compose.yml'), '-f', str(override), 'up', '-d']
         command += ['--no-build']
         subprocess.run(command, check=True, env=env)
-    print('OpenFlow address: ' + address['url'])
     print('Installer result: ' + str(state))
+    print('[4/4] OpenFlow is installed.')
+    print('OpenFlow address: ' + address['url'])
+    print('Next: open ' + address['url'] + '/setup in your browser. It can take a minute to answer the first time.')
+    if setup_code:
+        # The code is not repeated here: OpenFlow Desktop shows these lines in its log.
+        print('For a setup code that works for 60 minutes, run: docker exec ' + args.container + ' python3 scripts/setup-code.py')
+    else:
+        print('A login already exists. Sign in with your password.')
     print('OPENFLOW_RESULT ' + json.dumps({'url': address['url'], 'setupCode': setup_code}, separators=(',', ':')))
 
 
