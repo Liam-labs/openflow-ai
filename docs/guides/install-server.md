@@ -1,0 +1,101 @@
+# Install OpenFlow on your own server
+
+This page takes you from a new rented server to the OpenFlow setup wizard. You type one command. You do not need a domain name.
+
+## What you need
+
+| You need | Detail |
+|---|---|
+| A rented Linux server (a VPS) | Any provider. The provider charges you every month, and the price depends on the provider and the size. OpenFlow charges nothing. |
+| A supported system | Ubuntu 26.04 or 24.04. We tested 26.04 on a real server. Debian 12, Debian 13 and Ubuntu 22.04 do not work yet. |
+| Size | We run OpenFlow on a server with 4 CPU cores and 16 GB of memory. We have not tested smaller servers. The install builds the app on the server, so we suggest at least 4 GB of memory. |
+| `root` access | The server's address and its `root` password or SSH key. Your provider sends these when the server is ready. |
+| Ports 80 and 443 open | Both must be reachable from the internet. Check your provider's firewall page. |
+| One AI account | A Claude plan, a ChatGPT plan, a Google account with Gemini access, or an API key with credit. You connect it in the setup wizard. |
+
+## 1. Install
+
+Sign in to the server as `root`. Then run:
+
+    curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh -s -- --server
+
+The command does this:
+
+1. It installs Docker, Caddy and git if they are missing.
+2. It downloads OpenFlow into `/opt/openflow-ai`.
+3. It gives your server a free web address, gets an HTTPS certificate and builds and starts OpenFlow. The build takes several minutes.
+
+When it finishes, it prints your address:
+
+    OpenFlow address: https://calm-otter-4821.my.openflow-ai.com
+
+Write the address down. Your address has different words and a different number.
+
+## 2. Get a setup code
+
+The first login needs a one-time setup code. Run this on the server:
+
+    docker exec openflow python3 scripts/setup-code.py
+
+It prints a code. The code works for 60 minutes and only once.
+
+Use this command and not the code that the install printed. A known fault makes the printed code stop working when OpenFlow starts.
+
+## 3. Choose your password
+
+1. Open your address in a browser and add `/setup` to the end. For example: `https://calm-otter-4821.my.openflow-ai.com/setup`.
+2. Enter the setup code.
+3. Choose a password with at least 12 characters. A few ordinary words in a row is fine.
+
+The setup wizard then opens. It has three steps: **About you**, **Connect your AI** and **Meet your team**.
+
+## If something goes wrong
+
+**"That setup code is invalid or expired."**
+Run the command from step 2 again and use the new code. A code also stops working if the server restarts before you use it.
+
+**The address does not open.**
+The address can take a minute to answer the first time. If it still does not open, check that ports 80 and 443 are open in your provider's firewall.
+
+**You lost your password.**
+Run this on the server and choose a new one:
+
+    docker exec -it openflow scripts/devflow-password set
+
+**The install stops with "Unable to locate package".**
+Your server runs a system that is not supported yet. Reinstall the server with Ubuntu 26.04 or 24.04 from your provider's control panel, then run the install command again.
+
+**"Too many names were requested from your address today."**
+The names service gives one server address three new names a day. Wait a day, then run the install command again. Running the command again on a server that already has a name keeps that name.
+
+**"New names are paused for now."**
+The names service hands out a limited number of new names each week. Try again later.
+
+## About your free web address
+
+- **The name is random.** You cannot choose it.
+- **Nobody else sees your traffic.** The name points straight at your server.
+- **Known fault: the name can stop working after about 30 days.** The names service releases a name that has not checked in for 30 days, and OpenFlow does not check in by itself yet. We are building a fix that renews the name every week. This page will say when it has shipped.
+- **Keep the key.** The key that proves the name is yours is in `/var/lib/openflow-install-name/openflow-ai` on the server. Include that folder in your backups.
+- **If the names service cannot be reached,** the install uses an address that ends in `.sslip.io`. It works the same way.
+
+## Use the desktop app
+
+OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. See the **Download** section of the [README](../../README.md).
+
+The app turns off password login on the server after it has added its own key. After that, use the app or your provider's web console to reach the server.
+
+## Start, stop and update
+
+Run these on the server, in `/opt/openflow-ai`:
+
+- **Stop:** `docker compose down`
+- **Start:** `docker compose up -d`
+- **Update:** run the install command from step 1 again.
+
+Your data and sign-ins are kept in Docker volumes. `docker compose down -v` deletes them.
+
+## More detail
+
+- [First login on a server](server-first-login.md): how the setup code and the owner login work.
+- [Give a server its free OpenFlow name](install-name.md): how the name is claimed, and how to diagnose a failed claim.

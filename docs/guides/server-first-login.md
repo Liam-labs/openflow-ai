@@ -1,5 +1,7 @@
 # First login on a server
 
+New to this? Follow [Install OpenFlow on your own server](install-server.md) first. This page explains how the setup code and the owner login work.
+
 A server install requires a login even when requests arrive through a local reverse proxy. The installer creates a random setup code. It stores only the code's hash. The code expires after 60 minutes and can create one owner login.
 
 ## Docker with HTTPS
@@ -16,15 +18,11 @@ asking the owner to choose or configure DNS. Caddy must be able to receive
 connections on ports 80 and 443. The application's published port stays on
 loopback. See [install names](install-name.md) for failure handling and updates.
 
-Read the first-login code in the container's startup output. Open `/setup` on your HTTPS hostname. Enter the code and choose a password. A successful claim creates the password and signs that browser in. It does not require an API token in the browser.
+Issue a first-login code on the server with `docker exec openflow python3 scripts/setup-code.py`. Open `/setup` on your HTTPS hostname. Enter the code and choose a password. A successful claim creates the password and signs that browser in. It does not require an API token in the browser.
 
-If the code expires, issue a new one on the server:
+If the code expires, or the container restarts before you use it, issue a new one with the same command.
 
-```sh
-docker compose exec openflow python3 scripts/setup-code.py
-```
-
-An existing owner password prevents issuing or claiming another first-login code. Use the existing password recovery command if you lose your password. Do not share setup codes, passwords or container startup logs.
+An existing owner password prevents issuing or claiming another first-login code. If you lose your password, run `docker exec -it openflow scripts/devflow-password set` on the server and choose a new one. Do not share setup codes, passwords or container startup logs.
 
 The container's health check uses its own access token internally. The health API stays protected from anonymous requests.
 

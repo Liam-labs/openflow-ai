@@ -2,9 +2,11 @@
 
 All notable changes to OpenFlow are recorded in this file.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-11-30
 
-Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspace).
+First tester release of OpenFlow AI (self-hosted multi-agent workspace).
+
+What a person has run from start to finish: the one-line install on a clean Linux machine, the Claude subscription sign-in, and the café sample project built by real agents. That run took about four and a half minutes. Everything else below is checked by automated tests or by CI, unless "Known limits" says otherwise.
 
 ### Added
 
@@ -25,14 +27,22 @@ Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspa
 - **Gemini in the container:** the container image also installs the Antigravity program, so a Google account works on the container and VPS routes.
 - **Setup code in the link:** a first-login link that carries the setup code fills it in, so you only choose a password.
 - **Container starts on newer Docker:** `docker compose up` starts again on Docker with runc 1.3.3.
+- **Install instructions by route:** the README has one section each for this computer, a container and your own server. Each starts with what you need. A new guide covers the server install, the first login and what to do when something goes wrong.
 - **Automated quality gates:** Pull request CI covering ownership rules, TypeScript typecheck, changed-file lint, unit tests, public docs link and privacy checks, outbound host checks, secret scanning, container smoke tests, and native macOS checks.
 
 ### Known limits
 
-- **Windows:** use WSL2. Native Windows is not supported yet.
-- **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet. The container install also works on a Mac.
-- **VPS:** `./scripts/setup-server` installs on a Linux VPS over SSH, with a free address and HTTPS. A one-click desktop installer for Windows and Mac is planned for v0.1.1.
-- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider.
+- **Windows:** use WSL2. Native Windows is not supported yet. In WSL2 we ran the install as far as the setup page, not a full agent run.
+- **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet.
+- **Container:** the container starts and CI checks it on every change. A person has not done a full agent run in it yet.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **Your own server, three known faults.** They are fixed in v0.1.1.
+  - The first-login code that the install prints stops working when OpenFlow starts. Issue a fresh one with `docker exec openflow python3 scripts/setup-code.py`.
+  - `install.sh --server` fails on Debian 12, Debian 13 and Ubuntu 22.04. It works on Ubuntu 26.04. Ubuntu 24.04 is not proven.
+  - A free web address is released after about 30 days, because the install does not renew it yet.
+- **Desktop app:** the one-click installer for Windows and Mac is not in this version. It is planned for v0.1.1.
+- **Silent-agent note:** it can appear after 45 seconds while an agent is still thinking. The agent still answers.
+- **Sample project:** at the end, the agents tell you to open `index.html` yourself. Use the **Open the café page** link in the setup wizard.
 - **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
 - **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
 - **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
