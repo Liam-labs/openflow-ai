@@ -65,8 +65,8 @@ def test_container_initialization_does_not_attempt_host_network_configuration():
              patch.object(setup, 'check_prerequisites', return_value=[]), \
              patch.object(setup, 'run_step', side_effect=lambda label, command, cwd: calls.append(command)):
             assert setup.main(['--repo', str(repo), '--server', '--container-init', '--no-install', '--no-build']) == 0
-        assert len(calls) == 1
-        assert 'scripts/setup-code.py' in calls[0]
+        # The entrypoint issues the code with --if-missing; issuing one here would replace the code the installer printed.
+        assert calls == []
         assert setup.parse_env((repo / '.env').read_text())['DEVFLOW_SERVER_MODE'] == '1'
 
 

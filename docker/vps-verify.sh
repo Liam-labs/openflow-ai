@@ -45,17 +45,30 @@ docker create --name "$name" --label openflow.verification=true --init \
   --env DEVFLOW_ALLOWED_HOSTS=localhost,127.0.0.1 \
   "${mounts[@]}" "$image" >/dev/null
 created=1
+# The first start finds an expired setup code, as when an install sat unused for over an hour: it must issue a fresh one.
+expired_hash=0000000000000000000000000000000000000000000000000000000000000000
+docker run --rm --network none --user 0:0 --entrypoint python3 -v "$name-appdata:/appdata" "$image" -c \
+  "import json,os,pwd; u=pwd.getpwnam('node'); p='/appdata/setup-code.json'; open(p,'w').write(json.dumps({'hash':'$expired_hash','expiresAt':1})); os.chmod(p,0o600); os.chown(p,u.pw_uid,u.pw_gid); os.chown('/appdata',u.pw_uid,u.pw_gid)"
 docker start "$name" >/dev/null
 port=$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}' "$name")
 url="http://127.0.0.1:$port"
 status() { curl --max-time 5 -s -o /dev/null -w '%{http_code}' "$@" || true; }
 # Bounded process-start readiness, not a periodic trigger or repository polling.
+wait_ready() {
+  local attempt
+  # Docker gives the container a new random loopback port on every start.
+  port=$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}' "$name" 2>/dev/null || true)
+  url="http://127.0.0.1:$port"
+  for ((attempt=0; attempt<90; attempt++)); do
+    if [[ $(status "$url/setup") == 200 ]]; then return 0; fi
+    [[ $(docker inspect --format '{{.State.Running}}' "$name") == true ]] || return 1
+    sleep 2
+  done
+  return 1
+}
+code_hash() { docker exec "$name" python3 -c "import json; print(json.load(open('/opt/openflow/.AppData/setup-code.json'))['hash'])"; }
 ready=0
-for ((attempt=0; attempt<90; attempt++)); do
-  if [[ $(status "$url/setup") == 200 ]]; then ready=1; break; fi
-  [[ $(docker inspect --format '{{.State.Running}}' "$name") == true ]] || break
-  sleep 2
-done
+wait_ready && ready=1
 if (( ready )); then
   record setup_page pass 'Fresh server-mode page responds'
   bind=$(docker inspect --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostIp}}' "$name")
@@ -95,6 +108,29 @@ PY
     record server_health_probe pass 'Current image health endpoint accepts its local probe'
   else
     record server_health_probe fail 'Current image local health probe fails in server mode'
+  fi
+  # The first-login code: an expired code is replaced at start, and the code the installer prints survives starts and restarts.
+  if [[ $(code_hash) != "$expired_hash" ]] && docker logs "$name" 2>&1 | grep -qE '^[A-Za-z0-9_-]{40,}$'; then
+    record setup_code_expired pass 'An expired code was replaced at start and the fresh code is in the log'
+  else
+    record setup_code_expired fail 'An expired code was not replaced with a fresh code in the log'
+  fi
+  docker stop "$name" >/dev/null
+  # Issue a code exactly as scripts/setup-server.py does: into the appdata volume, before the container starts.
+  installer_code=$(docker run --rm --network none --user 0:0 --entrypoint python3 -v "$name-appdata:/appdata" "$image" -c \
+    "import importlib.util,os,pathlib,pwd
+s=importlib.util.spec_from_file_location('c','/opt/openflow/scripts/setup-code.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+code=m.issue(pathlib.Path('/opt/openflow'), data_dir=pathlib.Path('/appdata')); u=pwd.getpwnam('node')
+os.chown('/appdata/setup-code.json',u.pw_uid,u.pw_gid); print(code)")
+  docker start "$name" >/dev/null
+  if wait_ready && docker restart "$name" >/dev/null && wait_ready; then
+    origin="http://127.0.0.1:$port"
+    claim=$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "Origin: $origin" \
+      --data "{\"code\":\"$installer_code\",\"newPassword\":\"verify-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')\"}" "$url/api/auth/setup" || true)
+    [[ "$claim" == 200 ]] && record setup_code_installer pass "The installer's code signs in after a start and a restart" \
+      || record setup_code_installer fail "The installer's code returned $claim after a start and a restart"
+  else
+    record setup_code_installer fail 'The container did not come back after a restart'
   fi
 else
   record setup_page fail 'Fresh server-mode container did not serve setup within the startup bound'
