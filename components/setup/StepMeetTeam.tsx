@@ -6,6 +6,8 @@ import { HUMAN_ROUTING_NAME } from '@/lib/human-identity';
 import { PRODUCT_NAME } from '@/lib/brand';
 import { SetupSelect } from '@/components/setup/SetupSelect';
 import { everyAgentAnswered, freshReplies } from '@/lib/setup-first-reply';
+import { useHarnessAuth } from '@/components/useHarnessAuth';
+import { signedInRuntimes } from '@/lib/harness-auth';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -84,7 +86,13 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState('');
   const [runtimeInfo, setRuntimeInfo] = useState<Record<string, { installed: boolean | null; install?: string }>>({});
-  const [runtime, setRuntime] = useState('claude');
+  // Until the person picks, the dropdown follows the first signed-in subscription. With none signed in it stays on Claude.
+  const [pickedRuntime, setRuntime] = useState<string | null>(null);
+  const { credentials, loaded: loginsLoaded } = useHarnessAuth(true);
+  const signedIn = signedInRuntimes(credentials);
+  const runtime = pickedRuntime ?? signedIn[0] ?? 'claude';
+  // Starting before the sign-ins are known could start the wrong AI. A choice the person made needs no wait.
+  const checkingLogins = !loginsLoaded && pickedRuntime === null;
   const [folder, setFolder] = useState('');
   const [phase, setPhase] = useState<Phase>('choose');
   const [error, setError] = useState('');
@@ -200,6 +208,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
   const start = async () => {
     setError('');
     setPhase('starting');
+    setRuntime(runtime); // a sign-in that changes while the team starts must not change what the screen says was started
     try {
       // Store the keys from the AI access step first: agents read them when they start, so they must be in place before the team is.
       // Safe to repeat; "Finish setup" calls it again.
@@ -217,7 +226,8 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
           agents: [...selected],
           agentType: runtime,
           // DeepSeek runs through the Claude wrapper, so the runtime stays claude and the model names DeepSeek.
-          model: useDeepSeek && runtime === 'claude' ? 'deepseek-flash' : undefined,
+          // A signed-in Claude subscription comes before a saved DeepSeek key.
+          model: useDeepSeek && runtime === 'claude' && !signedIn.includes('claude') ? 'deepseek-flash' : undefined,
           workingDirectory: folder.trim() || undefined,
           channelId: channelId || undefined,
         }),
@@ -387,7 +397,7 @@ export function StepMeetTeam({ onFinish, useDeepSeek }: StepMeetTeamProps) {
 
           <button
             onClick={start}
-            disabled={phase === 'starting' || selected.size === 0}
+            disabled={phase === 'starting' || selected.size === 0 || checkingLogins}
             className="glass-button primary flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60"
           >
             {phase === 'starting' ? (

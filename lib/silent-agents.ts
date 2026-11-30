@@ -43,7 +43,7 @@ export interface SilentAgent {
   dueAt: number;
 }
 
-export type SilentReasonCode = 'not_installed' | 'not_signed_in' | 'prompt_waiting' | 'unknown';
+export type SilentReasonCode = 'not_installed' | 'no_credit' | 'not_signed_in' | 'prompt_waiting' | 'unknown';
 
 export interface SilentReason {
   code: SilentReasonCode;
@@ -164,6 +164,15 @@ const NOT_INSTALLED_PATTERNS = [
   /\b(?:claude|codex|gemini|agy)\b[^\n]*(?:No such file or directory|not executable)\b/i,
 ];
 
+// Matched against the screen with line breaks collapsed, so a wrapped message still matches. Each one is a whole error message, not just
+// the words "insufficient balance", which a person's own task could contain.
+const NO_CREDIT_PATTERNS = [
+  /\bCredit balance (?:is )?too low · Add funds\b/i, // Claude Code's own line
+  /\bYour credit balance is too low to access the Anthropic API\b/i, // the API's message
+  /\bAPI Error:\s*402\b.{0,200}?\bInsufficient Balance\b/i, // a provider's 402, for example DeepSeek's
+  /"message"\s*:\s*"Insufficient Balance"/i,
+];
+
 const NOT_SIGNED_IN_PATTERNS = [
   /\bNot logged in\b/i,
   /\bPlease run \/login\b/i,
@@ -218,6 +227,16 @@ export function classifySilentAgentPane(rawPane: string, toolHint?: string, atta
       reason: tool ? `${tool.label} is not installed on this machine.` : "This agent's AI tool is not installed on this machine.",
       fix: 'Install it with this command, then restart the agent:',
       command: tool?.installCommand ?? './scripts/setup',
+    };
+  }
+
+  const unwrapped = tail.replace(/\s+/g, ' ');
+  if (NO_CREDIT_PATTERNS.some((re) => re.test(unwrapped))) {
+    return {
+      code: 'no_credit',
+      tool: tool?.label,
+      reason: 'The API key saved for this AI has no credit.',
+      fix: 'Remove it on the AI access step to use your subscription, or add credit.',
     };
   }
 

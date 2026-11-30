@@ -14,7 +14,7 @@ Jack greets you, asks a little about you and what you want to use OpenFlow for, 
 
 ## What it needs
 
-A model to run on. The wizard starts Jack on the same AI you chose for your first team. A DeepSeek key is the quickest and cheapest way to give him one (see [DeepSeek](deepseek.md)). Without a working model Jack cannot answer.
+A model to run on. Jack runs on whichever AI you connect: the wizard starts Jack on the same AI you chose for your first team. A subscription is enough. With no subscription, a DeepSeek key is the cheapest way (see [DeepSeek](deepseek.md)). Without a working model Jack cannot answer.
 
 ## How to set it up
 

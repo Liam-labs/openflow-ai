@@ -166,3 +166,53 @@ it('after 45 seconds with no reply it says no AI is probably connected, instead 
     vi.useRealTimers();
   }
 });
+
+// The team step's starting AI follows the sign-ins (card S3O-CJLDE-0004).
+const login = (harness: string, state: string) => ({ id: `${harness}@desktop`, harness, host: 'desktop', label: harness, state, detail: '', signIn: null, agents: [] });
+function withLogins(credentials: unknown[]) {
+  const base = globalThis.fetch as unknown as (u: string, i?: unknown) => Promise<unknown>;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: unknown) => (
+    String(url) === '/api/system/harness-auth' ? { ok: true, json: async () => ({ credentials }) } : base(String(url), init)
+  )));
+}
+
+it.each([
+  ['only Codex signed in', [login('claude', 'needs_login'), login('codex', 'ok'), login('antigravity', 'needs_login')], 'codex'],
+  ['only Antigravity signed in', [login('claude', 'needs_login'), login('antigravity', 'ok')], 'antigravity'],
+  ['Codex and Claude signed in, Claude comes first', [login('codex', 'ok'), login('claude', 'ok')], 'claude'],
+  ['a login at its usage limit is still signed in', [login('claude', 'needs_login'), login('codex', 'limit_reached')], 'codex'],
+  ['nothing signed in', [login('claude', 'needs_login'), login('codex', 'needs_login'), login('antigravity', 'unknown')], 'claude'],
+])('%s: the team starts on %s', async (_name, credentials, expected) => {
+  withLogins(credentials);
+  expect((await startTeamAndGetBody({}))?.agentType).toBe(expected);
+});
+
+it('a signed-in Claude subscription comes before a saved DeepSeek key', async () => {
+  withLogins([login('claude', 'ok')]);
+  const body = await startTeamAndGetBody({ useDeepSeek: true });
+  expect(body?.agentType).toBe('claude');
+  expect(body?.model).toBeUndefined();
+});
+
+it('the person can still pick another AI', async () => {
+  withLogins([login('codex', 'ok')]);
+  await act(async () => root.render(createElement(StepMeetTeam, { onFinish: () => {} })));
+  await flush();
+  const trigger = () => container.querySelector<HTMLElement>('#team-runtime')!;
+  expect(trigger().textContent).toContain('Codex');
+  await act(async () => { trigger().click(); });
+  await flush();
+  await act(async () => { Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find((o) => o.textContent?.trim() === 'Claude')!.click(); });
+  await flush();
+  expect(trigger().textContent).toContain('Claude');
+});
+
+it('the start button waits until the sign-ins are known', async () => {
+  const base = globalThis.fetch as unknown as (u: string, i?: unknown) => Promise<unknown>;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: unknown) => (
+    String(url) === '/api/system/harness-auth' ? new Promise(() => {}) : base(String(url), init)
+  )));
+  await act(async () => root.render(createElement(StepMeetTeam, { onFinish: () => {} })));
+  await flush();
+  expect(Array.from(container.querySelectorAll('button')).find((b) => /start/i.test(b.textContent ?? ''))?.disabled).toBe(true);
+});

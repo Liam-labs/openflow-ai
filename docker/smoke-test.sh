@@ -33,6 +33,8 @@ fresh=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$URL/operations"
 bind=$(docker inspect openflow --format '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostIp}}')
 [ "$bind" = 127.0.0.1 ] && ok "published on 127.0.0.1 only" || bad "published on $bind"
 curl -s "$URL/api/system/harness-auth" | grep -q '"claude@desktop"' && ok "sign-in list shows Claude Code" || bad "sign-in list"
+agy_version=$(docker exec openflow agy --version 2>&1) && ok "Antigravity runs (agy $(head -1 <<<"$agy_version"))" || bad "agy --version: $agy_version"
+docker exec openflow bash -lc 'command -v agy' >/dev/null && ok "agy is found from a login shell" || bad "agy is not on a login shell's PATH"
 
 started=$(curl -s -X POST "$URL/api/setup/first-team" -H 'Content-Type: application/json' -d '{"agents":["McKay"],"agentType":"claude"}')
 echo "$started" | grep -q '"started":true' && ok "agent started" || bad "agent start: $started"

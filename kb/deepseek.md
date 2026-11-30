@@ -1,6 +1,6 @@
-# DeepSeek, the suggested first model
+# DeepSeek, the cheapest start without a subscription
 
-DeepSeek is the quickest and cheapest way to give your agents a model. You paste an API key into the wizard, and the key stays on your machine.
+If you have no Claude, ChatGPT or Google subscription, DeepSeek is the cheapest way to give your agents a model. You paste an API key into the wizard, and the key stays on your machine.
 
 ## What it does
 
@@ -18,7 +18,7 @@ A DeepSeek account at https://platform.deepseek.com, some money on its balance, 
 
 1. Make an account on DeepSeek's platform site and add a small amount to your balance.
 2. Create an API key there and copy it.
-3. In the wizard's **AI access** step, paste the key into the **DeepSeek API Key** field at the top.
+3. In the wizard's **AI access** step, paste the key into the **DeepSeek API key** field, the first of the key fields.
 4. Press **Test**. A green "Connection verified" line means DeepSeek accepted the key. A red line gives the reason, for example a wrong key.
 
 If you saved the key on the Connections page instead, the wizard still uses it. When a DeepSeek key is saved and there is no Anthropic key and no Claude sign-in on the computer, your first team and Jack start on DeepSeek by themselves. If you have another way to run Claude, nothing is chosen for you.

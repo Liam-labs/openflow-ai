@@ -1,4 +1,4 @@
-# OpenFlow in one container: the dashboard, the agent runner (tmux + python) and the Claude Code and Codex programs.
+# OpenFlow in one container: the dashboard, the agent runner (tmux + python) and the Claude Code, Codex and Antigravity programs.
 # For Mac (Docker Desktop, OrbStack, Colima) and for anyone who prefers a container on Linux. Native install: see the README.
 # The build needs no secrets. Your logins and data live in the /data volume, never in the image.
 FROM qdrant/qdrant@sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac AS memory-database
@@ -23,10 +23,17 @@ ENV OPENFLOW_MANAGED_QDRANT=1
 RUN npm install -g @anthropic-ai/claude-code @openai/codex && npm cache clean --force
 
 # /data is the volume: made here so it starts owned by the unprivileged user
-RUN mkdir -p /opt/openflow /data && chown node:node /opt/openflow /data
+RUN mkdir -p /opt/openflow /data /opt/antigravity && chown node:node /opt/openflow /data /opt/antigravity \
+    && ln -s /opt/antigravity/agy /usr/local/bin/agy
 WORKDIR /opt/openflow
-COPY --chown=node:node . .
+
+# Antigravity (Gemini), with Google's own installer, as the app user. Not in its default folder under HOME: HOME is on the /data volume,
+# which would keep the first copy for ever. The folder belongs to the app user so Antigravity can update itself, and the link in
+# /usr/local/bin is there for login shells, which reset PATH. The last command fails the build if the download did.
 USER node
+RUN curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /opt/antigravity && agy --version
+
+COPY --chown=node:node . .
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \

@@ -60,7 +60,7 @@ The first time you open the dashboard, the setup wizard helps you:
 
 ## Run it in a container (Mac, or any machine with Docker)
 
-This needs only Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) or Colima on a Mac, or Docker on Linux. Node, Python, tmux, Claude Code and Codex are already inside the image.
+This needs only Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [OrbStack](https://orbstack.dev/) or Colima on a Mac, or Docker on Linux. Node, Python, tmux, Claude Code, Codex and Antigravity (Gemini) are already inside the image.
 
     git clone https://github.com/Liam-labs/openflow-ai.git
     cd openflow-ai
@@ -78,7 +78,7 @@ obtains a free OpenFlow hostname and trusted HTTPS, then starts the protected
 server. No DNS setup or hostname choice is required. See
 [server installation and first login](docs/guides/server-first-login.md).
 - **Agents working on your own files:** uncomment the `./workspace:/workspace` line in `docker-compose.yml`, then pick `/workspace` as an agent's folder. Agents inside the container cannot see the rest of your computer.
-- **Limits:** the sign-in runs inside the container, so Claude Code and Codex open their sign-in link for you to follow in your own browser (the wizard shows it). Anything that needs your desktop (a local browser, the Mac's own apps) is out of reach for agents in the container.
+- **Limits:** the sign-in runs inside the container, so Claude Code, Codex and Antigravity open their sign-in link for you to follow in your own browser (the wizard shows it). Anything that needs your desktop (a local browser, the Mac's own apps) is out of reach for agents in the container.
 
 ## How your accounts are used
 
