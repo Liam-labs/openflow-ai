@@ -677,6 +677,14 @@
     {
       "path": "tests/unit/setup-sample-project.test.ts",
       "kind": "openflow-only"
+    },
+    {
+      "path": "lib/setup/address-renewal.ts",
+      "kind": "core"
+    },
+    {
+      "path": "tests/unit/setup-address-renewal.test.ts",
+      "kind": "openflow-only"
     }
   ]
 }
