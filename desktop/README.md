@@ -12,6 +12,8 @@ It uses the password for one connection. It makes a new SSH key, saves it on you
 
 After this, the key in the app is how this computer reaches the server over SSH. To get in another way, use your provider's web console, or add your own key first.
 
+If your OpenFlow does not answer, the app offers **Try again** and **Open in browser**.
+
 The app remembers the server's SSH fingerprint and refuses to sign in if it changes.
 
 The app supports Debian and Ubuntu servers where you sign in as `root`.

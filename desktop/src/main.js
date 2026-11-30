@@ -3,7 +3,7 @@
  * The installer window is a local page with a narrow bridge. The OpenFlow window shows a remote site, so it gets no Node access,
  * no bridge script, and cannot leave the install's own address.
  */
-import { app, BrowserWindow, Menu, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } from 'electron';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { install } from './lib/install.js';
@@ -53,7 +53,21 @@ function showSite(address) {
   own.setPermissionRequestHandler((_contents, permission, done) => done(allowed(permission)));
   own.setPermissionCheckHandler((_contents, permission) => allowed(permission));
   siteWindow.on('closed', () => { siteWindow = null; });
-  void siteWindow.loadURL(address);
+  // A server that is still starting, or offline, gets a plain question instead of an empty window.
+  const window = siteWindow;
+  window.webContents.on('did-fail-load', (_event, code, description, _failed, isMainFrame) => {
+    if (!isMainFrame || code === -3 /* a load we cancelled */ || window.isDestroyed()) return;
+    void dialog.showMessageBox(window, {
+      type: 'warning', message: 'Your OpenFlow did not answer.',
+      detail: `${origin}\n${description}\nA new server can take a minute to start.`,
+      buttons: ['Try again', 'Open in browser', 'Close'], defaultId: 0, cancelId: 2,
+    }).then(({ response }) => {
+      if (window.isDestroyed()) return;
+      if (response === 0) void window.loadURL(address).catch(() => {});
+      else if (response === 1) openOutside(address);
+    });
+  });
+  void window.loadURL(address).catch(() => {}); // reported by did-fail-load above
 }
 
 /** Only the installer page may use the bridge. */
