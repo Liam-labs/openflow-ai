@@ -78,10 +78,12 @@ test('the install script is valid shell and downloads before it runs', { skip: !
 test('nothing the install script runs can swallow the rest of it from standard input', { skip: !unix }, () => {
   const server = fakeServer('no');
   const tool = (name, body) => { writeFileSync(path.join(server.root, 'bin', name), `#!/bin/sh\n${body}\n`); chmodSync(path.join(server.root, 'bin', name), 0o755); };
+  // macOS and Linux keep these tools in different folders.
+  const real = (name) => [`/bin/${name}`, `/usr/bin/${name}`].find((file) => existsSync(file));
   // A bare server: no curl until apt-get installs it, and both apt-get and the installer read whatever is on standard input.
-  for (const name of ['sh', 'mktemp', 'rm', 'cat', 'chmod']) tool(name, `exec ${name === 'sh' ? '/bin/sh' : `/usr/bin/${name}`} "$@"`);
-  tool('apt-get', `/usr/bin/cat > /dev/null
-if [ "$1" = install ]; then printf '#!/bin/sh\\nprintf "cat >/dev/null\\\\necho installer-ran \\\\$*\\\\n" > "$4"\\n' > "${server.root}/bin/curl"; /usr/bin/chmod 755 "${server.root}/bin/curl"; fi`);
+  for (const name of ['sh', 'mktemp', 'rm', 'cat', 'chmod']) tool(name, `exec ${real(name)} "$@"`);
+  tool('apt-get', `${real('cat')} > /dev/null
+if [ "$1" = install ]; then printf '#!/bin/sh\\nprintf "cat >/dev/null\\\\necho installer-ran \\\\$*\\\\n" > "$4"\\n' > "${server.root}/bin/curl"; ${real('chmod')} 755 "${server.root}/bin/curl"; fi`);
   // bash reads a piped script byte by byte, so a child that reads standard input shows up. dash reads ahead and can hide it.
   const output = execFileSync('/bin/bash', ['--posix', '-s'], { input: installScript(), env: { PATH: path.join(server.root, 'bin'), TMPDIR: server.root } }).toString();
   assert.match(output, /installer-ran --server/);
