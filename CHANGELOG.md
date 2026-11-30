@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
+
 ## [0.1.1] - 2026-11-30
 
 Second tester release. It carries the fixes from the first evening of first-run walks, a ready-made container image, and the first download of OpenFlow Desktop.
