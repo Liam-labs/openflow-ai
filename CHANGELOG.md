@@ -15,6 +15,11 @@ Initial public release candidate of OpenFlow AI (self-hosted multi-agent workspa
 - **Non-Windows terminal and silent-agent guidance:** Plain-English attach commands (`tmux attach` or `docker compose exec`) when a native terminal window cannot be opened, and a 45-second silent-agent notice in chat.
 - **Remote screenshot device registry:** Device enrolment from a signed-in session, long-poll capture hand-off without open inbound ports, pause/revoke controls, and an activity log.
 - **Model features API:** Server catalog, provider key checks, and suggest-only Overwatch configuration.
+- **One-line install:** `install.sh` checks for git, clones the repo and runs `./scripts/setup`. Setup now checks for Claude Code or Codex and prints the exact install command for your system when neither is there. It installs nothing by itself, and it offers to start OpenFlow at the end.
+- **Guided sample project:** the last setup step offers **Try the sample project**. Your agents plan a one-page café website on the board, build it, and the wizard shows where to open it.
+- **A silent agent says why:** when an agent has not answered after 45 seconds, the note now names the reason (AI tool not installed, not signed in, or a question waiting on its screen) and gives the one fix.
+- **Native Mac checked in CI:** the Mac CI now starts the app, checks the login and setup pages and starts an agent on macOS. The Homebrew install hints for Node and `pexpect` are fixed.
+- **VPS bootstrap:** `install.sh --server` prepares a bare Debian or Ubuntu VPS (Docker, Caddy, git), then runs `./scripts/setup-server` and prints the address and first-login code.
 - **Automated quality gates:** Pull request CI covering ownership rules, TypeScript typecheck, changed-file lint, unit tests, public docs link and privacy checks, outbound host checks, secret scanning, container smoke tests, and native macOS checks.
 
 ### Known limits
