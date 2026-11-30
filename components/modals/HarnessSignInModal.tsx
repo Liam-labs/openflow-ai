@@ -143,7 +143,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
     if (signIn) { autoStartedRef.current = true; return; }
     if (!credential || busy || !canStartSignIn(credential)) return;
     autoStartedRef.current = true;
-    void start();
+    queueMicrotask(() => void start()); // after the effect, which must not set state itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simple, credential, busy, signIn]);
 
