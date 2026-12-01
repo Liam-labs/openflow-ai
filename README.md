@@ -19,7 +19,7 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 
 **OpenFlow Desktop, for Windows and Mac.** Its first screen asks where OpenFlow should run.
 
-- **On this computer** (Windows only): OpenFlow is inside the app. The app unpacks it into its own WSL space and opens it, with nothing else to install.
+- **On this computer** (Windows, and a Mac with an Apple chip): OpenFlow is inside the app. The app unpacks it and opens it, with nothing else to install. On Windows it goes into its own WSL space.
 - **On a server I rent** (Windows and Mac): the app installs OpenFlow on a Linux server that you rent, then opens it.
 
 Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file. You do not need a GitHub account.
@@ -27,9 +27,11 @@ Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/late
 | Your computer | File | First open |
 |---|---|---|
 | Windows | The `.exe` file. It is about 1.2 GB, because OpenFlow is inside it. | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
-| Mac | The `.dmg` file | Drag OpenFlow to Applications and open it. macOS blocks it the first time. Go to **System Settings > Privacy & Security** and press **Open Anyway**. |
+| Mac with an Apple chip (M1 or newer) | The `.dmg` file. It is about 760 MB, because OpenFlow is inside it. | Drag OpenFlow to Applications and open it. macOS blocks it the first time. Go to **System Settings > Privacy & Security** and press **Open Anyway**. |
 
 Windows and macOS show these warnings because the files are not code-signed yet.
+
+The Mac download does not open on a Mac with an Intel chip. On an Intel Mac, use the terminal command below or [a container](#route-2-a-container-mac-or-any-machine-with-docker).
 
 **What the app asks for:** on this computer, nothing. If Windows has no WSL yet, the app asks before it turns WSL on, and you restart your computer once. For a server, it asks for your server's IP address and `root` password. Your provider sends both when the server is ready. See [what your server needs](#route-3-your-own-server).
 

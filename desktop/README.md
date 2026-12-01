@@ -7,7 +7,7 @@ The first time, the app asks where OpenFlow should run. After that it is the win
 Press **On this computer**. OpenFlow is inside the app, so there is nothing else to install.
 
 - **Windows:** the app unpacks OpenFlow into its own Linux space, called `OpenFlow`, with Windows Subsystem for Linux (WSL). Docker is not needed. If WSL is not turned on, the app asks first, then Windows asks for your permission. Restart your computer and open OpenFlow again. Uninstalling asks before it deletes that space; choose **No** to keep your data for a later install. Agents can work on your Windows files through `/mnt/c/Users/...`.
-- **Apple Silicon Mac:** the `.dmg` carries OpenFlow with Node, Python with `pexpect`, `tmux`, the memory database and the Light search model. On first run it unpacks into `~/Library/Application Support/OpenFlow`, fetches Claude Code from its maker, and opens OpenFlow. Homebrew and Docker are not needed. Intel Macs still use the server route below.
+- **Apple Silicon Mac:** the `.dmg` carries OpenFlow with Node, Python with `pexpect`, `tmux`, the memory database and the Light search model. On first run it unpacks into `~/Library/Application Support/OpenFlow`, fetches Claude Code from its maker, and opens OpenFlow. Homebrew and Docker are not needed. The `.dmg` does not open on a Mac with an Intel chip.
 - Your channels and your agents' work stay in OpenFlow's data folder. An update replaces only the app's own files.
 - Closing the app stops OpenFlow. On Windows, the app stops only its own space; your other Linux spaces keep running.
 
