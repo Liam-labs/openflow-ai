@@ -9,11 +9,14 @@ entrypoint, or shared-policy templates. Those have one source of truth under
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -61,11 +64,42 @@ def get_agent_logs_path(agent_dir: Path) -> Path:
     return agent_dir / "logs"
 
 
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Write a shared state file via a same-directory temp file and rename."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as tmp_file:
+            tmp_file.write(content)
+            tmp_file.flush()
+            os.fsync(tmp_file.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+@contextmanager
+def _scaffolding_lock():
+    """Serialize concurrent rollouts so shared scaffolding files are never raced."""
+    lock_dir = TEAMS_FILE.parent
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = lock_dir / ".rollout.lock"
+    with lock_path.open("a+", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
 def _write_if_missing(path: Path, content: str) -> None:
     if path.exists():
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    _atomic_write_text(path, content)
 
 
 def _initial_hooks(agent_name: str, agent_dir: Path) -> dict:
@@ -161,7 +195,7 @@ def _ensure_in_agents_json(
         **({"personality": personality} if personality else {}),
     })
     data["agents"] = agents
-    SCAFFOLDING_AGENTS.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_text(SCAFFOLDING_AGENTS, json.dumps(data, indent=2) + "\n")
 
 
 def _run_scaffolding_sync(name: str, target_dir: Path) -> None:
@@ -196,9 +230,9 @@ def ensure_scaffolding_state(working_dir: str, team_id: str) -> None:
     if not TEAMS_FILE.exists():
         folder = Path(working_dir)
         team = {"id": team_id, "name": team_id, "projectDir": str(folder.parent if folder.name == "Team" else folder), "teamDir": str(folder)}
-        TEAMS_FILE.write_text(json.dumps({"teams": [team]}, indent=2) + "\n", encoding="utf-8")
+        _atomic_write_text(TEAMS_FILE, json.dumps({"teams": [team]}, indent=2) + "\n")
     if not SCAFFOLDING_AGENTS.exists():
-        SCAFFOLDING_AGENTS.write_text(json.dumps({"version": 1, "agents": []}, indent=2) + "\n", encoding="utf-8")
+        _atomic_write_text(SCAFFOLDING_AGENTS, json.dumps({"version": 1, "agents": []}, indent=2) + "\n")
 
 
 def run_single_agent(
@@ -209,19 +243,20 @@ def run_single_agent(
     team_id: str = "sg1",
     personality: str = "",
 ) -> None:
-    ensure_scaffolding_state(working_dir, team_id)
-    teams = load_teams()
-    team = teams.get(team_id)
-    if not team:
-        raise ValueError(f"Unknown team '{team_id}'. Available: {sorted(teams)}")
-    effective_dir = Path(setup_agent(working_dir, name))
-    if agent_type == "grok":
-        (effective_dir / ".grok").mkdir(parents=True, exist_ok=True)
-    ensure_codex_workspace_trusted(str(effective_dir))
-    _ensure_in_agents_json(
-        name, agent_type, role_slug, effective_dir, team_id=team_id, personality=personality,
-    )
-    _run_scaffolding_sync(name, effective_dir)
+    with _scaffolding_lock():
+        ensure_scaffolding_state(working_dir, team_id)
+        teams = load_teams()
+        team = teams.get(team_id)
+        if not team:
+            raise ValueError(f"Unknown team '{team_id}'. Available: {sorted(teams)}")
+        effective_dir = Path(setup_agent(working_dir, name))
+        if agent_type == "grok":
+            (effective_dir / ".grok").mkdir(parents=True, exist_ok=True)
+        ensure_codex_workspace_trusted(str(effective_dir))
+        _ensure_in_agents_json(
+            name, agent_type, role_slug, effective_dir, team_id=team_id, personality=personality,
+        )
+        _run_scaffolding_sync(name, effective_dir)
     print(f"Done. Effective directory: {effective_dir}")
 
 
@@ -279,25 +314,24 @@ def main() -> None:
             if key in seen:
                 continue
             seen.add(key)
-            setup_agent(str(base), name)
-            ensure_codex_workspace_trusted(str(effective))
-            _ensure_in_agents_json(
-                name,
-                agent.get("agentType") or "claude",
-                roles.get(agent.get("roleId", ""), ""),
-                effective,
-                team_id=agent.get("teamId") or "sg1",
-                personality=agent.get("personality") or "",
-            )
-            _run_scaffolding_sync(name, effective)
+            with _scaffolding_lock():
+                setup_agent(str(base), name)
+                ensure_codex_workspace_trusted(str(effective))
+                _ensure_in_agents_json(
+                    name,
+                    agent.get("agentType") or "claude",
+                    roles.get(agent.get("roleId", ""), ""),
+                    effective,
+                    team_id=agent.get("teamId") or "sg1",
+                    personality=agent.get("personality") or "",
+                )
+                _run_scaffolding_sync(name, effective)
             if agent.get("effectiveWorkingDirectory") != str(effective):
                 agent["effectiveWorkingDirectory"] = str(effective)
                 modified = True
 
     if modified:
-        temp = CHANNELS_FILE.with_suffix(CHANNELS_FILE.suffix + ".tmp")
-        temp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        os.replace(temp, CHANNELS_FILE)
+        _atomic_write_text(CHANNELS_FILE, json.dumps(data, indent=2) + "\n")
 
 
 if __name__ == "__main__":

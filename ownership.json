@@ -693,6 +693,10 @@
     {
       "path": "tests/unit/setup-address-renewal.test.ts",
       "kind": "openflow-only"
+    },
+    {
+      "path": "tests/test_rollout_race.py",
+      "kind": "openflow-only"
     }
   ]
 }
