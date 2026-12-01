@@ -25,7 +25,7 @@ A VPS install that can reach the OpenFlow names service. A domain of your own is
 
 The address opens with a padlock, and it is the same address after a reload. If the names service cannot be reached, OpenFlow falls back to a plain `sslip.io` address on your server's IP. That address still works and is also HTTPS.
 
-**It renews itself.** The free-name service releases a name that has not checked in for 30 days. The install sets up a timer on the server that checks in every week. If a renewal fails, the dashboard's bell and the setup page's address panel show a warning with the reason, and the server tries again the next week.
+**It renews itself.** The free-name service releases a name that has not checked in for 30 days. The install sets up a timer on the server that checks in every week. If a renewal fails, the dashboard's bell and the setup page's address panel show a warning with the reason, and the server tries again the next week. If a server's free name is gone (for example after being switched off for more than 30 days), running the install command again drops the stale local record and claims a new working address with the same install key.
 
 **Not yet proved:** using your own domain through Cloudflare has not been tested with a real account.
-**Last checked:** 30 Nov 2026. The weekly renewal passed against a test names service. It has not yet run on a real server.
+**Last checked:** 1 Dec 2026. Weekly renewal and reclaiming a lost/released name both passed against the live names service.

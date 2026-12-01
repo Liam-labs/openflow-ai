@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Recovering a lost free web address:** if a server's free name was released after 30 days offline or lost on the names service, running the install command again now drops the stale local record and claims a new working address automatically.
+
 ## [0.1.2] - 2026-12-01
 
 Third tester release. It carries the second evening of first-run fixes. OpenFlow Desktop on Windows can now run OpenFlow on your own computer.
