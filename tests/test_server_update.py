@@ -129,6 +129,25 @@ class ServerUpdateTests(unittest.TestCase):
             )
             self.assertEqual(res3['state'], 'updated')
 
+    def test_running_written_before_github_call_and_fchmod_used(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo, override, status, state = self._make_env(Path(td))
+            seen_states: list[str] = []
+
+            def check_status_during_fetch():
+                seen_states.append(json.loads(status.read_text())['state'])
+                return 'v0.1.4'
+
+            docker = FakeDocker(health_seq=['healthy'])
+            updater.run_update(
+                repo, 'openflow-ai', 'openflow', 3000, status, state,
+                runner=docker, fetch_tag=check_status_during_fetch, sleep=lambda _: None,
+            )
+            self.assertEqual(seen_states, ['running'])
+            src = (Path(__file__).parents[1] / 'scripts/server-update.py').read_text(encoding='utf-8')
+            self.assertIn('os.fchmod(out.fileno(), mode)', src)
+            self.assertNotIn('os.chmod(temporary', src)
+
     def test_latest_release_tag_parses_redirect_without_following(self):
         class FakeOpener:
             def __init__(self, location):

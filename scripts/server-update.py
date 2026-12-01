@@ -48,8 +48,8 @@ def write_json(path: Path, value: dict, mode: int = 0o644) -> None:
             json.dump(value, out, indent=2)
             out.write('\n')
             out.flush()
+            os.fchmod(out.fileno(), mode)
             os.fsync(out.fileno())
-        os.chmod(temporary, mode)
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -249,7 +249,10 @@ def _run_update_locked(
     health_timeout_s: float,
     health_poll_s: float,
 ) -> dict:
-    # 1. Resolve target release independently (never read anything from .AppData).
+    # 1. Mark running immediately after taking the lock so early banner checks never see stale idle.
+    write_status(public_status, 'running', to=image_override, now=now)
+
+    # 2. Resolve target release independently (never read anything from .AppData).
     if image_override:
         target_tag = image_override
         target_image = image_override
@@ -272,8 +275,7 @@ def _run_update_locked(
                     now=now,
                 )
         target_image = f'{PUBLISHED_IMAGE_REPO}:{target_tag}'
-
-    write_status(public_status, 'running', to=target_tag, now=now)
+        write_status(public_status, 'running', to=target_tag, now=now)
 
     # 2. Ask Docker for the currently running container's image ID.
     try:

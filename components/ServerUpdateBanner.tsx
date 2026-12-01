@@ -3,33 +3,53 @@
 /**
  * ServerUpdateBanner - shows a server-install release update banner when a newer
  * GitHub release exists, triggers the host updater in one click, and reports
- * running or rolled-back states. Server installs only (DEVFLOW_SERVER_MODE=1).
+ * running, failed, or rolled-back states. Server installs only (DEVFLOW_SERVER_MODE=1).
  * NewVersionPill stays separate and handles reloading after the container restarts.
  */
 
-import { useEffect, useState } from 'react';
-import type { UpdateCheckResponse } from '@/lib/system/update-check';
+import { useEffect, useRef, useState } from 'react';
+import type { UpdateCheckResponse, UpdateStatus } from '@/lib/system/update-check';
 
 const CHECK_MS = 6 * 60 * 60 * 1000;
+const RUNNING_POLL_MS = 10_000;
 
 export type BannerView =
   | { kind: 'hidden' }
   | { kind: 'available'; version: string; canUpdate: boolean }
   | { kind: 'running'; version: string }
-  | { kind: 'rolled-back'; version: string; at: string };
+  | { kind: 'rolled-back'; version: string; at: string }
+  | { kind: 'failed'; version: string; at: string; reason?: string; canUpdate: boolean };
+
+export function shouldClearTriggering(status: UpdateStatus | null, requestedAt: string | null): boolean {
+  if (!status || status.state === 'running') return false;
+  if (!requestedAt) return true;
+  const statusTs = Date.parse(status.at);
+  const reqTs = Date.parse(requestedAt);
+  if (Number.isNaN(statusTs) || Number.isNaN(reqTs)) return status.at >= requestedAt;
+  return statusTs >= reqTs;
+}
 
 export function deriveBannerView(
   data: UpdateCheckResponse | null,
   triggering: boolean,
-  dismissedRollbackAt: string | null,
+  dismissedStatusAt: string | null,
 ): BannerView {
   if (!data || !data.enabled) return { kind: 'hidden' };
   const target = data.status?.to || data.latestVersion || 'the latest release';
   if (triggering || data.status?.state === 'running') {
     return { kind: 'running', version: target };
   }
-  if (data.status?.state === 'rolled-back' && data.status.at !== dismissedRollbackAt) {
+  if (data.status?.state === 'rolled-back' && data.status.at !== dismissedStatusAt) {
     return { kind: 'rolled-back', version: target, at: data.status.at };
+  }
+  if (data.status?.state === 'failed' && data.status.at !== dismissedStatusAt) {
+    return {
+      kind: 'failed',
+      version: target,
+      at: data.status.at,
+      reason: data.status.reason,
+      canUpdate: data.canUpdate,
+    };
   }
   if (data.updateAvailable && data.latestVersion) {
     return { kind: 'available', version: data.latestVersion, canUpdate: data.canUpdate };
@@ -41,7 +61,11 @@ export function ServerUpdateBanner() {
   const [data, setData] = useState<UpdateCheckResponse | null>(null);
   const [triggering, setTriggering] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dismissedRollbackAt, setDismissedRollbackAt] = useState<string | null>(null);
+  const [dismissedStatusAt, setDismissedStatusAt] = useState<string | null>(null);
+  const requestedAtRef = useRef<string | null>(null);
+
+  const view = deriveBannerView(data, triggering, dismissedStatusAt);
+  const isRunning = view.kind === 'running';
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +76,8 @@ export function ServerUpdateBanner() {
         const body = (await res.json()) as UpdateCheckResponse;
         if (cancelled) return;
         setData(body);
-        if (body.status?.state && body.status.state !== 'running') {
+        if (shouldClearTriggering(body.status, requestedAtRef.current)) {
+          requestedAtRef.current = null;
           setTriggering(false);
         }
       } catch {
@@ -60,7 +85,7 @@ export function ServerUpdateBanner() {
       }
     };
     void check();
-    const timer = setInterval(() => { void check(); }, CHECK_MS);
+    const timer = setInterval(() => { void check(); }, isRunning ? RUNNING_POLL_MS : CHECK_MS);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void check();
     };
@@ -70,25 +95,28 @@ export function ServerUpdateBanner() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [isRunning]);
 
   const handleUpdate = async () => {
     setError(null);
     setTriggering(true);
     try {
       const res = await fetch('/api/system/update', { method: 'POST' });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; requestedAt?: string };
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        requestedAtRef.current = null;
         setTriggering(false);
         setError(body.error || 'Could not start the update.');
+        return;
       }
+      requestedAtRef.current = body.requestedAt ?? new Date().toISOString();
     } catch {
+      requestedAtRef.current = null;
       setTriggering(false);
       setError('Could not reach the server to start the update.');
     }
   };
 
-  const view = deriveBannerView(data, triggering, dismissedRollbackAt);
   if (view.kind === 'hidden') return null;
 
   return (
@@ -129,7 +157,31 @@ export function ServerUpdateBanner() {
           <button
             type="button"
             aria-label="Dismiss rollback notice"
-            onClick={() => setDismissedRollbackAt(view.at)}
+            onClick={() => setDismissedStatusAt(view.at)}
+            className="shrink-0 rounded-md px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+          >
+            Close
+          </button>
+        </>
+      )}
+      {view.kind === 'failed' && (
+        <>
+          <span>
+            {`The update to ${view.version} failed.${view.reason ? ` ${view.reason}` : ''}`}
+          </span>
+          {view.canUpdate && (
+            <button
+              type="button"
+              onClick={handleUpdate}
+              className="shrink-0 rounded-lg bg-sky-500 px-3 py-1 text-sm font-medium text-slate-950 hover:bg-sky-400"
+            >
+              Update
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Dismiss failed update notice"
+            onClick={() => setDismissedStatusAt(view.at)}
             className="shrink-0 rounded-md px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
           >
             Close
