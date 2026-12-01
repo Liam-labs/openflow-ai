@@ -26,7 +26,9 @@ export function shouldClearTriggering(status: UpdateStatus | null, requestedAt: 
   const statusTs = Date.parse(status.at);
   const reqTs = Date.parse(requestedAt);
   if (Number.isNaN(statusTs) || Number.isNaN(reqTs)) return status.at >= requestedAt;
-  return statusTs >= reqTs;
+  // The updater writes whole seconds and the request time has milliseconds. Compare whole seconds,
+  // or a result written in the same second as the press would never clear the "Updating" view.
+  return statusTs >= Math.floor(reqTs / 1000) * 1000;
 }
 
 export function deriveBannerView(

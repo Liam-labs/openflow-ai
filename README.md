@@ -161,6 +161,8 @@ You do not need a domain name. The install gives your server a free web address 
 
     curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh -s -- --server
 
+**Update.** When a newer release exists, the dashboard shows a banner with an **Update** button. One press updates OpenFlow on the server and keeps your data and sign-ins.
+
 The full steps, the first login and what to do when something goes wrong are in [Install OpenFlow on your own server](docs/guides/install-server.md).
 
 ### The setup wizard

@@ -149,5 +149,8 @@ describe('server in-app update check (F22)', () => {
     expect(shouldClearTriggering({ updater: 1, state: 'idle', at: '2026-12-01T09:00:00Z' }, '2026-12-01T09:00:05Z')).toBe(false);
     expect(shouldClearTriggering({ updater: 1, state: 'running', at: '2026-12-01T09:00:06Z' }, '2026-12-01T09:00:05Z')).toBe(false);
     expect(shouldClearTriggering({ updater: 1, state: 'failed', at: '2026-12-01T09:00:07Z' }, '2026-12-01T09:00:05Z')).toBe(true);
+    // The updater writes whole seconds. A result in the same second as the press must clear the view.
+    expect(shouldClearTriggering({ updater: 1, state: 'rolled-back', at: '2026-12-01T09:00:05Z' }, '2026-12-01T09:00:05.400Z')).toBe(true);
+    expect(shouldClearTriggering({ updater: 1, state: 'idle', at: '2026-12-01T09:00:04Z' }, '2026-12-01T09:00:05.400Z')).toBe(false);
   });
 });

@@ -81,20 +81,20 @@ The last line says why and what to do, for example wait a day or open port 80. T
 
 OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. Download it from the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest). Take the `.exe` file for Windows or the `.dmg` file for Mac. You do not need a GitHub account.
 
-Windows and macOS show a warning the first time you open the app, because the files are not code-signed yet. [The app's own page](../../desktop/README.md) says how to open it. A test installs with the Mac download on a Mac test machine. A person has not finished a run with the Windows download yet.
+Windows and macOS show a warning the first time you open the app, because the files are not code-signed yet. [The app's own page](../../desktop/README.md) says how to open it. A test installs with the Mac download on a Mac test machine. We installed the Windows download on a Windows 11 computer, and it opened the setup wizard. A person has not finished a run with real agents from either download yet.
 
 The app turns off password login on the server only after the install has worked. After that, use the app or your provider's web console to reach the server.
 
 ## Start, stop and update
 
-- **Update from the dashboard:** when a newer OpenFlow release exists, the dashboard shows a banner with an **Update** button. Pressing it downloads the new image on the server, restarts OpenFlow for about two minutes, and goes back to the previous release automatically if the new one does not become healthy. To turn the check off, add `OPENFLOW_UPDATE_CHECK=0` to `/opt/openflow-ai/.env` and run `docker compose up -d`.
-- **Update from the server:** run the install command from step 1 again (this also installs the dashboard updater on servers set up before it existed, and forces an update even if a release previously rolled back).
-- **Check the updater log** (if an update fails or rolls back): `journalctl -u openflow-update-openflow-ai.service -n 50 --no-pager`
+- **Update from the dashboard:** when a newer OpenFlow release exists, the dashboard shows a banner with an **Update** button. Press it. The server downloads the new release and restarts OpenFlow, which takes about two minutes. Agents that are working stop. If the new release does not start properly, the server goes back to the release it had, and the banner says so.
+- **Update from the server:** run the install command from step 1 again. A server installed before v0.1.4 needs this once to get the **Update** button. The install command also installs a release that the dashboard update went back from.
+- **If an update fails,** this command shows what the update did: `journalctl -u openflow-update-openflow-ai.service -n 50 --no-pager`
+- **Turn the release check off:** the check is one request to `github.com`, at most once every six hours. To stop it, add the line `OPENFLOW_UPDATE_CHECK=0` to the file `/opt/openflow-ai/.env`, then run the install command from step 1 again. The banner and the **Update** button go away with it.
+- **Stop:** `docker stop openflow`
+- **Start:** `docker start openflow`
 
-Run these on the server, in `/opt/openflow-ai`:
-
-- **Stop:** `docker compose down`
-- **Start:** `docker compose up -d`
+Do not run `docker compose up` in `/opt/openflow-ai` by hand. Without the settings that the install command adds, that command builds OpenFlow from source and starts it without your web address. If that has happened, run the install command again.
 
 Your data and sign-ins are kept in Docker volumes. `docker compose down -v` deletes them.
 
