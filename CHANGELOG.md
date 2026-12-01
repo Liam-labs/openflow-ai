@@ -49,7 +49,6 @@ So far a person has run OpenFlow from start to finish in three places. They are 
   - Automated tests install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only, and that was before this version changed where the packages come from.
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
 - **Silent-agent note:** it can appear after 45 seconds while an agent is still thinking. The agent still answers.
-- **Sample project link:** the fix is checked by tests. A person has not yet seen real agents give the link.
 - **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
 - **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
 - **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
