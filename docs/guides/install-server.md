@@ -87,11 +87,14 @@ The app turns off password login on the server only after the install has worked
 
 ## Start, stop and update
 
+- **Update from the dashboard:** when a newer OpenFlow release exists, the dashboard shows a banner with an **Update** button. Pressing it downloads the new image on the server, restarts OpenFlow for about two minutes, and goes back to the previous release automatically if the new one does not become healthy. Set `OPENFLOW_UPDATE_CHECK=0` in the container environment to turn the check off.
+- **Update from the server:** run the install command from step 1 again (this also installs the dashboard updater on servers set up before it existed, and forces an update even if a release previously rolled back).
+- **Check the updater log** (if an update fails or rolls back): `journalctl -u openflow-update-openflow-ai.service -n 50 --no-pager`
+
 Run these on the server, in `/opt/openflow-ai`:
 
 - **Stop:** `docker compose down`
 - **Start:** `docker compose up -d`
-- **Update:** run the install command from step 1 again.
 
 Your data and sign-ins are kept in Docker volumes. `docker compose down -v` deletes them.
 

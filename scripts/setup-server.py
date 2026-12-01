@@ -9,6 +9,13 @@ import re
 import subprocess
 
 
+def _load_server_update(repo: Path):
+    spec = importlib.util.spec_from_file_location('openflow_server_update', repo / 'scripts/server-update.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def issue_setup_code(repo: Path, data_dir: Path) -> str | None:
     """Issue a one-time setup code inside the appdata volume unless an owner password already exists."""
     spec = importlib.util.spec_from_file_location('openflow_setup_code', repo / 'scripts/setup-code.py')
@@ -105,11 +112,10 @@ def main(argv=None):
         service['image'] = image
     override = repo / ('docker-compose.address.' + args.project + '.json')
     override.write_text(json.dumps({'services': {'openflow': service}}, indent=2) + '\n')
+    updater = _load_server_update(repo)
+    updater.install_update_units(repo, args.project, args.container, args.port, mount)
     if not args.configure_only:
-        env = dict(os.environ, OPENFLOW_PORT=str(args.port))
-        command = ['docker', 'compose', '-p', args.project, '-f', str(repo / 'docker-compose.yml'), '-f', str(override), 'up', '-d']
-        command += ['--no-build']
-        subprocess.run(command, check=True, env=env)
+        updater.start_compose_stack(repo, args.project, override, args.port)
     print('Installer result: ' + str(state))
     print('[4/4] OpenFlow is installed.')
     print('OpenFlow address: ' + address['url'])

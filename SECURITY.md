@@ -33,7 +33,8 @@ This is what the code does today, so you can judge whether it fits how you plan 
 - Agents you start can run commands as your user. The access token lets a caller start and stop agents, so keep it as private as a shell login.
 
 **What the app contacts**
-- Nothing outside your machine until you configure an integration. With no integration set, the only outbound calls are the ones you start (package install during setup). Fonts are served from the app itself and Next.js usage reporting is switched off by the setup script. `scripts/security-outbound.py` lists every external address in the source with the reason it is there and fails if a new one appears unreviewed.
+- On a server install (`DEVFLOW_SERVER_MODE=1`), opening the dashboard makes one unauthenticated request to `https://github.com/Liam-labs/openflow-ai/releases/latest` (at most once every six hours) to check whether a newer OpenFlow release exists. No account or user data is sent; GitHub sees the server's IP address. Set `OPENFLOW_UPDATE_CHECK=0` to turn this check and the update banner off.
+- Otherwise, nothing outside your machine is contacted until you configure an integration (beyond the package installs you start during setup). Fonts are served from the app itself and Next.js usage reporting is switched off by the setup script. `scripts/security-outbound.py` lists every external address in the source with the reason it is there and fails if a new one appears unreviewed.
 - Slack, Teams, WhatsApp, your model providers and Supabase are used only after you add their keys. Their webhook endpoints check a signature or bot token. The Teams bridge no longer has a built-in secret: it uses `TEAMS_NOTIFICATION_SECRET` or generates a random one stored in `.AppData/`.
 
 **Secrets**

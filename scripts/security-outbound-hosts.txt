@@ -20,7 +20,7 @@ adaptivecards.io         # a schema address inside Teams card JSON; nothing is f
 portal.azure.com         # link in the Teams setup guide
 accounts.google.com      # link
 chatgpt.com              # link in the sign-in help text
-github.com               # links
+github.com               # links and server release check (/releases/latest redirect, disabled with OPENFLOW_UPDATE_CHECK=0)
 ollama.com               # links; models are pulled only when you press the button
 ollama.ai                # links
 registry.ollama.ai       # only when you press "pull" for a local model

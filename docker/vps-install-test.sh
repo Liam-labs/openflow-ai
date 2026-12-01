@@ -221,6 +221,19 @@ assert renewal["ok"] is True, renewal
 print("ADDRESS_RENEWAL_OK")
 PY
 
+# The dashboard update path/service units and initial idle status file are installed.
+UPDATE_UNIT=/etc/systemd/system/openflow-update-openflow-ai
+grep -qx "PathChanged=/tmp/appdata/update-request.json" "$UPDATE_UNIT.path"
+grep -q -- "scripts/server-update.py" "$UPDATE_UNIT.service"
+! grep -q -- "--image" "$UPDATE_UNIT.service"
+python3 - <<'"'"'PY'"'"'
+import json
+from pathlib import Path
+status = json.loads(Path("/tmp/appdata/update-status.json").read_text())
+assert status["updater"] == 1 and status["state"] == "idle", status
+print("SERVER_UPDATE_UNITS_OK")
+PY
+
 # Run 2: idempotent rerun must reuse the existing claim (still only 1 /v1/claim call)
 OUT2=$(OPENFLOW_REPO_URL="file:///tmp/origin.git" OPENFLOW_DIR="/opt/openflow-ai" \
   sh /src/install.sh --server --image openflow-ai:test --registry https://127.0.0.1:18787 --ip 9.9.9.9)
