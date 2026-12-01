@@ -118,14 +118,15 @@ export async function unpackMacBundle({ archive, dataDir, run = runProgram }) {
 
 /** Environment for OpenFlow and its agents on macOS, putting the bundled tools first on PATH. */
 export function macRuntimeEnv({ dataDir, port, home = os.homedir(), basePath = '/usr/bin:/bin:/usr/sbin:/sbin' }) {
-  const runtime = path.join(dataDir, 'runtime');
-  const tools = path.join(dataDir, 'tools');
+  const join = path.posix.join;
+  const runtime = join(dataDir, 'runtime');
+  const tools = join(dataDir, 'tools');
   const dirs = [
-    path.join(runtime, 'node', 'bin'),
-    path.join(runtime, 'python', 'bin'),
-    path.join(runtime, 'bin'),
-    path.join(tools, 'claude-code', 'bin'),
-    path.join(tools, 'antigravity'),
+    join(runtime, 'node', 'bin'),
+    join(runtime, 'python', 'bin'),
+    join(runtime, 'bin'),
+    join(tools, 'claude-code', 'bin'),
+    join(tools, 'antigravity'),
     ...String(basePath || '').split(':').filter(Boolean),
   ];
   const seen = new Set();
@@ -138,9 +139,9 @@ export function macRuntimeEnv({ dataDir, port, home = os.homedir(), basePath = '
     DEVFLOW_BIND_HOST: '127.0.0.1',
     PORT: String(port),
     OPENFLOW_MANAGED_QDRANT: '1',
-    OPENFLOW_QDRANT_BIN: path.join(runtime, 'bin', 'openflow-qdrant'),
-    OPENFLOW_MEMORY_VENV: path.join(runtime, 'python'),
-    FASTEMBED_CACHE_PATH: path.join(runtime, 'memory', 'models'),
+    OPENFLOW_QDRANT_BIN: join(runtime, 'bin', 'openflow-qdrant'),
+    OPENFLOW_MEMORY_VENV: join(runtime, 'python'),
+    FASTEMBED_CACHE_PATH: join(runtime, 'memory', 'models'),
     TERM: 'xterm-256color',
     LANG: 'en_US.UTF-8',
   };

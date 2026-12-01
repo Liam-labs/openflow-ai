@@ -119,7 +119,7 @@ try {
   });
   const startBody = await startRes.json();
   console.log('first-team:', JSON.stringify(startBody));
-  assert.equal(startBody.started, true);
+  assert.equal(startBody.agents?.[0]?.started, true);
 
   let ready = false;
   const tmux = path.join(dataDir, 'runtime', 'bin', 'tmux');

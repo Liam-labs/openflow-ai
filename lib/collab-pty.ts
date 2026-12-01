@@ -878,7 +878,7 @@ export async function spawnCollabPtySession(options: SpawnPtyOptions): Promise<S
       // Use collab-claude wrapper which handles channel joining automatically
       // Use full path because PM2 env may not include ~/bin in PATH
       const wrapperArgs = [
-        COLLAB_CLAUDE_BIN,
+        `"${COLLAB_CLAUDE_BIN}"`,
         `--name "${agentName}"`,
         `--channel "${channelId}"`,
       ];
@@ -1015,7 +1015,7 @@ export async function spawnCollabPtySession(options: SpawnPtyOptions): Promise<S
       const tmuxCmd = `tmux new-session -d -s ${tmuxSessionName} '${launchCommand.replace(/'/g, "'\\''")}'` +
         ` \\; set-option -t ${tmuxSessionName} history-limit 50000` +
         ` \\; set-option -t ${tmuxSessionName} mouse on` +
-        ` \\; pipe-pane -t ${tmuxSessionName} -o 'cat >> ${pipeLogPath}'`;
+        ` \\; pipe-pane -t ${tmuxSessionName} -o 'cat >> "${pipeLogPath}"'`;
       try {
         await execAsync(tmuxCmd);
       } catch (tmuxError: unknown) {
@@ -1050,7 +1050,7 @@ export async function spawnCollabPtySession(options: SpawnPtyOptions): Promise<S
       let retryCommand: string;
       if (useCollabWrapper) {
         const retryArgs = [
-          COLLAB_CLAUDE_BIN,
+          `"${COLLAB_CLAUDE_BIN}"`,
           `--name "${agentName}"`,
           `--channel "${channelId}"`,
         ];
@@ -1090,7 +1090,7 @@ export async function spawnCollabPtySession(options: SpawnPtyOptions): Promise<S
           `tmux new-session -d -s ${tmuxSessionName} '${(viewWrap ? viewWrap(retryFull) : retryFull).replace(/'/g, "'\\''")}'` +
           ` \\; set-option -t ${tmuxSessionName} history-limit 50000` +
           ` \\; set-option -t ${tmuxSessionName} mouse on` +
-          ` \\; pipe-pane -t ${tmuxSessionName} -o 'cat >> ${pipeLogPath}'`
+          ` \\; pipe-pane -t ${tmuxSessionName} -o 'cat >> "${pipeLogPath}"'`
         );
       }
       await new Promise(resolve => setTimeout(resolve, 2000));
