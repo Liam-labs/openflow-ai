@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **OpenFlow Desktop on Apple Silicon Mac, on this computer:** the `.dmg` now carries OpenFlow with Node, Python (`pexpect`), `tmux`, the memory database and the Light shared-memory search model. **On this computer** unpacks it into `~/Library/Application Support/OpenFlow`, fetches Claude Code on first start, and opens OpenFlow with nothing else to install.
+
 ### Fixed
 
 - **Recovering a lost free web address:** if a server's free name was released after 30 days offline or lost on the names service, running the install command again now drops the stale local record and claims a new working address automatically.

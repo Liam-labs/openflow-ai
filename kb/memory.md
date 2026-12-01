@@ -16,7 +16,7 @@ It runs a small search database called Qdrant and a small local model on your ow
 
 On your own computer, Docker, or a Qdrant database already running on port 6333. A server install manages its own private database and needs no Docker. It also needs some disk space for the local model.
 
-The ready-made container image (`ghcr.io/liam-labs/openflow-ai`) already holds the database, the memory server and the Light model. In that image, memory turns on with no download, even with no internet connection. The card picks the Light model there, and you can still choose Better.
+The ready-made container image (`ghcr.io/liam-labs/openflow-ai`) and the bundled Apple Silicon Mac app already hold the database, the memory server and the Light model. There, memory turns on with no download, even with no internet connection. The card picks the Light model there, and you can still choose Better.
 
 ## How to set it up
 

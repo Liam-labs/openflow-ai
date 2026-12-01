@@ -16,7 +16,8 @@ export function managedDatabase(root: string) {
       const log = openSync(path.join(root, 'qdrant-runtime.log'), 'a', 0o600);
       let child: ChildProcess;
       try {
-        child = spawn('/usr/local/bin/openflow-qdrant', [], {
+        const qdrantBin = process.env.OPENFLOW_QDRANT_BIN || '/usr/local/bin/openflow-qdrant';
+        child = spawn(qdrantBin, [], {
           cwd: root,
           env: { ...process.env, QDRANT__SERVICE__HOST: '127.0.0.1', QDRANT__SERVICE__HTTP_PORT: '6333',
             QDRANT__SERVICE__GRPC_PORT: '6334', QDRANT__STORAGE__STORAGE_PATH: storage,

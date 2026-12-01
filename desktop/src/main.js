@@ -4,12 +4,14 @@
  * no bridge script, and cannot leave the install's own address.
  */
 import { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } from 'electron';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { install } from './lib/install.js';
 import { createStore } from './lib/store.js';
 import { firstOpenUrl, localOrigin, siteOrigin } from './lib/result.js';
 import { findArchive, freePort, importSpace, installWsl, localState, removeTemporary, startSpace, stopSpace, waitReady } from './lib/local-wsl.js';
+import { MAC_ARCHIVE, findMacArchive, macLocalState, prepareMacRuntime, removeMacTemporary, startMacApp, stopMacApp, unpackMacBundle } from './lib/local-mac.js';
 import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 
@@ -105,25 +107,40 @@ async function openSaved(origin) {
   if (error && siteWindow) void sayNoCode(siteWindow, error);
 }
 
-/** OpenFlow on this computer (Windows): one child process in the app's own Linux space, for as long as the app runs. */
+/** OpenFlow on this computer (Windows WSL or Apple Silicon Mac): one child process for as long as the app runs. */
 let local = null;
-// Local, not roaming: the Linux disk grows to gigabytes and must not follow a Windows profile around.
-const localData = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'OpenFlow');
+const isWinLocal = () => process.platform === 'win32';
+const isMacLocal = () => process.platform === 'darwin' && process.arch === 'arm64';
+// Windows: Local, not roaming (the Linux disk grows to gigabytes). Mac: ~/Library/Application Support/OpenFlow.
+const localData = () => (isWinLocal() ? path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'OpenFlow') : app.getPath('userData'));
 const spaceFolder = () => path.join(localData(), 'wsl');
 const downloads = () => path.join(localData(), 'download');
 
 async function runLocal(port, onEvent = () => {}) {
   if (local && local.exitCode === null) return;
-  local = startSpace(port, { onLine: (line) => onEvent({ type: 'log', line }) });
+  if (isMacLocal()) {
+    const dataDir = localData();
+    const bundled = path.join(process.resourcesPath, 'bundle', MAC_ARCHIVE);
+    if (existsSync(bundled)) await unpackMacBundle({ archive: bundled, dataDir });
+    await prepareMacRuntime({ dataDir, port, onLine: (line) => onEvent({ type: 'log', line }) });
+    local = startMacApp({ dataDir, port, onLine: (line) => onEvent({ type: 'log', line }) });
+  } else {
+    local = startSpace(port, { onLine: (line) => onEvent({ type: 'log', line }) });
+  }
   const child = local;
   await waitReady(`http://127.0.0.1:${port}`, { alive: () => child.exitCode === null });
 }
 
 async function stopLocal() {
   if (!local) return;
-  local.kill();
+  const child = local;
   local = null;
-  await stopSpace();
+  if (isMacLocal()) {
+    await stopMacApp(child);
+  } else {
+    child.kill();
+    await stopSpace();
+  }
 }
 
 /** Only the installer page may use the bridge. */
@@ -148,7 +165,11 @@ handle('install', async (event, server, password) => {
     busy = false;
   }
 });
-handle('local-state', () => (process.platform === 'win32' ? localState() : 'unsupported'));
+handle('local-state', () => {
+  if (isWinLocal()) return localState();
+  if (isMacLocal()) return macLocalState({ dataDir: localData() });
+  return 'unsupported';
+});
 handle('local-install-wsl', async () => {
   try { await installWsl(); return { ok: true }; } catch (error) { return { ok: false, error: error.message }; }
 });
@@ -157,7 +178,11 @@ handle('local-start', async (event) => {
   busy = true;
   const say = (e) => { if (!event.sender.isDestroyed()) event.sender.send('progress', e); };
   try {
-    if ((await localState()) !== 'ready') {
+    if (isMacLocal()) {
+      say({ type: 'stage', stage: 'unpack' });
+      const archive = await findMacArchive({ resources: process.resourcesPath, cache: downloads(), onProgress: (percent) => say({ type: 'download', percent }) });
+      await unpackMacBundle({ archive, dataDir: localData() });
+    } else if ((await localState()) !== 'ready') {
       say({ type: 'stage', stage: 'unpack' });
       const archive = await findArchive({ resources: process.resourcesPath, cache: downloads(), onProgress: (percent) => say({ type: 'download', percent }) });
       await importSpace({ archive, folder: spaceFolder() });
@@ -168,7 +193,8 @@ handle('local-start', async (event) => {
     store.saveLocal(port);
     return { ok: true };
   } catch (error) {
-    removeTemporary(downloads());
+    if (isMacLocal()) removeMacTemporary(downloads());
+    else removeTemporary(downloads());
     return { ok: false, error: error.message };
   } finally {
     busy = false;
