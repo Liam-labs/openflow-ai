@@ -2610,11 +2610,11 @@ def _matching_identity_presence(agent: dict, working_directory: str) -> tuple[di
     an explicit roster role/personality has no canonical source. The latter
     states must preserve the spawn-time pointer rather than guessing.
     """
-    wanted = os.path.normpath(working_directory)
+    wanted = os.path.realpath(working_directory)
     matches = [
         presence
         for presence in discover_agent_presences(str(agent.get("name", "")))
-        if os.path.normpath(str(presence.get("workingDirectory") or "")) == wanted
+        if os.path.realpath(str(presence.get("workingDirectory") or "")) == wanted
     ]
     if not matches:
         return None, "absent"
@@ -2955,10 +2955,16 @@ def run_sync(teams: dict,
                 target_presence, match_state = _matching_identity_presence(agent, target_dir_override)
                 if match_state == "matched":
                     _run_identity_pass(target_dir_override, target_presence)
+                elif match_state == "absent" and os.path.realpath(target_dir_override) == os.path.realpath(
+                    build_vars(agent, teams)["TEAM_DIR"]
+                ):
+                    # First-run rollout or home-dir sync before a roster entry exists:
+                    # apply the agent's home identity from agents.json (matches run_verify).
+                    _run_identity_pass(target_dir_override, None)
                 else:
                     # --target-dir has no channel identity argument.  On an
-                    # absent/ambiguous roster match, preserving the pointer
-                    # written by message-inject is safer than applying the
+                    # absent (non-home) or ambiguous/unresolved roster match, preserving
+                    # the pointer written by message-inject is safer than applying the
                     # agent's home/default role to a different channel.
                     stats["skipped"] += 1
                     if verbose:
