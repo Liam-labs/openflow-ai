@@ -80,8 +80,12 @@ certificate before selecting the new address in the wizard.
 
 `status` checks the registry without creating a name. `update` sends a signed
 address update and refreshes the registry's last-seen time; retain this key and
-run it after address changes and before 30 days of inactivity. This client does
-not install a scheduled renewal job. An interrupted initial claim is reported as
+run it after address changes and before 30 days of inactivity. The installers
+do this for you: `server-address.py` installs a systemd timer,
+`openflow-address-renew-<project>.timer`, that runs `server-address.py --renew`
+every week. The renewal also moves the name when the server's address changed.
+Each result is written to the install's public state as `renewal`. A failure
+becomes a dashboard alert. `--no-renewal-timer` skips the timer. An interrupted initial claim is reported as
 unknown and must be reconciled with the registry operator before requesting
 another name. It never silently consumes another claim or replaces the key.
 

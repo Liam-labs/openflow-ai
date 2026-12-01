@@ -72,7 +72,7 @@ The last line says why and what to do, for example wait a day or open port 80. T
 
 - **The name is random.** You cannot choose it.
 - **Nobody else sees your traffic.** The name points straight at your server.
-- **Known fault: the name can stop working after about 30 days.** The names service releases a name that has not checked in for 30 days, and OpenFlow does not check in by itself yet. We are building a fix that renews the name every week. This page will say when it has shipped.
+- **The name renews itself.** The names service releases a name that has not checked in for 30 days. The install sets up a timer on the server that checks in every week, so you do nothing. If a renewal fails, the bell at the top of the dashboard shows a warning with the reason, and the server tries again the next week. To try at once, run the install command again.
 - **Keep the key.** The key that proves the name is yours is in `/var/lib/openflow-install-name/openflow-ai` on the server. Include that folder in your backups.
 - **If the names service cannot be reached,** the install uses an address that ends in `.sslip.io`. It works the same way.
 

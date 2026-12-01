@@ -239,6 +239,16 @@ export async function startSubsystems() {
       console.log('[DevFlow] Error tracker not started:', err instanceof Error ? err.message : String(err));
     }
 
+    // A failed weekly renewal of the server's free web address becomes a dashboard alert (event-driven: it watches the file).
+    if (process.env.DEVFLOW_SERVER_MODE === '1') {
+      try {
+        const { startAddressRenewalWatch } = await import('./lib/setup/address-renewal');
+        startAddressRenewalWatch();
+      } catch (err) {
+        console.log('[DevFlow] Address renewal watch not started:', err instanceof Error ? err.message : String(err));
+      }
+    }
+
     // Computer-use task listener — reconciles CU tasks on terminal:done
     try {
       const { registerCuTaskListener } = await import('./lib/cu-task-listener');
