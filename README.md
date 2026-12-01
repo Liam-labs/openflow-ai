@@ -15,6 +15,25 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 - **A dashboard** for the processes, scheduled jobs and health of your projects.
 - **Shared memory** (optional) so your agents can save notes and search them later, once you give them access. It keeps notes your agents write, never your files, and stays on your computer. Turn it on in Systems > Connections.
 
+## Download
+
+**OpenFlow Desktop, for Windows and Mac.** It installs OpenFlow on a Linux server that you rent, then opens it. It does not run OpenFlow on your own computer. For that, use [this computer](#route-1-this-computer) below.
+
+Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file. You do not need a GitHub account.
+
+| Your computer | File | First open |
+|---|---|---|
+| Windows | The `.exe` file | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Mac | The `.dmg` file | Drag OpenFlow to Applications and open it. macOS blocks it the first time. Go to **System Settings > Privacy & Security** and press **Open Anyway**. |
+
+Windows and macOS show these warnings because the files are not code-signed yet.
+
+**What the app asks for:** your server's IP address and `root` password. Your provider sends both when the server is ready. See [what your server needs](#route-3-your-own-server).
+
+**On this computer instead (Linux, Mac, or Windows with WSL2):** paste one command into a terminal.
+
+    curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
+
 ## Choose how to install
 
 | Route | Choose it when | You type |
