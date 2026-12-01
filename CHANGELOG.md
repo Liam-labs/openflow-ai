@@ -8,7 +8,7 @@ All notable changes to OpenFlow are recorded in this file.
 
 Fifth tester release. A server can now update OpenFlow from its own dashboard, and OpenFlow Desktop shows a loading screen while a server starts.
 
-Since v0.1.3 we installed the Windows download on a Windows 11 computer, and it opened the setup wizard. "Known limits" says what no person has run yet.
+Since v0.1.3 we ran the Windows download from start to finish on a Windows 11 computer, and its three starter agents answered. "Known limits" says what no person has run yet.
 
 ### Added
 
@@ -23,7 +23,8 @@ Since v0.1.3 we installed the Windows download on a Windows 11 computer, and it 
 ### Known limits
 
 - **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
-  - We installed the Windows download on a Windows 11 computer. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 33 seconds. We have not yet done a full run with real agents from it.
+  - We ran the Windows download from start to finish on a Windows 11 computer. The install took 30 seconds. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 36 seconds. After **Start my team**, the three starter agents answered in the app window in 21 seconds.
+  - Our test put the Claude sign-in in place for that run. A person has not yet typed the sign-in in the Windows download.
   - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
 - **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
 - **Mac:**
@@ -32,7 +33,7 @@ Since v0.1.3 we installed the Windows download on a Windows 11 computer, and it 
   - The terminal install on a Mac is checked by the Mac CI on every change. A person has not finished it yet.
 - **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
 - **OpenFlow Desktop:**
-  - A person has not finished a run with real agents from the Windows download or the Mac download yet.
+  - Our test finished a run with real agents from the Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
   - The Windows download is about 1.2 GB and the Mac download is about 760 MB, because OpenFlow is inside them.
   - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
 - **Your own server:**
