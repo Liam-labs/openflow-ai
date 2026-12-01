@@ -14,9 +14,12 @@ import { findArchive, freePort, importSpace, installWsl, localState, removeTempo
 import { MAC_ARCHIVE, findMacArchive, macLocalState, prepareMacRuntime, removeMacTemporary, startMacApp, stopMacApp, unpackMacBundle } from './lib/local-mac.js';
 import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
+import { isTransientGateway, waitForSite } from './lib/site-loader.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installerPage = path.join(here, 'installer', 'index.html');
+const loadingPage = path.join(here, 'installer', 'loading.html');
+const loadingPageUrl = pathToFileURL(loadingPage).href;
 let store;
 let installerWindow = null;
 let siteWindow = null;
@@ -46,7 +49,7 @@ function showSite(address) {
     // Its own storage, no preload.
     webPreferences: { partition: 'persist:openflow-site', contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: false },
   });
-  const guard = (event, url) => { if (!isSameSite(url, origin)) { event.preventDefault(); openOutside(url); } };
+  const guard = (event, url) => { if (url !== loadingPageUrl && !isSameSite(url, origin)) { event.preventDefault(); openOutside(url); } };
   siteWindow.webContents.on('will-navigate', guard);
   siteWindow.webContents.on('will-redirect', guard);
   siteWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
@@ -56,29 +59,67 @@ function showSite(address) {
   const own = siteSession();
   own.setPermissionRequestHandler((_contents, permission, done) => done(allowed(permission)));
   own.setPermissionCheckHandler((_contents, permission) => allowed(permission));
-  siteWindow.on('closed', () => { siteWindow = null; });
+  const window = siteWindow;
+  const controller = new AbortController();
+  siteWindow.on('closed', () => {
+    controller.abort();
+    if (siteWindow === window) siteWindow = null;
+  });
   // A setup code lasts an hour. If the page's code is refused, fetch a new one and load the page with it.
   let renewing = false;
+  let waiting = false;
+  let loaded = false;
+  const askRetry = (detail) => {
+    if (window.isDestroyed() || controller.signal.aborted) return;
+    void dialog.showMessageBox(window, {
+      type: 'warning', message: 'Your OpenFlow did not answer.',
+      detail: `${origin}\n${detail}\nA new server can take a minute to start.`,
+      buttons: ['Try again', 'Open in browser', 'Close'], defaultId: 0, cancelId: 2,
+    }).then(({ response }) => {
+      if (window.isDestroyed()) return;
+      if (response === 0) void openWhenReady();
+      else if (response === 1) openOutside(address);
+      else window.close();
+    });
+  };
+  const openWhenReady = async () => {
+    if (waiting || window.isDestroyed() || controller.signal.aborted) return;
+    waiting = true;
+    try {
+      await window.loadFile(loadingPage).catch(() => {});
+      const ready = await waitForSite({
+        origin,
+        fetchPage: (url, options) => own.fetch(url, options),
+        signal: controller.signal,
+      });
+      if (window.isDestroyed() || controller.signal.aborted) return;
+      if (!ready.ok) {
+        if (!ready.aborted) askRetry(ready.reason);
+        return;
+      }
+      loaded = true;
+      await window.loadURL(address).catch(() => {});
+    } finally {
+      waiting = false;
+    }
+  };
   own.webRequest.onCompleted((details) => {
+    if (window.isDestroyed()) return;
+    if (isTransientGateway(details, origin) && !waiting) {
+      void openWhenReady();
+      return;
+    }
     if (renewing || !isRefusedCode(details, origin)) return;
     renewing = true;
     void renewCode(window, origin).finally(() => { renewing = false; });
   });
-  // A server that is still starting, or offline, gets a plain question instead of an empty window.
-  const window = siteWindow;
+  // A server that drops mid-load retries cleanly behind the loading screen before asking the user.
   window.webContents.on('did-fail-load', (_event, code, description, _failed, isMainFrame) => {
     if (!isMainFrame || code === -3 /* a load we cancelled */ || window.isDestroyed()) return;
-    void dialog.showMessageBox(window, {
-      type: 'warning', message: 'Your OpenFlow did not answer.',
-      detail: `${origin}\n${description}\nA new server can take a minute to start.`,
-      buttons: ['Try again', 'Open in browser', 'Close'], defaultId: 0, cancelId: 2,
-    }).then(({ response }) => {
-      if (window.isDestroyed()) return;
-      if (response === 0) void window.loadURL(address).catch(() => {});
-      else if (response === 1) openOutside(address);
-    });
+    if (!loaded && !waiting) { void openWhenReady(); return; }
+    askRetry(description);
   });
-  void window.loadURL(address).catch(() => {}); // reported by did-fail-load above
+  void openWhenReady();
 }
 
 const siteSession = () => session.fromPartition('persist:openflow-site');

@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Desktop app, first window never stays blank:** opening a server install now shows a loading screen right away and retries automatically while HTTPS or the server is still starting (including 502/503/504 responses), instead of leaving a blank dark window.
+
 ## [0.1.3] - 2026-12-01
 
 Fourth tester release. OpenFlow Desktop on a Mac with an Apple chip can now run OpenFlow on your own computer, and a server that lost its free web address gets a new one.
