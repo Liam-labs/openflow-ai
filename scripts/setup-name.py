@@ -138,6 +138,18 @@ def run(action: str, directory: Path, webroot: Path, public_state: Path,
         if current.get('state') != 'active':
             state_path.unlink()
             state = None
+    if action == 'claim' and state and state['state'] == 'active':
+        # If the service no longer knows this name (e.g. lost records or released after 30 days),
+        # drop the stale claim and ask for a new name with the same install key.
+        try:
+            current = call(registry, '/v1/status?name=' + urllib.parse.quote(state['name']))
+        except Refused as error:
+            if error.code != 'unknown_name':
+                raise
+            current = {'state': 'released'}
+        if current.get('state') in ('released', 'expired'):
+            state_path.unlink()
+            state = None
     if action == 'claim' and not state:
         # Persist before the network call: an interrupted claim must not be replayed blindly.
         state = {'registryUrl': registry, 'installDomain': domain, 'ip': ip, 'state': 'claiming', 'startedAt': int(time.time())}

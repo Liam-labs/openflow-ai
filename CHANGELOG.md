@@ -8,6 +8,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 - **OpenFlow Desktop on Apple Silicon Mac, on this computer:** the `.dmg` now carries OpenFlow with Node, Python (`pexpect`), `tmux`, the memory database and the Light shared-memory search model. **On this computer** unpacks it into `~/Library/Application Support/OpenFlow`, fetches Claude Code on first start, and opens OpenFlow with nothing else to install.
 
+### Fixed
+
+- **Recovering a lost free web address:** if a server's free name was released after 30 days offline or lost on the names service, running the install command again now drops the stale local record and claims a new working address automatically.
+
 ## [0.1.2] - 2026-12-01
 
 Third tester release. It carries the second evening of first-run fixes. OpenFlow Desktop on Windows can now run OpenFlow on your own computer.
@@ -34,15 +38,15 @@ Since v0.1.1 a person has run two more things from start to finish. On a bare Ub
   - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
 - **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
 - **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet. OpenFlow Desktop on a Mac installs onto a server only.
-- **Ready-made image:** automated tests start it and check it. A person has started it and reached the setup page. A person has not done a full run with real agents in it yet. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
 - **OpenFlow Desktop:**
   - A test installs with the Mac download on a Mac test machine. A person has not finished a run with the Windows download yet.
   - The Windows download is about 1.2 GB, because OpenFlow is inside it.
   - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
   - Once in our tests, the app's window stayed blank for two minutes after **Open**. It worked when we opened the app again.
 - **Your own server:**
-  - The weekly renewal of the free web address is checked by automated tests. We have not yet watched a renewal happen on a real server.
-  - Automated tests install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only, and that was before v0.1.1 changed where the packages come from.
+  - We ran one renewal of the free web address by hand on a real server, and it worked. We have not yet watched the weekly timer start a renewal by itself. The warning for a failed renewal is checked by automated tests only.
+  - Automated tests install the real packages on all five named systems. On a real server, we have tested Ubuntu 26.04 only.
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
 - **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
 - **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
