@@ -4,13 +4,50 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-01
+
+Fifth tester release. A server can now update OpenFlow from its own dashboard, and OpenFlow Desktop shows a loading screen while a server starts.
+
+Since v0.1.3 we installed the Windows download on a Windows 11 computer, and it opened the setup wizard. "Known limits" says what no person has run yet.
+
 ### Added
 
-- **One-click server updates from the dashboard:** a server install now checks GitHub's latest release (at most once every six hours; turn off with `OPENFLOW_UPDATE_CHECK=0`) and shows an update banner when a newer release exists. Pressing **Update** triggers a host-side updater via a systemd path unit (no Docker socket inside the container), pulls the new image, restarts with volumes intact, and rolls back automatically to `openflow-ai:previous` if the health check fails.
+- **Update a server from the dashboard:** a server install now asks GitHub which OpenFlow release is the newest. When a newer release exists, the dashboard shows a banner with an **Update** button. One press downloads the new release and restarts OpenFlow, which takes about two minutes. Your data and sign-ins stay as they were. If the new release does not start properly, the server goes back to the release it had and the banner says so.
+  - The check is one request to `github.com`, at most once every six hours, and only while a dashboard is open. It sends no account and no data about you. To turn the check off, add the line `OPENFLOW_UPDATE_CHECK=0` to the file `/opt/openflow-ai/.env` and run the install command again.
+  - A server installed before this release gets the **Update** button after you run the install command there once more.
 
 ### Fixed
 
-- **Desktop app, first window never stays blank:** opening a server install now shows a loading screen right away and retries automatically while HTTPS or the server is still starting (including 502/503/504 responses), instead of leaving a blank dark window.
+- **OpenFlow Desktop, blank first window:** when you open a server that is still starting, the app now shows a loading screen at once and tries again by itself. Before, the window could stay dark for two minutes.
+
+### Known limits
+
+- **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
+  - We installed the Windows download on a Windows 11 computer. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 33 seconds. We have not yet done a full run with real agents from it.
+  - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
+- **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
+- **Mac:**
+  - OpenFlow Desktop's **On this computer** choice on a Mac is new. A test on an Apple-chip Mac test machine opens the download, starts OpenFlow from it and starts one stand-in agent. A person has not installed it on a Mac yet.
+  - The Mac download is for a Mac with an Apple chip (M1 or newer). It does not open on a Mac with an Intel chip. On an Intel Mac, use the terminal install or a container. The v0.1.2 download still opens there and installs onto a server.
+  - The terminal install on a Mac is checked by the Mac CI on every change. A person has not finished it yet.
+- **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - A person has not finished a run with real agents from the Windows download or the Mac download yet.
+  - The Windows download is about 1.2 GB and the Mac download is about 760 MB, because OpenFlow is inside them.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+- **Your own server:**
+  - **Update from the dashboard** is new. We tested the update and the going-back with Docker on a test computer, against the real v0.1.3 release. We have not yet run it on a rented server.
+  - Going back restores the program and not your data. No release changes stored data today.
+  - The **Update** button replaces OpenFlow inside its container. It does not change the install files on the server. When a release changes those files, its notes will say to run the install command again.
+  - On 1 December our free-name service lost its records. A server installed before 01:30 UTC that day lost its free web address. Run the install command again on that server, and it gets a new address. A server installed after that time is not affected.
+  - We ran one renewal of the free web address by hand on a real server, and it worked. We have not yet watched the weekly timer start a renewal by itself. The warning for a failed renewal is checked by automated tests only.
+  - Automated tests install the real packages on all five named systems. On a real server, we have tested Ubuntu 26.04 only.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.3] - 2026-12-01
 
