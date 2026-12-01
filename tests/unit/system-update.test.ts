@@ -13,7 +13,7 @@ import {
   UPDATE_CACHE_TTL_MS,
   writeUpdateRequest,
 } from '@/lib/system/update-check';
-import { deriveBannerView } from '@/components/ServerUpdateBanner';
+import { deriveBannerView, shouldClearTriggering } from '@/components/ServerUpdateBanner';
 
 describe('server in-app update check (F22)', () => {
   afterEach(() => {
@@ -131,6 +131,23 @@ describe('server in-app update check (F22)', () => {
     const rb = { ...base, status: { updater: 1 as const, state: 'rolled-back' as const, at: 't2', to: 'v0.1.4' } };
     expect(deriveBannerView(rb, false, null)).toEqual({ kind: 'rolled-back', version: 'v0.1.4', at: 't2' });
     expect(deriveBannerView(rb, false, 't2')).toEqual({ kind: 'available', version: 'v0.1.4', canUpdate: true });
+    const failed = {
+      ...base,
+      status: { updater: 1 as const, state: 'failed' as const, at: 't3', to: 'v0.1.4', reason: 'Download failed' },
+    };
+    expect(deriveBannerView(failed, false, null)).toEqual({
+      kind: 'failed',
+      version: 'v0.1.4',
+      at: 't3',
+      reason: 'Download failed',
+      canUpdate: true,
+    });
+    expect(deriveBannerView(failed, false, 't3')).toEqual({ kind: 'available', version: 'v0.1.4', canUpdate: true });
     expect(deriveBannerView({ ...base, updateAvailable: false, latestVersion: 'v0.1.3' }, false, null)).toEqual({ kind: 'hidden' });
+
+    // Stale idle status older than requestedAt must not clear the running view.
+    expect(shouldClearTriggering({ updater: 1, state: 'idle', at: '2026-12-01T09:00:00Z' }, '2026-12-01T09:00:05Z')).toBe(false);
+    expect(shouldClearTriggering({ updater: 1, state: 'running', at: '2026-12-01T09:00:06Z' }, '2026-12-01T09:00:05Z')).toBe(false);
+    expect(shouldClearTriggering({ updater: 1, state: 'failed', at: '2026-12-01T09:00:07Z' }, '2026-12-01T09:00:05Z')).toBe(true);
   });
 });
