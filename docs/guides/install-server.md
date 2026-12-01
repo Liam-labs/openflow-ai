@@ -79,7 +79,9 @@ The last line says why and what to do, for example wait a day or open port 80. T
 
 ## Use the desktop app
 
-OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. The app is not released yet. It is planned for v0.1.1, and this page will link to the download then.
+OpenFlow Desktop for Windows and Mac does steps 1 to 3 for you. You type the server's address and its `root` password, and the app does the rest. Download it from the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest). Take the `.exe` file for Windows or the `.dmg` file for Mac. You do not need a GitHub account.
+
+Windows and macOS show a warning the first time you open the app, because the files are not code-signed yet. [The app's own page](../../desktop/README.md) says how to open it. A test installs with the Mac download on a Mac test machine. A person has not finished a run with the Windows download yet.
 
 The app turns off password login on the server only after the install has worked. After that, use the app or your provider's web console to reach the server.
 
