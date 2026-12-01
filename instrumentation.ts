@@ -28,6 +28,14 @@ export async function register() {
         console.error('[peer-stamp] not installed, so same-machine trust is OFF and every request needs a token:', error instanceof Error ? error.message : error);
       }
     }
+    // Agents reach this app through DEVFLOW_URL. Point a same-machine address at the port the server really uses (lib/own-url.ts).
+    try {
+      const { alignOwnUrlInEnv } = await import('@/lib/own-url');
+      const aligned = alignOwnUrlInEnv();
+      if (aligned) console.log(`[own-url] agents will reach this app at ${aligned}`);
+    } catch (error) {
+      console.error('[own-url] could not check DEVFLOW_URL:', error instanceof Error ? error.message : error);
+    }
     // Keys saved by the setup wizard live in a private file the app reads itself; values already in the environment win.
     try {
       const { loadSecretsIntoEnv } = await import('@/lib/secret-store');

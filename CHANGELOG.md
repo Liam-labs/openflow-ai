@@ -11,6 +11,7 @@ All notable changes to OpenFlow are recorded in this file.
 
 ### Fixed
 
+- **Agents on another port:** when OpenFlow runs on a port other than 3000, its agents now reach it. Before, they still called port 3000, so on a computer where something else used that port none of them answered.
 - **Free web address no longer lapses:** a server install now sets up a timer that renews its free name every week. Before, the name stopped working after 30 days. If a renewal fails, the dashboard's bell shows a warning with the reason.
 - **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
 - **Desktop app, setup code:** if you close the app before choosing your password, or the setup code runs out, the app gets a new code from your server and fills it in. Before, the setup page asked for a code you had never seen.

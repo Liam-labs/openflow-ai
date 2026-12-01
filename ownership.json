@@ -279,6 +279,10 @@
       "kind": "openflow-only"
     },
     {
+      "path": "lib/own-url.ts",
+      "kind": "core"
+    },
+    {
       "path": "lib/skill-router-jev.ts",
       "kind": "openflow-only"
     },
@@ -428,6 +432,10 @@
     },
     {
       "path": "tests/unit/setup-code.test.ts",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "tests/unit/own-url.test.ts",
       "kind": "openflow-only"
     },
     {
