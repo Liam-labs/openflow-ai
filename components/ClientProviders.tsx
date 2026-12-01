@@ -17,6 +17,7 @@ import { ThemeProvider } from '@/lib/contexts/ThemeContext';
 import { GlobalChatPanel } from './GlobalChatPanel';
 import { Toaster } from './Toaster';
 import { NewVersionPill } from './NewVersionPill';
+import { ServerUpdateBanner } from './ServerUpdateBanner';
 import { PRODUCT_NAME } from '@/lib/brand';
 
 interface ClientProvidersProps {
@@ -87,6 +88,7 @@ export function ClientProviders({ children }: ClientProvidersProps) {
           <ChatProvider>
             <ServiceWorkerRegistrar />
             <WslNetworkBanner />
+            <ServerUpdateBanner />
             <NewVersionPill />
             {children}
             <GlobalChatPanel />

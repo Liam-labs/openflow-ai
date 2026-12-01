@@ -697,6 +697,14 @@
     {
       "path": "tests/test_rollout_race.py",
       "kind": "openflow-only"
+    },
+    {
+      "path": "tests/test_server_update.py",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "tests/unit/system-update.test.ts",
+      "kind": "openflow-only"
     }
   ]
 }

@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **One-click server updates from the dashboard:** a server install now checks GitHub's latest release (at most once every six hours; turn off with `OPENFLOW_UPDATE_CHECK=0`) and shows an update banner when a newer release exists. Pressing **Update** triggers a host-side updater via a systemd path unit (no Docker socket inside the container), pulls the new image, restarts with volumes intact, and rolls back automatically to `openflow-ai:previous` if the health check fails.
+
 ### Fixed
 
 - **Desktop app, first window never stays blank:** opening a server install now shows a loading screen right away and retries automatically while HTTPS or the server is still starting (including 502/503/504 responses), instead of leaving a blank dark window.
