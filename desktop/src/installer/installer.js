@@ -110,5 +110,5 @@ $('wsl-go').addEventListener('click', async () => {
   $('wsl-error').hidden = false;
 });
 
-// Windows offers both places. Elsewhere the app installs on a server only, for now.
+// Windows and Apple Silicon Macs offer both places. Elsewhere the app installs on a server only.
 void window.openflow.localState().then((state) => { if (state !== 'unsupported') show('choose'); });

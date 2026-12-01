@@ -41,7 +41,7 @@ jobs:
             file: desktop/dist/*.dmg
             name: openflow-desktop-mac
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: desktop
@@ -53,6 +53,9 @@ jobs:
           node-version: 22
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Pack OpenFlow and its runtime for Apple Silicon Mac
+        if: runner.os == 'macOS'
+        run: ./scripts/pack-mac-bundle.sh
       - name: Build the download
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -68,13 +71,17 @@ jobs:
         # No paid certificate yet, so the signature is ad hoc. A missing or broken one makes Apple Silicon call the app damaged.
         if: runner.os == 'macOS'
         run: |
-          codesign --verify --deep --strict --verbose=2 dist/mac-universal/OpenFlow.app
-          codesign -dv dist/mac-universal/OpenFlow.app
-          lipo -archs dist/mac-universal/OpenFlow.app/Contents/MacOS/OpenFlow
+          codesign --verify --deep --strict --verbose=2 dist/mac-arm64/OpenFlow.app
+          codesign -dv dist/mac-arm64/OpenFlow.app
+          lipo -archs dist/mac-arm64/OpenFlow.app/Contents/MacOS/OpenFlow
+      - name: Prove the Mac .dmg with Homebrew hidden from PATH
+        if: runner.os == 'macOS'
+        run: ./scripts/test-mac-dmg.sh
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.file }}
+          compression-level: 0
           if-no-files-found: error
   attach:
     if: github.event_name == 'release'

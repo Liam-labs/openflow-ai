@@ -49,12 +49,21 @@
     "mac": {
       "target": {
         "target": "dmg",
-        "arch": "universal"
+        "arch": "arm64"
       },
       "identity": "-",
       "hardenedRuntime": false,
       "category": "public.app-category.developer-tools",
-      "artifactName": "OpenFlow-${version}.${ext}"
+      "artifactName": "OpenFlow-${version}.${ext}",
+      "extraResources": [
+        {
+          "from": "bundle",
+          "to": "bundle",
+          "filter": [
+            "*.tar.gz"
+          ]
+        }
+      ]
     }
   },
   "dependencies": {

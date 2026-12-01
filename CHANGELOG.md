@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **OpenFlow Desktop on Apple Silicon Mac, on this computer:** the `.dmg` now carries OpenFlow with Node, Python (`pexpect`), `tmux`, the memory database and the Light shared-memory search model. **On this computer** unpacks it into `~/Library/Application Support/OpenFlow`, fetches Claude Code on first start, and opens OpenFlow with nothing else to install.
+
 ## [0.1.2] - 2026-12-01
 
 Third tester release. It carries the second evening of first-run fixes. OpenFlow Desktop on Windows can now run OpenFlow on your own computer.
