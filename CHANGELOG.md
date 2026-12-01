@@ -4,6 +4,12 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-01
+
+Third tester release. It carries the second evening of first-run fixes. OpenFlow Desktop on Windows can now run OpenFlow on your own computer.
+
+Since v0.1.1 a person has run two more things from start to finish. On a bare Ubuntu machine, one command and one yes reached the setup page in about 3 minutes. On a computer where another program used port 3000, OpenFlow ran on another port, and real agents built the café sample project. "Known limits" says what no person has run yet.
+
 ### Added
 
 - **OpenFlow Desktop on Windows, on this computer:** the app's first screen asks where OpenFlow should run. **On this computer** unpacks OpenFlow, which is inside the app, into its own WSL space and opens it, with nothing else to install.
@@ -16,6 +22,29 @@ All notable changes to OpenFlow are recorded in this file.
 - **Free web address no longer lapses:** a server install now sets up a timer that renews its free name every week. Before, the name stopped working after 30 days. If a renewal fails, the dashboard's bell shows a warning with the reason.
 - **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
 - **Desktop app, setup code:** if you close the app before choosing your password, or the setup code runs out, the app gets a new code from your server and fills it in. Before, the setup page asked for a code you had never seen.
+
+### Known limits
+
+- **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
+  - OpenFlow Desktop's **On this computer** choice is new. Automated tests check its steps against a stand-in for WSL. A person has not installed it on a Windows computer yet.
+  - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
+- **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
+- **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet. OpenFlow Desktop on a Mac installs onto a server only.
+- **Ready-made image:** automated tests start it and check it. A person has started it and reached the setup page. A person has not done a full run with real agents in it yet. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - A test installs with the Mac download on a Mac test machine. A person has not finished a run with the Windows download yet.
+  - The Windows download is about 1.2 GB, because OpenFlow is inside it.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+  - Once in our tests, the app's window stayed blank for two minutes after **Open**. It worked when we opened the app again.
+- **Your own server:**
+  - The weekly renewal of the free web address is checked by automated tests. We have not yet watched a renewal happen on a real server.
+  - Automated tests install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only, and that was before v0.1.1 changed where the packages come from.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.1] - 2026-11-30
 

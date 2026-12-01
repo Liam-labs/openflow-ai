@@ -17,20 +17,23 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 
 ## Download
 
-**OpenFlow Desktop, for Windows and Mac.** It installs OpenFlow on a Linux server that you rent, then opens it. It does not run OpenFlow on your own computer. For that, use [this computer](#route-1-this-computer) below.
+**OpenFlow Desktop, for Windows and Mac.** Its first screen asks where OpenFlow should run.
+
+- **On this computer** (Windows only): OpenFlow is inside the app. The app unpacks it into its own WSL space and opens it, with nothing else to install.
+- **On a server I rent** (Windows and Mac): the app installs OpenFlow on a Linux server that you rent, then opens it.
 
 Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file. You do not need a GitHub account.
 
 | Your computer | File | First open |
 |---|---|---|
-| Windows | The `.exe` file | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Windows | The `.exe` file. It is about 1.2 GB, because OpenFlow is inside it. | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
 | Mac | The `.dmg` file | Drag OpenFlow to Applications and open it. macOS blocks it the first time. Go to **System Settings > Privacy & Security** and press **Open Anyway**. |
 
 Windows and macOS show these warnings because the files are not code-signed yet.
 
-**What the app asks for:** your server's IP address and `root` password. Your provider sends both when the server is ready. See [what your server needs](#route-3-your-own-server).
+**What the app asks for:** on this computer, nothing. If Windows has no WSL yet, the app asks before it turns WSL on, and you restart your computer once. For a server, it asks for your server's IP address and `root` password. Your provider sends both when the server is ready. See [what your server needs](#route-3-your-own-server).
 
-**On this computer instead (Linux, Mac, or Windows with WSL2):** paste one command into a terminal.
+**In a terminal instead (Linux, Mac, or Windows with WSL2):** paste one command.
 
     curl -fsSL https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh | sh
 
@@ -101,7 +104,11 @@ Or install by hand:
 
 Then open <http://localhost:3000>. To start OpenFlow again later, run `npm start` in the `openflow-ai` folder.
 
-OpenFlow uses port 3000 on this route. If another program already uses port 3000, close that program first. On another port the agents do not answer yet. We are fixing that.
+OpenFlow uses port 3000 on this route. If another program already uses port 3000, start OpenFlow on another port. In the `openflow-ai` folder, run:
+
+    PORT=3010 npm start
+
+Then open <http://localhost:3010>. Any free port works.
 
 `./scripts/setup` checks your tools, creates your `.env` file, makes your access token, installs the dependencies and builds the app. It is safe to run again: it never overwrites a value or a token that already exists. `./scripts/setup --check` only reports. If your token file is ever damaged, setup keeps a copy and stops with a message that names it; `./scripts/setup --reset-token-store` starts a fresh one.
 
