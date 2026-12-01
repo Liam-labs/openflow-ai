@@ -280,7 +280,7 @@
     },
     {
       "path": "lib/own-url.ts",
-      "kind": "openflow-only"
+      "kind": "core"
     },
     {
       "path": "lib/skill-router-jev.ts",
