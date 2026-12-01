@@ -8,8 +8,10 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { install } from './lib/install.js';
 import { createStore } from './lib/store.js';
-import { firstOpenUrl, siteOrigin } from './lib/result.js';
+import { firstOpenUrl, localOrigin, siteOrigin } from './lib/result.js';
+import { findArchive, freePort, importSpace, installWsl, localState, removeTemporary, startSpace, stopSpace, waitReady } from './lib/local-wsl.js';
 import { isSameSite } from './lib/window-rules.js';
+import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installerPage = path.join(here, 'installer', 'index.html');
@@ -34,7 +36,7 @@ function showInstaller() {
 }
 
 function showSite(address) {
-  const origin = siteOrigin(address);
+  const origin = siteOrigin(address) ?? localOrigin(address);
   if (!origin) return showInstaller();
   siteWindow?.destroy();
   siteWindow = new BrowserWindow({
@@ -49,10 +51,17 @@ function showSite(address) {
   siteWindow.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
   // Only copying to the clipboard is allowed.
   const allowed = (permission) => permission === 'clipboard-sanitized-write';
-  const own = session.fromPartition('persist:openflow-site');
+  const own = siteSession();
   own.setPermissionRequestHandler((_contents, permission, done) => done(allowed(permission)));
   own.setPermissionCheckHandler((_contents, permission) => allowed(permission));
   siteWindow.on('closed', () => { siteWindow = null; });
+  // A setup code lasts an hour. If the page's code is refused, fetch a new one and load the page with it.
+  let renewing = false;
+  own.webRequest.onCompleted((details) => {
+    if (renewing || !isRefusedCode(details, origin)) return;
+    renewing = true;
+    void renewCode(window, origin).finally(() => { renewing = false; });
+  });
   // A server that is still starting, or offline, gets a plain question instead of an empty window.
   const window = siteWindow;
   window.webContents.on('did-fail-load', (_event, code, description, _failed, isMainFrame) => {
@@ -68,6 +77,53 @@ function showSite(address) {
     });
   });
   void window.loadURL(address).catch(() => {}); // reported by did-fail-load above
+}
+
+const siteSession = () => session.fromPartition('persist:openflow-site');
+const lookUp = (origin) => entryAddress({ origin, store, fetchPage: (url, options) => siteSession().fetch(url, options) });
+
+function sayNoCode(window, error) {
+  return dialog.showMessageBox(window, { type: 'warning', message: 'OpenFlow could not get a new setup code.', detail: `${error}\nThe setup page shows how to get one yourself.`, buttons: ['OK'] });
+}
+
+async function renewCode(window, origin) {
+  const { address, error } = await lookUp(origin);
+  if (window.isDestroyed()) return;
+  if (error) return sayNoCode(window, error);
+  if (!address.includes('#code=')) return; // there is a login now
+  await dialog.showMessageBox(window, { type: 'info', message: 'That setup code did not work.', detail: 'It was wrong or had run out. OpenFlow got a new one from your server and filled it in. Choose your password again.', buttons: ['OK'] });
+  if (window.isDestroyed()) return;
+  // A change after the # alone does not reload the page, so leave it first.
+  await window.loadURL('about:blank');
+  await window.loadURL(address).catch(() => {});
+}
+
+/** Opens the saved install: straight to the setup page, with a fresh code, while it still has no login. */
+async function openSaved(origin) {
+  const { address, error } = await lookUp(origin);
+  showSite(address);
+  if (error && siteWindow) void sayNoCode(siteWindow, error);
+}
+
+/** OpenFlow on this computer (Windows): one child process in the app's own Linux space, for as long as the app runs. */
+let local = null;
+// Local, not roaming: the Linux disk grows to gigabytes and must not follow a Windows profile around.
+const localData = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'OpenFlow');
+const spaceFolder = () => path.join(localData(), 'wsl');
+const downloads = () => path.join(localData(), 'download');
+
+async function runLocal(port, onEvent = () => {}) {
+  if (local && local.exitCode === null) return;
+  local = startSpace(port, { onLine: (line) => onEvent({ type: 'log', line }) });
+  const child = local;
+  await waitReady(`http://127.0.0.1:${port}`, { alive: () => child.exitCode === null });
+}
+
+async function stopLocal() {
+  if (!local) return;
+  local.kill();
+  local = null;
+  await stopSpace();
 }
 
 /** Only the installer page may use the bridge. */
@@ -92,6 +148,38 @@ handle('install', async (event, server, password) => {
     busy = false;
   }
 });
+handle('local-state', () => (process.platform === 'win32' ? localState() : 'unsupported'));
+handle('local-install-wsl', async () => {
+  try { await installWsl(); return { ok: true }; } catch (error) { return { ok: false, error: error.message }; }
+});
+handle('local-start', async (event) => {
+  if (busy) return { ok: false, error: 'An install is already running.' };
+  busy = true;
+  const say = (e) => { if (!event.sender.isDestroyed()) event.sender.send('progress', e); };
+  try {
+    if ((await localState()) !== 'ready') {
+      say({ type: 'stage', stage: 'unpack' });
+      const archive = await findArchive({ resources: process.resourcesPath, cache: downloads(), onProgress: (percent) => say({ type: 'download', percent }) });
+      await importSpace({ archive, folder: spaceFolder() });
+    }
+    say({ type: 'stage', stage: 'start' });
+    const port = store.localPort() ?? (await freePort());
+    await runLocal(port, say);
+    store.saveLocal(port);
+    return { ok: true };
+  } catch (error) {
+    removeTemporary(downloads());
+    return { ok: false, error: error.message };
+  } finally {
+    busy = false;
+  }
+});
+handle('open-local', () => {
+  if (!store.localPort()) return;
+  showSite(store.url());
+  installerWindow?.close();
+});
+
 handle('open-app', () => {
   if (!finished) return;
   showSite(firstOpenUrl(finished));
@@ -104,8 +192,8 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'OpenFlow', submenu: [
-      { label: 'Open in browser', click: () => { const url = site(); if (url) openOutside(url); } },
-      { label: 'Open in this app', click: () => { const url = site(); if (url) showSite(url); else showInstaller(); } },
+      { label: 'Open in browser', click: () => { const url = site(); if (url) void lookUp(url).then(({ address }) => openOutside(address)); } },
+      { label: 'Open in this app', click: () => { const url = site(); if (url) void openSaved(url); else showInstaller(); } },
       { type: 'separator' },
       { label: 'Install on a server…', click: showInstaller },
       ...(process.platform === 'darwin' ? [] : [{ role: 'quit' }]),
@@ -116,7 +204,18 @@ function buildMenu() {
   ]));
 }
 
-const start = () => (store.url() ? showSite(store.url()) : showInstaller());
+let opening = null;
+const start = () => {
+  if (store.localPort()) {
+    opening ??= runLocal(store.localPort()).then(() => showSite(store.url()), (error) => {
+      dialog.showErrorBox('OpenFlow did not start.', error.message);
+      showInstaller();
+    }).finally(() => { opening = null; });
+    return;
+  }
+  if (!store.url()) return showInstaller();
+  opening ??= openSaved(store.url()).finally(() => { opening = null; });
+};
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -129,4 +228,12 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) start(); });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  // Closing the app stops OpenFlow on this computer, and only its own space.
+  let stopped = false;
+  app.on('before-quit', (event) => {
+    if (stopped || !local) return;
+    event.preventDefault();
+    stopped = true;
+    void stopLocal().finally(() => app.quit());
+  });
 }

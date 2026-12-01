@@ -205,6 +205,22 @@ calls = [json.loads(l) for l in Path("/tmp/registry-calls.jsonl").read_text().sp
 assert sum(1 for c in calls if c["path"] == "/v1/claim") == 1, calls
 PY
 
+# The weekly renewal timer is installed, and one run of its command checks in with the registry and records the result.
+UNIT=/etc/systemd/system/openflow-address-renew-openflow-ai
+grep -qx "OnCalendar=weekly" "$UNIT.timer"
+grep -q -- "--renew" "$UNIT.service"
+EXEC=$(sed -n "s/^ExecStart=//p" "$UNIT.service")
+$EXEC --ip 9.9.9.9
+python3 - <<'"'"'PY'"'"'
+import json
+from pathlib import Path
+calls = [json.loads(l) for l in Path("/tmp/registry-calls.jsonl").read_text().splitlines()]
+assert sum(1 for c in calls if c["path"] == "/v1/update") >= 1, calls
+renewal = json.loads(Path("/tmp/appdata/install-address.json").read_text())["renewal"]
+assert renewal["ok"] is True, renewal
+print("ADDRESS_RENEWAL_OK")
+PY
+
 # Run 2: idempotent rerun must reuse the existing claim (still only 1 /v1/claim call)
 OUT2=$(OPENFLOW_REPO_URL="file:///tmp/origin.git" OPENFLOW_DIR="/opt/openflow-ai" \
   sh /src/install.sh --server --image openflow-ai:test --registry https://127.0.0.1:18787 --ip 9.9.9.9)

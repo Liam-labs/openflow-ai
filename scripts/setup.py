@@ -109,6 +109,15 @@ def offer_start(repo: Path, is_tty: bool | None = None, prompt_fn=input, runner=
     return getattr(done, "returncode", 0) == 0
 
 
+def offer_tool_install(repo: Path, runner=subprocess.run) -> bool:
+    """Show the missing tools and their commands, ask once, and install them on yes (apt or brew). install.sh does the work, so the
+    one-line install and ./scripts/setup ask the same question. False on no, with no terminal, or when an install failed."""
+    if not (sys.stdin.isatty() or os.environ.get("OPENFLOW_INSTALL_ANSWER")):
+        return False
+    done = runner(["sh", str(repo / "install.sh")], cwd=repo, env=dict(os.environ, OPENFLOW_TOOLS_ONLY="1"))
+    return getattr(done, "returncode", 1) == 0
+
+
 def parse_version(text: str) -> tuple[int, ...] | None:
     match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?", text or "")
     return tuple(int(g or 0) for g in match.groups()) if match else None
@@ -376,6 +385,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("  [!!] %-24s found %-10s need at least one (claude or codex)" % ("AI tool", "missing"))
     missing = [r for r in rows if not r["ok"]]
+    if (missing or not ai["installed"]) and not args.check and here["manager"] in ("apt", "brew") and offer_tool_install(args.repo):
+        rows, ai = check_prerequisites(here["manager"]), check_ai_tools()
+        missing = [r for r in rows if not r["ok"]]
     if missing:
         print("\nBefore setup can continue, install what is missing:")
         for row in missing:
@@ -429,6 +441,10 @@ def main(argv: list[str] | None = None) -> int:
     address = "https://" + args.host if args.host else "http://localhost:" + (parse_env((args.repo / ".env").read_text()).get("PORT") or "3000")
     print("\nDone. Start it with:  npm start\nThen open %s in your browser. Your access token is in .env (do not share or commit it)." % address)
     if not args.server and not args.no_build and not args.no_install:
+        if os.environ.get("OPENFLOW_START_AFTER_SETUP") == "1":
+            # install.sh already had its one yes, so start without a second question.
+            print("\nStarting OpenFlow. Open %s in your browser. Press Ctrl+C here to stop it." % address, flush=True)
+            return subprocess.run(["npm", "start"], cwd=args.repo).returncode
         offer_start(args.repo)
     return 0
 

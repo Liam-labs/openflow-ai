@@ -47,6 +47,11 @@ export function InstallAddress() {
         {failed && <div role="alert"><p>Your installer could not finish setting up your address.</p>{address?.reason && <p className="mt-2 break-words">Reason: {address.reason}</p>}<p className="mt-2">Check the installer result before retrying.</p><button type="button" className="glass-button mt-3 px-4 py-2" onClick={() => setAttempt(value => value + 1)}>Check again</button></div>}
         {address?.url && <p className="mt-2 break-all">{ready ? <a href={address.url} className="text-blue-300 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">{address.url}</a> : <span>{address.url}</span>}</p>}
         {ready && <p className="mt-2">Save this address to return to OpenFlow.</p>}
+        {ready && address?.renewal?.ok === false && <div role="alert" className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-amber-100">
+          <p className="font-semibold">This address could not be renewed.</p>
+          <p className="mt-1">It must check in at least every 30 days, or it stops working. The server tries again every week.{address.renewal.reason ? ` Reason: ${address.renewal.reason}` : ''}</p>
+          <p className="mt-1">To try now, run the same install command again on the server.</p>
+        </div>}
         {address?.source === 'fallback' && address.reason === 'unreachable' && <p className="mt-2">The names service could not be reached. Your installer is using this fallback address.</p>}
         {ready && address?.url?.startsWith('http:') && <p className="mt-2">This address does not have HTTPS yet.</p>}
       </>}

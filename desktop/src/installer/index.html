@@ -9,6 +9,35 @@
 </head>
 <body>
   <main>
+    <section id="choose" aria-labelledby="choose-title" hidden>
+      <h1 id="choose-title" tabindex="-1">Where should OpenFlow run?</h1>
+      <p class="lead">You can change this later from the OpenFlow menu.</p>
+      <button id="pick-local" type="button" class="choice">On this computer<span>Everything it needs is inside this app. Nothing else to install.</span></button>
+      <button id="pick-server" type="button" class="choice">On a server I rent<span>Always on, with its own web address. You need the server’s address and root password.</span></button>
+    </section>
+
+    <section id="wsl" aria-labelledby="wsl-title" hidden>
+      <h1 id="wsl-title" tabindex="-1">Turn on Windows’ Linux support</h1>
+      <p class="lead">OpenFlow runs inside Windows Subsystem for Linux (WSL), which is part of Windows. It is not turned on yet.</p>
+      <p class="help">Windows asks for your permission. Afterwards, restart your computer and open OpenFlow again.</p>
+      <p id="wsl-error" class="error" role="alert" hidden></p>
+      <p id="wsl-done" class="lead" role="status" hidden>Restart your computer now, then open OpenFlow again.</p>
+      <button id="wsl-go" type="button">Turn on WSL</button>
+      <button id="wsl-back" type="button" class="secondary">Back</button>
+    </section>
+
+    <section id="local" aria-labelledby="local-title" hidden>
+      <h1 id="local-title" tabindex="-1">Setting up OpenFlow on this computer</h1>
+      <p class="lead">The first time takes a few minutes. Keep this window open.</p>
+      <ol id="local-ticks" aria-live="polite">
+        <li data-key="unpack">Unpack OpenFlow <span id="download"></span></li>
+        <li data-key="start">Start OpenFlow</li>
+      </ol>
+      <details><summary>Show what OpenFlow says</summary><pre id="local-log"></pre></details>
+      <p id="local-error" class="error" role="alert" hidden></p>
+      <button id="local-back" type="button" class="secondary" hidden>Back</button>
+    </section>
+
     <section id="ask" aria-labelledby="ask-title">
       <h1 id="ask-title">Where is your VPS?</h1>
       <p class="lead">Your provider’s “your server is ready” email has both of these: the server’s IP address and the root password. The server needs Debian 12 or 13, or Ubuntu 22.04, 24.04 or 26.04.</p>
@@ -20,6 +49,7 @@
         <p id="password-help" class="help">Used once to add this app’s own key. After the install works, password login is turned off. The password is never saved. Trying again after the key was added needs no password.</p>
         <p id="ask-error" class="error" role="alert" hidden></p>
         <button type="submit">Install OpenFlow</button>
+        <button id="ask-back" type="button" class="secondary" hidden>Back</button>
       </form>
     </section>
 

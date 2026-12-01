@@ -1,5 +1,6 @@
 name: Desktop app
-# Tests OpenFlow Desktop and builds the Windows .exe and the Mac .dmg. Publishing a release attaches both files to it.
+# Tests OpenFlow Desktop and builds the Windows .exe and the Mac .dmg. Publishing a release attaches the .dmg. The release's
+# .exe, with OpenFlow inside for "On this computer", is built by the Published image workflow.
 on:
   pull_request:
     paths: ['desktop/**', '.github/workflows/desktop.yml']
@@ -86,8 +87,9 @@ jobs:
         with:
           path: downloads
           merge-multiple: true
-      - name: Attach both downloads to the release
+      # The release's .exe comes from the Published image workflow, which builds it with OpenFlow inside.
+      - name: Attach the Mac download to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" downloads/*.exe downloads/*.dmg --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" downloads/*.dmg --clobber --repo "$GITHUB_REPOSITORY"

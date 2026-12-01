@@ -4,14 +4,57 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
-The install commands always fetch the newest code, so a new install already has these.
+### Added
+
+- **OpenFlow Desktop on Windows, on this computer:** the app's first screen asks where OpenFlow should run. **On this computer** unpacks OpenFlow, which is inside the app, into its own WSL space and opens it, with nothing else to install.
+- **One command and one yes on a bare machine:** on Ubuntu, Debian, WSL2 or a Mac with Homebrew, the install command now lists the missing tools (Node, git, tmux, Python with pexpect, and Claude Code if you have no AI tool), asks once, installs them, and starts OpenFlow.
 
 ### Fixed
 
 - **Agents on another port:** when OpenFlow runs on a port other than 3000, its agents now reach it. Before, they still called port 3000, so on a computer where something else used that port none of them answered.
+- **Free web address no longer lapses:** a server install now sets up a timer that renews its free name every week. Before, the name stopped working after 30 days. If a renewal fails, the dashboard's bell shows a warning with the reason.
+- **"Has not answered" note:** the chat no longer says an agent has not answered while its screen shows it is still working. It looks again every 30 seconds, so an agent that really gets stuck still gets the note and its fix.
+- **Desktop app, setup code:** if you close the app before choosing your password, or the setup code runs out, the app gets a new code from your server and fills it in. Before, the setup page asked for a code you had never seen.
+
+## [0.1.1] - 2026-11-30
+
+Second tester release. It carries the fixes from the first evening of first-run walks, a ready-made container image, and the first download of OpenFlow Desktop.
+
+So far a person has run OpenFlow from start to finish in three places. They are a clean Linux machine, a clean WSL2 Ubuntu 24.04, and a container built on the test computer. Each run went as far as the café sample project built by real agents. The ready-made image, the server install changes and OpenFlow Desktop are checked by automated tests. "Known limits" says what no person has run yet.
+
+### Added
+
+- **A ready-made container image:** run one `docker run` line and OpenFlow starts with nothing built on your computer. The image is `ghcr.io/liam-labs/openflow-ai`. A server install now downloads this image instead of building it. On its first start the image fetches Claude Code and Antigravity from their makers, and shared memory works with no internet connection.
+- **OpenFlow Desktop for Windows and Mac, first download:** the app installs OpenFlow onto a server you rent, then becomes the window onto it. You type the server's address and its `root` password. The `.exe` and the `.dmg` are attached to this release. Read [desktop/README.md](desktop/README.md) before you use it.
+- **Help when the server route gets stuck:** the setup page shows the command for a new setup code. The sign-in page shows how to set a new password. A refused free-name claim says why, and you can run the install again after it. A finished server install ends with the address and the next step.
+
+### Fixed
+
+- **Sample project link:** when the café page is built, the agents now give you its link, which opens in your browser on a server too. Before, they told you to open `index.html` on your own computer, where it does not exist.
 - **First-login code on your own server:** the setup code that the install prints now keeps working when OpenFlow starts or restarts. Before, the container replaced it on every start, so the server refused the printed code.
 - **Server install on more systems:** `install.sh --server` now works on Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04. It gets Docker and Caddy from their own package sources. On any other system it stops before it changes anything and names the systems that work.
 - **Desktop app, failed install:** the app now shows the real cause of a failed install. It turns off password login on the server only after the install has succeeded.
+
+### Known limits
+
+- **Windows:** use WSL2. Native Windows is not supported yet.
+- **Port 3000:** on the "this computer" route, OpenFlow must run on port 3000. If another program uses that port and you start OpenFlow on a different one, the agents do not answer. Close the other program first. We are fixing this.
+- **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet.
+- **Ready-made image:** automated tests start it and check it. A person has not done a full run with real agents in it yet. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - A test installs with the Mac download on a Mac test machine. A person has not finished a run with the Windows download yet.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+  - Once in our tests, the app's window stayed blank for two minutes after **Open**. It worked when we opened the app again.
+  - The app installs onto a rented server. It does not install OpenFlow on your own computer yet.
+- **Your own server:**
+  - A free web address is released after about 30 days, because the install does not renew it yet.
+  - Automated tests install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only, and that was before this version changed where the packages come from.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **Silent-agent note:** it can appear after 45 seconds while an agent is still thinking. The agent still answers.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.0] - 2026-11-30
 
@@ -43,15 +86,16 @@ What a person has run from start to finish: the one-line install on a clean Linu
 
 ### Known limits
 
-- **Windows:** use WSL2. Native Windows is not supported yet. In WSL2 the install reaches the setup page and the sign-in works. In our one full run there, on a very busy PC, the agents did not answer. We do not know the cause yet. If your agents stay silent in WSL2, please open an issue, and use the container route meanwhile.
+- **Windows:** use WSL2. Native Windows is not supported yet. Since this release, a full run with real agents has passed in a clean WSL2 Ubuntu 24.04. The install took 90 seconds, the first answers came in 23 seconds and the finished café page in 63 seconds.
+- **Port 3000:** on the "this computer" route, OpenFlow must run on port 3000. If another program uses that port and you start OpenFlow on a different one, the agents do not answer. Close the other program first. We are fixing this.
 - **Mac:** the native install is checked by the Mac CI on every change. A person has not finished it yet.
 - **Container:** the container starts and CI checks it on every change. Since this release, a full run with real agents has passed in the container. The first answers came in 16 seconds and the finished café page in 74 seconds.
 - **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
 - **Your own server, three known faults.**
-  - The first-login code that the install prints stopped working when OpenFlow started. We fixed this after the release, and a new install has the fix. See "Unreleased" above.
-  - `install.sh --server` failed on Debian 12, Debian 13 and Ubuntu 22.04. We fixed this after the release. Automatic tests now install the real packages on all five named systems. On a real server, a person has tested Ubuntu 26.04 only.
+  - The first-login code that the install prints stopped working when OpenFlow started. We fixed this in v0.1.1.
+  - `install.sh --server` failed on Debian 12, Debian 13 and Ubuntu 22.04. We fixed this in v0.1.1.
   - A free web address is released after about 30 days, because the install does not renew it yet.
-- **Desktop app:** the one-click installer for Windows and Mac is not in this version. It is planned for v0.1.1.
+- **Desktop app:** the one-click installer for Windows and Mac is not in this version. It starts with v0.1.1.
 - **Silent-agent note:** it can appear after 45 seconds while an agent is still thinking. The agent still answers.
 - **Sample project:** at the end, the agents tell you to open `index.html` yourself. Use the **Open the café page** link in the setup wizard.
 - **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).

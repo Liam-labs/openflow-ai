@@ -86,6 +86,61 @@ def trusted_tls(host: str, ip: str) -> bool:
             return True
 
 
+# The registry releases a name that has not checked in for 30 days. Renew weekly, so a few missed runs still leave weeks to spare.
+RENEW_UNIT_DIR = Path('/etc/systemd/system')
+SAFE_PATH = re.compile(r'/[A-Za-z0-9_./-]+')
+SAFE_URL = re.compile(r'https://[A-Za-z0-9.-]+(:[0-9]+)?/?')
+SAFE_BASE = re.compile(r'[a-z0-9.-]+')
+
+
+def renew_unit_name(state_dir: Path) -> str:
+    return 'openflow-address-renew-' + (re.sub(r'[^a-z0-9-]+', '-', state_dir.name.lower()).strip('-') or 'install')
+
+
+def install_renewal(state_dir: Path, public_state: Path, registry: str, base: str,
+                    unit_dir: Path = RENEW_UNIT_DIR, run=subprocess.run) -> str:
+    """A systemd timer that renews the free name weekly. Started at install, so nobody has to remember to re-run setup."""
+    for value in (state_dir, public_state):
+        if not SAFE_PATH.fullmatch(str(value)):
+            raise ValueError('Unsupported path for the renewal timer')
+    if not SAFE_URL.fullmatch(registry) or not SAFE_BASE.fullmatch(base):
+        raise ValueError('Unsupported registry for the renewal timer')
+    unit = renew_unit_name(state_dir)
+    script = Path(__file__).resolve()
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    (unit_dir / (unit + '.service')).write_text(
+        '[Unit]\nDescription=Renew this OpenFlow server\'s free web address\n'
+        'Wants=network-online.target\nAfter=network-online.target\n\n'
+        '[Service]\nType=oneshot\n'
+        f'ExecStart=/usr/bin/python3 {script} --renew --state-dir {state_dir} --public-state {public_state} --registry {registry} --base {base}\n')
+    (unit_dir / (unit + '.timer')).write_text(
+        '[Unit]\nDescription=Renew this OpenFlow server\'s free web address every week\n\n'
+        '[Timer]\nOnCalendar=weekly\nRandomizedDelaySec=12h\nPersistent=true\n\n'
+        '[Install]\nWantedBy=timers.target\n')
+    run(['systemctl', 'daemon-reload'], check=True)
+    run(['systemctl', 'enable', '--now', unit + '.timer'], check=True, stdout=subprocess.DEVNULL)
+    return unit
+
+
+def renew(state_dir: Path, public_state: Path, registry: str, base: str, ip: str, now=time.time) -> dict:
+    """Check in with the registry (and move the name if the server's address changed). The result goes into the public state,
+    where the app shows a failure. Nothing happens for a fallback address or an install without a managed name."""
+    current = json.loads(public_state.read_text()) if public_state.exists() else {}
+    if current.get('source') != 'managed' or not (state_dir / 'claim.json').exists():
+        return {'skipped': True}
+    at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now()))
+    try:
+        names.run('update', state_dir, Path('/var/lib/openflow-claim'), state_dir / 'public-claim.json', registry, base, ip)
+        renewal = {'at': at, 'ok': True}
+    except Exception as error:  # every failure is recorded and shown, never swallowed
+        renewal = {'at': at, 'ok': False, 'reason': str(error)[:300]}
+    # Read again: the app or setup may have written the file since.
+    latest = json.loads(public_state.read_text()) if public_state.exists() else current
+    latest['renewal'] = renewal
+    names.write_json(public_state, latest, 0o644)
+    return renewal
+
+
 def provision(state_dir: Path, public_state: Path, webroot: Path, fragment: Path,
               caddy_config: Path, registry: str, base: str, ip: str, port: int,
               timeout: int = 180) -> dict:
@@ -167,15 +222,26 @@ def main():
     parser.add_argument('--ip')
     parser.add_argument('--port', type=int, default=3000)
     parser.add_argument('--timeout', type=int, default=180)
+    parser.add_argument('--renew', action='store_true', help='Renew the saved free name (the weekly timer runs this)')
+    parser.add_argument('--no-renewal-timer', action='store_true', help='Do not install the weekly renewal timer')
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error('Server network setup requires administrator access (run through the installer).')
     args.state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     # All installs on this host share port 80's proof path. Serialize across projects.
     with Path('/run/lock/openflow-name-provision.lock').open('a') as lock:
+        if args.renew:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)  # wait for a running install instead of failing
+            result = renew(args.state_dir, args.public_state, args.registry, args.base, args.ip or public_ip())
+            print(json.dumps(result))
+            if result.get('ok') is False:
+                raise SystemExit('Renewing the free web address failed: ' + result['reason'])
+            return
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         result = provision(args.state_dir, args.public_state, args.webroot, args.fragment,
                            args.caddy_config, args.registry, args.base, args.ip or public_ip(), args.port, args.timeout)
+        if result.get('source') == 'managed' and not args.no_renewal_timer and shutil.which('systemctl'):
+            result['renewalTimer'] = install_renewal(args.state_dir, args.public_state, args.registry, args.base)
     print(json.dumps(result))
 
 
@@ -183,4 +249,5 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as error:
-        raise SystemExit(str(error)) from None
+        # The "install:" start is how OpenFlow Desktop finds the line that explains a failure.
+        raise SystemExit('install: ' + str(error)) from None

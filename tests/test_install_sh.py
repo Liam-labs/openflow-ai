@@ -43,7 +43,8 @@ def test_install_sh_reports_git_install_command_when_git_missing():
         env = {"PATH": str(fake_bin)}
         result = subprocess.run(["/bin/sh", str(INSTALL_SH)], env=env, capture_output=True, text=True)
         assert result.returncode == 1
-        assert "git is required" in result.stderr
+        assert "OpenFlow needs these on this computer: git" in result.stdout
+        assert "git:" in result.stdout
 
 
 def test_install_sh_clones_and_runs_setup_then_updates_on_rerun():
@@ -52,7 +53,7 @@ def test_install_sh_clones_and_runs_setup_then_updates_on_rerun():
         origin = tmp_path / "origin.git"
         make_stub_repo(origin)
         target = tmp_path / "openflow-ai"
-        env = dict(os.environ, OPENFLOW_REPO_URL=origin.as_uri(), OPENFLOW_DIR=str(target))
+        env = dict(os.environ, OPENFLOW_REPO_URL=origin.as_uri(), OPENFLOW_DIR=str(target), OPENFLOW_SKIP_TOOL_CHECK="1")
 
         first = subprocess.run(["sh", str(INSTALL_SH), "--check"], env=env, capture_output=True, text=True)
         assert first.returncode == 0, first.stderr
@@ -153,3 +154,63 @@ def test_install_sh_server_mode_stops_on_a_release_it_does_not_name(tmp_path, os
     assert f"this server runs {os_id} {version}" in result.stderr
     assert "Debian 12 and 13, and Ubuntu 22.04, 24.04 and 26.04" in result.stderr
     assert result.stdout == "" and not target.exists()
+
+
+def fake_apt_machine(tmp: Path) -> tuple[dict, Path]:
+    """A Linux PATH with apt-get, sudo, curl and npm stubs that log each call and make the tool they install."""
+    bin_dir = tmp / "bin"
+    bin_dir.mkdir()
+    log = tmp / "calls.log"
+    for tool in ("uname", "sed", "id", "cat", "sh", "chmod"):
+        (bin_dir / tool).symlink_to(subprocess.check_output(["which", tool], text=True).strip())
+    def stub(name, body):
+        (bin_dir / name).write_text("#!/bin/sh\n" + body)
+        (bin_dir / name).chmod(0o755)
+    stub("sudo", '"$@"\n')
+    stub("apt-get", f'echo "apt-get $*" >> {log}\n'
+         f'case "$*" in *tmux*) printf "#!/bin/sh\\n" > {bin_dir}/tmux; chmod +x {bin_dir}/tmux ;; esac\n'
+         f'case "$*" in *nodejs*) printf "#!/bin/sh\\necho v22.11.0\\n" > {bin_dir}/node; printf "#!/bin/sh\\n echo \\"npm \\$*\\" >> {log}; printf \\"#!/bin/sh\\\\n\\" > {bin_dir}/claude; chmod +x {bin_dir}/claude\\n" > {bin_dir}/npm; chmod +x {bin_dir}/node {bin_dir}/npm ;; esac\n')
+    stub("curl", f'echo "curl $*" >> {log}\necho true\n')
+    stub("bash", "cat >/dev/null\n")
+    stub("git", "exit 0\n")
+    real_python = subprocess.check_output(["which", "python3"], text=True).strip()
+    stub("python3", f'case "$*" in *pexpect*) exit 0 ;; esac\nexec {real_python} "$@"\n')
+    env = {"PATH": str(bin_dir), "OPENFLOW_TOOLS_ONLY": "1", "HOME": str(tmp)}
+    return env, log
+
+
+@pytest.mark.skipif(not Path("/bin/sh").exists(), reason="needs /bin/sh")
+def test_no_prints_the_commands_and_installs_nothing():
+    with tempfile.TemporaryDirectory() as tmp:
+        env, log = fake_apt_machine(Path(tmp))
+        result = subprocess.run(["/bin/sh", str(INSTALL_SH)], env=dict(env, OPENFLOW_INSTALL_ANSWER="n"), capture_output=True, text=True)
+        assert result.returncode == 1
+        assert "OpenFlow needs these on this computer: node tmux claude" in result.stdout
+        assert "apt-get install -y ca-certificates curl tmux" in result.stdout
+        assert "deb.nodesource.com/setup_22.x" in result.stdout
+        assert "npm install -g @anthropic-ai/claude-code" in result.stdout
+        assert "Run the commands above yourself" in result.stdout
+        assert not log.exists()
+
+
+@pytest.mark.skipif(not Path("/bin/sh").exists(), reason="needs /bin/sh")
+def test_no_terminal_means_no_install():
+    with tempfile.TemporaryDirectory() as tmp:
+        env, log = fake_apt_machine(Path(tmp))
+        result = subprocess.run(["/bin/sh", str(INSTALL_SH)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
+        assert result.returncode == 1
+        assert "no terminal to ask" in result.stdout
+        assert not log.exists()
+
+
+@pytest.mark.skipif(not Path("/bin/sh").exists(), reason="needs /bin/sh")
+def test_yes_installs_everything_missing_in_one_go():
+    with tempfile.TemporaryDirectory() as tmp:
+        env, log = fake_apt_machine(Path(tmp))
+        result = subprocess.run(["/bin/sh", str(INSTALL_SH)], env=dict(env, OPENFLOW_INSTALL_ANSWER="y"), capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Everything OpenFlow needs is installed." in result.stdout
+        calls = log.read_text()
+        assert "apt-get update" in calls and "apt-get install -y ca-certificates curl tmux" in calls
+        assert "curl -fsSL https://deb.nodesource.com/setup_22.x" in calls
+        assert "npm install -g @anthropic-ai/claude-code" in calls

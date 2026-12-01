@@ -19,10 +19,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 20
-      - name: Tools the app expects
+      # The one-line install's own "yes" path: it lists what is missing (tmux, pexpect, Claude Code here) and installs it with Homebrew.
+      - name: install.sh installs the missing tools on one yes
         run: |
-          brew install tmux
-          python3 -m pip install --user --break-system-packages pexpect pytest || python3 -m pip install --user pexpect pytest
+          OPENFLOW_TOOLS_ONLY=1 OPENFLOW_INSTALL_ANSWER=y sh install.sh | tee "$RUNNER_TEMP/tools.log"
+          grep -q "Install these now\|Everything OpenFlow needs is installed" "$RUNNER_TEMP/tools.log"
+          command -v tmux && python3 -c 'import pexpect' && command -v claude
+      - name: Test tools
+        run: python3 -m pip install --user --break-system-packages pytest || python3 -m pip install --user pytest
       - name: Setup check
         run: ./scripts/setup --check
       - name: Python tests that touch the system

@@ -136,3 +136,14 @@ it('shows the terminal question reason and attach command when a trust or sign-i
   expect(container.querySelector('code')?.textContent).toBe('tmux attach -t collab-lead-1');
   expect(text).toContain('Ctrl+B then D');
 });
+
+it('says nothing while the agent is still working, then gives the reason once it is really stuck', async () => {
+  reason = { code: 'working', reason: '', fix: '' };
+  await act(async () => root.render(createElement(SilentAgentNotice, { messages, roster, participants: [] })));
+  await act(async () => { await vi.advanceTimersByTimeAsync(80_000); });
+  expect(container.textContent).not.toContain('has not answered');
+  reason = { code: 'not_signed_in', tool: 'Claude Code', reason: 'Claude Code is not signed in.', fix: 'Open Logins to sign in.' };
+  await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+  expect(container.textContent).toContain('Lead has not answered in 45 seconds');
+  expect(container.textContent).toContain('Claude Code is not signed in.');
+});

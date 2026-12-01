@@ -65,7 +65,7 @@ it('does not advance when the browser did not retain its session cookie', async 
   expect(host.querySelector('a')?.getAttribute('href')).toBe('/login?next=%2Fsetup');
 });
 it.each([
-  ['invalid_code', 'invalid or expired'],
+  ['invalid_code', 'invalid or has expired'],
   ['already_configured', 'A login already exists'],
   ['throttled', 'Wait 90 seconds'],
   ['bad_password', 'Use a longer password.'],
@@ -104,14 +104,14 @@ it('fills the code from the link, clears it from the address bar and needs only 
   expect(JSON.parse(fetchMock.mock.calls[1][1].body).code).toBe(LINK_CODE);
   expect(host.textContent).toContain('Protected wizard');
 });
-it('says an expired link code is invalid or expired and stays on the login step', async () => {
+it('says an expired link code is invalid or has expired and stays on the login step', async () => {
   window.history.replaceState(null, '', `/setup#code=${LINK_CODE}`);
   fetchMock.mockResolvedValueOnce(reply({ serverMode: true, needsSetup: true })).mockResolvedValueOnce(reply({ code: 'invalid_code' }, false));
   await render();
   await input('setup-password', 'several ordinary words');
   await input('setup-password-confirm', 'several ordinary words');
   await act(async () => { host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-  expect(host.textContent).toContain('This setup code is invalid or expired');
+  expect(host.textContent).toContain('This setup code is invalid or has expired');
   expect(host.textContent).not.toContain('Protected wizard');
 });
 it('asks for sign-in when a spent link is opened on a server that already has a login', async () => {
@@ -128,4 +128,13 @@ it('ignores a malformed link code', async () => {
   await render();
   expect(field('setup-code').value).toBe('');
   expect(window.location.hash).toBe('');
+});
+it('shows the command for a new setup code when the code is refused', async () => {
+  fetchMock
+    .mockResolvedValueOnce(reply({ serverMode: true, needsSetup: true, commands: { setupCode: 'docker exec openflow python3 scripts/setup-code.py', inFolder: false } }))
+    .mockResolvedValueOnce(reply({ code: 'invalid_code' }, false));
+  await render(); await submit();
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('invalid or has expired');
+  expect(host.querySelector('details')?.open).toBe(true);
+  expect(host.querySelector('details code')?.textContent).toBe('docker exec openflow python3 scripts/setup-code.py');
 });

@@ -30,6 +30,14 @@ export function errorLine(lines) {
   return said.findLast((line) => FAILURE.test(line)) ?? said.at(-1) ?? null;
 }
 
+/** The origin of an OpenFlow on this computer: http, and only on its own loopback address. */
+export function localOrigin(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port && !url.username && !url.password ? url.origin : null;
+  } catch { return null; }
+}
+
 /** The https origin of an address, or null. */
 export function siteOrigin(value) {
   try {
@@ -37,6 +45,8 @@ export function siteOrigin(value) {
     return url.protocol === 'https:' && !url.username && !url.password ? url.origin : null;
   } catch { return null; }
 }
+
+export const isSetupCode = (value) => typeof value === 'string' && CODE.test(value);
 
 /** The page to open first. The code goes after # so the browser never sends it to the server. */
 export function firstOpenUrl({ url, setupCode }) {

@@ -25,6 +25,21 @@ if [ "${DEVFLOW_SERVER_MODE:-0}" = 1 ]; then
   python3 scripts/setup-code.py --if-missing
 fi
 
+# The published image leaves out Claude Code and Antigravity, which we may not pass on. Fetch each one that is missing from its
+# maker before the app starts. The folders belong to the app user (see the Dockerfile). Without a network the app still starts,
+# and the next start tries again. Logins stay in /data/home and are kept.
+fetch_tool() {  # name, command, how
+  command -v "$2" >/dev/null 2>&1 && return 0
+  echo "Fetching $1 from its maker (first start only, about a minute)..."
+  if bash -c "$3" > "/tmp/openflow-fetch-$2.log" 2>&1 && command -v "$2" >/dev/null 2>&1; then
+    echo "$1 is ready."
+  else
+    echo "Could not fetch $1 now (no network?). OpenFlow starts without it. Restart the container to try again. Details: /tmp/openflow-fetch-$2.log"
+  fi
+}
+fetch_tool "Claude Code" claude 'npm install -g --prefix /opt/claude-code --cache /tmp/openflow-npm-cache --fetch-retries=1 --fetch-timeout=30000 @anthropic-ai/claude-code; status=$?; rm -rf /tmp/openflow-npm-cache; exit $status'
+fetch_tool "Antigravity (Gemini)" agy 'mkdir -p /tmp/openflow-agy-home && curl -fsSL --max-time 120 https://antigravity.google/cli/install.sh | HOME=/tmp/openflow-agy-home bash -s -- --dir /opt/antigravity; status=$?; rm -rf /tmp/openflow-agy-home; exit $status'
+
 # A distinct unprivileged node, with no TUN device, host socket, host routes or DNS changes.
 # The wizard starts sign-in only when the owner requests it; existing node state survives recreation.
 export OPENFLOW_TAILSCALE_SOCKET=/data/home/.openflow-tailscale/tailscaled.sock
@@ -37,5 +52,8 @@ tailscaled --tun=userspace-networking --outbound-http-proxy-listen=127.0.0.1:105
   --state=/data/home/.openflow-tailscale/tailscaled.state \
   > /data/home/.openflow-tailscale/daemon.log 2>&1 &
 
-socat TCP-LISTEN:"${OPENFLOW_PUBLIC_PORT}",fork,reuseaddr,bind=0.0.0.0 TCP:127.0.0.1:"${PORT}" &
+# Docker publishes this port. OpenFlow Desktop on Windows leaves it empty: WSL forwards 127.0.0.1 to Windows by itself.
+if [ -n "${OPENFLOW_PUBLIC_PORT:-}" ]; then
+  socat TCP-LISTEN:"${OPENFLOW_PUBLIC_PORT}",fork,reuseaddr,bind=0.0.0.0 TCP:127.0.0.1:"${PORT}" &
+fi
 exec npm start

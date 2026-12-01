@@ -182,3 +182,31 @@ describe('classifySilentAgentPane', () => {
     expect(classifySilentAgentPane(staleTrustPlusHealthy)).toMatchObject({ code: 'unknown' });
   });
 });
+
+// Recorded from Claude Code 2.1.332 in a container, with a local stand-in API that did not answer.
+const stillThinking = (spinner: string) => [
+  ' ▐▛███▛█   Claude Code v2.1.332',
+  '❯ hello',
+  '',
+  spinner,
+  '─'.repeat(100),
+  '❯ ',
+  '─'.repeat(100),
+  '  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt',
+].join('\n');
+
+it('reads a recorded screen of an agent still thinking after 45 seconds as working', () => {
+  for (const spinner of ['· Herding… (49s)', '✽ Herding… (1m 15s)']) {
+    expect(classifySilentAgentPane(stillThinking(spinner), 'claude').code).toBe('working');
+  }
+  // A narrow screen that cut the footer off still shows the spinner and its timer.
+  expect(classifySilentAgentPane('❯ hello\n\n✽ Herding… (1m 15s)\n', 'claude').code).toBe('working');
+  // Codex's own working line.
+  expect(classifySilentAgentPane('› hello\n\n• Working (49s • esc to interrupt)\n', 'codex').code).toBe('working');
+});
+
+it('still gives the reason when the words of a running turn are only higher up the screen', () => {
+  const stuck = ['the log said "esc to interrupt"', ...Array.from({ length: 10 }, (_, i) => `line ${i}`), 'Not logged in · Please run /login'].join('\n');
+  expect(classifySilentAgentPane(stuck, 'claude').code).toBe('not_signed_in');
+  expect(classifySilentAgentPane(stillThinking('· Herding… (49s)').replace('❯ hello', '❯ why does it say Not logged in?'), 'claude').code).toBe('working');
+});

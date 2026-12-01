@@ -23,7 +23,7 @@ vi.mock('@/lib/app-paths', () => ({ appPath: (...s: string[]) => nodePath.join(r
 vi.mock('@/app/api/agent/actions/collab', () => ({ getChannel }));
 
 import { GET, POST } from '@/app/api/setup/sample-project/route';
-import { sampleKickoff, sampleWorkspace } from '@/lib/setup/sample-project';
+import { sampleKickoff, samplePageLink, sampleWorkspace } from '@/lib/setup/sample-project';
 
 const workspace = nodePath.join(root, 'first-project');
 const post = (body: unknown) => POST(new NextRequest('http://localhost/api/setup/sample-project', { method: 'POST', body: JSON.stringify(body) }));
@@ -94,5 +94,19 @@ describe('sample project helpers', () => {
   it('asks Lead to plan when Lead is running, otherwise the first agent', () => {
     expect(sampleKickoff(['McKay', 'Lead'])).toContain('@Lead, plan it on the board');
     expect(sampleKickoff(['Heimdall', 'McKay'])).toContain('@Heimdall, plan it on the board');
+  });
+
+  it('gives the agents the page link, never a file on the person\'s computer', () => {
+    const link = samplePageLink('https://calm-otter-4821.my.openflow-ai.com', '/api/setup/sample-project?channelId=c1');
+    expect(link).toBe('https://calm-otter-4821.my.openflow-ai.com/api/setup/sample-project?channelId=c1');
+    const text = sampleKickoff(['Lead', 'McKay'], link);
+    expect(text).toContain(`with this link, which opens the page in the person's browser: ${link}`);
+    expect(text).toContain('Do not tell them to open index.html on their computer');
+    expect(sampleKickoff(['Lead'])).toContain('"Open the café page" link');
+  });
+
+  it('accepts only a plain http(s) origin for the link', () => {
+    expect(samplePageLink('http://localhost:3000', '/p')).toBe('http://localhost:3000/p');
+    for (const bad of ['javascript:alert(1)', 'https://u:p@x.example', 'https://x.example/path', 'not a url', 42, undefined]) expect(samplePageLink(bad, '/p')).toBeNull();
   });
 });

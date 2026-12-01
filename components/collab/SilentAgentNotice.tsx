@@ -4,7 +4,8 @@
  * Says so when an agent that was asked something has not answered after 45 seconds. Without it a stuck agent (usually waiting at a sign-in or
  * folder-trust prompt in its own terminal) looks "Ready" and the person is left guessing. When it fires, the server reads the agent's tmux
  * pane once to pick a specific reason and fix, and falls back to the generic note + attach command when the cause is unknown.
- * One timer, set for the next agent about to be overdue: no polling.
+ * One timer, set for the next agent about to be overdue. An agent whose screen shows it is still working gets no note. Its screen sends
+ * no event when it stops, so only that agent's screen is read again, every 30 seconds, until it answers, stops working or is forgotten.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -26,9 +27,13 @@ interface Props {
 }
 
 interface DiagnosisState {
+  /** False until the screen has been read: no note shows before that. */
+  checked?: boolean;
   command?: string;
   reason?: SilentReason;
 }
+
+const RECHECK_WORKING_MS = 30_000;
 
 /** Asks the server once for the attach command and a one-shot pane diagnosis when the 45-second mark passes. */
 function useSilentDiagnosis(session: string | undefined, agentType: string | undefined): DiagnosisState {
@@ -36,7 +41,8 @@ function useSilentDiagnosis(session: string | undefined, agentType: string | und
   useEffect(() => {
     if (!session) return;
     let alive = true;
-    (async () => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
       try {
         const params = new URLSearchParams({ session, diagnose: '1' });
         if (agentType) params.set('tool', agentType);
@@ -47,14 +53,16 @@ function useSilentDiagnosis(session: string | undefined, agentType: string | und
         const reason = res.ok && json.reason && typeof json.reason === 'object' && typeof json.reason.code === 'string'
           ? (json.reason as SilentReason)
           : undefined;
-        setState({ command, reason });
+        setState({ checked: true, command, reason });
+        if (reason?.code === 'working') again = setTimeout(() => void check(), RECHECK_WORKING_MS);
       } catch {
-        if (alive) setState({ command: `tmux attach -t ${session}` });
+        if (alive) setState({ checked: true, command: `tmux attach -t ${session}` });
       }
-    })();
-    return () => { alive = false; };
+    };
+    void check();
+    return () => { alive = false; clearTimeout(again); };
   }, [session, agentType]);
-  return session ? state : {};
+  return session ? state : { checked: true };
 }
 
 function SilentAgentCard({
@@ -70,12 +78,14 @@ function SilentAgentCard({
   onDismiss: () => void;
   onOpenLogins: () => void;
 }) {
-  const { command, reason } = useSilentDiagnosis(agent.tmuxSession, agent.agentType);
+  const { checked, command, reason } = useSilentDiagnosis(agent.tmuxSession, agent.agentType);
   const specific = reason && reason.code !== 'unknown' ? reason : undefined;
   const displayCommand = specific
     ? (specific.command ?? (specific.code === 'prompt_waiting' ? command : undefined))
     : command;
   const showDetachHint = !!displayCommand && (!specific || specific.code === 'prompt_waiting');
+
+  if (!checked || reason?.code === 'working') return null;
 
   return (
     <div role="status" className="rounded-xl border border-yellow-400/30 bg-yellow-400/10 p-3 text-sm text-yellow-100">
@@ -158,7 +168,7 @@ export function SilentAgentNotice({ messages, roster, participants }: Props) {
   return (
     <>
       {shown.length > 0 && (
-        <div className="mx-4 my-3 flex flex-col gap-2" data-testid="silent-agents">
+        <div className="mx-4 my-3 flex flex-col gap-2 empty:hidden" data-testid="silent-agents">
           {shown.map((agent) => (
             <SilentAgentCard
               key={`${agent.participantId}-${agent.askedAt}`}

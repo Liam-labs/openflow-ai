@@ -43,7 +43,7 @@ export interface SilentAgent {
   dueAt: number;
 }
 
-export type SilentReasonCode = 'not_installed' | 'no_credit' | 'not_signed_in' | 'prompt_waiting' | 'unknown';
+export type SilentReasonCode = 'working' | 'not_installed' | 'no_credit' | 'not_signed_in' | 'prompt_waiting' | 'unknown';
 
 export interface SilentReason {
   code: SilentReasonCode;
@@ -155,6 +155,15 @@ function detectTool(pane: string, toolHint?: string): ToolInfo | undefined {
   return undefined;
 }
 
+// What Claude Code and Codex keep at the bottom of the screen only while a turn is running: "esc to interrupt". Claude Code's spinner line
+// ("✽ Herding… (1m 15s)") backs it up where a narrow screen cuts the footer short.
+const WORKING_PATTERNS = [
+  /\besc to interrupt\b/i,
+  /^\s*[·✢✳✶✻✽*]\s+\p{Lu}\p{Ll}+…\s+\((?:\d+m )?\d+s\b/mu,
+];
+/** Only the bottom of the screen counts: older text higher up can quote the same words. */
+const WORKING_TAIL_LINES = 8;
+
 const NOT_INSTALLED_PATTERNS = [
   /(?:^|[\s:/])(?:claude|codex|gemini|agy|antigravity)(?::\s*command)?\s+not found\b/im,
   /command not found:\s*(?:claude|codex|gemini|agy|antigravity)\b/im,
@@ -219,6 +228,12 @@ export function classifySilentAgentPane(rawPane: string, toolHint?: string, atta
   if (!tail) return { code: 'unknown', reason: '', fix: '' };
 
   const tool = detectTool(tail, toolHint);
+
+  // First: while a turn is running, error words higher up the screen are the agent's work, not the reason for its silence.
+  const bottom = lines.filter((line) => line.trim() !== '').slice(-WORKING_TAIL_LINES).join('\n');
+  if (WORKING_PATTERNS.some((re) => re.test(bottom))) {
+    return { code: 'working', tool: tool?.label, reason: '', fix: '' };
+  }
 
   if (NOT_INSTALLED_PATTERNS.some((re) => re.test(tail))) {
     return {

@@ -4,6 +4,8 @@ export interface InstalledAddress {
   state: 'claiming' | 'certificate' | 'ready' | 'failed';
   source: 'managed' | 'fallback';
   reason?: string;
+  /** The last weekly renewal of the free name (scripts/server-address.py --renew). */
+  renewal?: { at: string; ok: boolean; reason?: string };
 }
 
 export interface InstallAddressResult {
@@ -34,5 +36,8 @@ export function parseInstallAddressResult(value: unknown): InstallAddressResult 
   if (!hasNoUrl && url === null) throw new Error('Invalid address URL');
   if (address.state === 'ready' && !url) throw new Error('Missing ready address');
   if (address.state === 'ready' && address.source === 'managed' && !url?.startsWith('https://')) throw new Error('Managed address is not secure');
-  return { serverMode: true, address: { url, state: address.state as InstalledAddress['state'], source: address.source as InstalledAddress['source'], reason: typeof address.reason === 'string' ? address.reason : undefined } };
+  const r = address.renewal as Record<string, unknown> | undefined;
+  const renewal = r && typeof r === 'object' && typeof r.at === 'string' && typeof r.ok === 'boolean'
+    ? { at: r.at, ok: r.ok, ...(typeof r.reason === 'string' ? { reason: r.reason } : {}) } : undefined;
+  return { serverMode: true, address: { url, state: address.state as InstalledAddress['state'], source: address.source as InstalledAddress['source'], reason: typeof address.reason === 'string' ? address.reason : undefined, ...(renewal ? { renewal } : {}) } };
 }

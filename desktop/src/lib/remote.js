@@ -43,6 +43,12 @@ rm -f "\${OPENFLOW_SSHD_DIR:-/etc/ssh/sshd_config.d}/00-openflow.conf"
 systemctl reload ssh 2>/dev/null || systemctl reload sshd
 `;
 
+/** `openflow` is the name the server installer gives the container. */
+export const SETUP_CODE_SCRIPT = `# openflow:setup-code
+set -eu
+docker exec openflow python3 scripts/setup-code.py </dev/null
+`;
+
 export const INSTALL_URL = 'https://raw.githubusercontent.com/Liam-labs/openflow-ai/main/install.sh';
 
 /** Downloads the installer to a private temporary file first, so a cut-off download is never run. */
