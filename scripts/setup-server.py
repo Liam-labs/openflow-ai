@@ -7,6 +7,16 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+
+
+def setup_next_url(base_url: str, setup_code: str | None, *, interactive: bool) -> str:
+    """Return the first-login link. Interactive terminals include #code= so one click fills the box;
+    non-interactive callers (such as OpenFlow Desktop, which logs stdout and parses OPENFLOW_RESULT) get the bare /setup URL."""
+    url = base_url.rstrip('/') + '/setup'
+    if setup_code and interactive:
+        return url + '#code=' + setup_code
+    return url
 
 
 def _load_server_update(repo: Path):
@@ -119,7 +129,7 @@ def main(argv=None):
     print('Installer result: ' + str(state))
     print('[4/4] OpenFlow is installed.')
     print('OpenFlow address: ' + address['url'])
-    print('Next: open ' + address['url'] + '/setup in your browser. It can take a minute to answer the first time.')
+    print('Next: open ' + setup_next_url(address['url'], setup_code, interactive=sys.stdout.isatty()) + ' in your browser. It can take a minute to answer the first time.')
     if setup_code:
         # The code is not repeated here: OpenFlow Desktop shows these lines in its log.
         print('Lost the setup code, or it ran out? Run: docker exec ' + args.container + ' python3 scripts/setup-code.py')
