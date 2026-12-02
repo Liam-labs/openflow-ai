@@ -158,7 +158,7 @@ async function readSupabaseConfig(projectRoot: string): Promise<{
   projectId: string | null;
   apiPort: number;
 } | null> {
-  const configPath = path.join(projectRoot, 'supabase', 'config.toml');
+  const configPath = path.join(/*turbopackIgnore: true*/ projectRoot, 'supabase', 'config.toml');
   try {
     const content = await fs.readFile(configPath, 'utf8');
     const projectId = extractTomlValue(content, 'project_id');
@@ -176,10 +176,10 @@ async function readSupabaseConfig(projectRoot: string): Promise<{
  * Indicators: supabase/config.toml, supabase/.temp/project-ref, .supabase/
  */
 async function detectSupabaseProject(dir: string): Promise<DiscoveredSupabaseProject | null> {
-  const supabaseDir = path.join(dir, 'supabase');
-  const dotSupabaseDir = path.join(dir, '.supabase');
-  const configToml = path.join(supabaseDir, 'config.toml');
-  const projectRefFile = path.join(supabaseDir, '.temp', 'project-ref');
+  const supabaseDir = path.join(/*turbopackIgnore: true*/ dir, 'supabase');
+  const dotSupabaseDir = path.join(/*turbopackIgnore: true*/ dir, '.supabase');
+  const configToml = path.join(/*turbopackIgnore: true*/ supabaseDir, 'config.toml');
+  const projectRefFile = path.join(/*turbopackIgnore: true*/ supabaseDir, '.temp', 'project-ref');
 
   let hasConfig = false;
   let hasCloudLink = false;
@@ -261,7 +261,7 @@ async function scanForSupabaseProjects(
 
   const subScans = await Promise.all(
     entries.map((e) =>
-      scanForSupabaseProjects(path.join(rootDir, e), maxDepth, currentDepth + 1)
+      scanForSupabaseProjects(path.join(/*turbopackIgnore: true*/ rootDir, e), maxDepth, currentDepth + 1)
     )
   );
   for (const sub of subScans) results.push(...sub);

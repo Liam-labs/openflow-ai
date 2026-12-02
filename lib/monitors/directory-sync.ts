@@ -157,7 +157,7 @@ async function executeRsync(
       const stats = parseRsyncStats(stdout);
       const files = parseRsyncFiles(stdout);
 
-      resolve({ stats, files, log: stdout });
+      resolve(/*turbopackIgnore: true*/ { stats, files, log: stdout });
     });
 
     proc.on('error', (err) => {
@@ -199,7 +199,7 @@ function extractNumber(text: string, regex: RegExp): number {
 async function appendSyncLog(pairId: string, entry: Record<string, unknown>): Promise<void> {
   try {
     await fs.mkdir(LOGS_DIR, { recursive: true });
-    const logFile = path.join(LOGS_DIR, `${pairId}.jsonl`);
+    const logFile = path.join(/*turbopackIgnore: true*/ LOGS_DIR, `${pairId}.jsonl`);
     const line = JSON.stringify(entry) + '\n';
     await fs.appendFile(logFile, line);
   } catch {

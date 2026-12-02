@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/skill-synthesis-trigger.ts — Hermes Sprint T3.
+ * Unit tests for lib/skill-synthesis-trigger.ts — Sprint T3.
  */
 import { describe, it, expect } from 'vitest';
 import { analyzeTranscript, SynthesisResult } from '@/lib/skill-synthesis-trigger';

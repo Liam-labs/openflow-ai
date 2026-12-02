@@ -17,6 +17,8 @@ export interface ContextHealth {
   tokens?: number;
   window?: number;
   source?: string;
+  runStartedAt?: string;
+  runLocation?: string;
 }
 
 /**
@@ -66,8 +68,9 @@ export function selectLiveHealth(
   roster: ContextHealth | null | undefined,
   now: number = Date.now(),
   maxAgeMs: number = CONTEXT_HEALTH_MAX_AGE_MS,
+  runStartedAt?: string,
 ): ContextHealth | undefined {
-  const chosen = newerOf(live, roster);
+  const chosen = newerOf(healthForRun(live, runStartedAt), healthForRun(roster, runStartedAt));
   return chosen && isFreshContextHealth(chosen, now, maxAgeMs) ? chosen : undefined;
 }
 
@@ -82,4 +85,22 @@ function newerOf(
   if (Number.isNaN(lt)) return roster;
   if (Number.isNaN(rt)) return live;
   return lt >= rt ? live : roster;
+}
+
+/** A recent reading can still belong to an earlier seat. Never carry it across a launch. */
+export function healthForRun(health: ContextHealth | null | undefined, startedAt?: string): ContextHealth | undefined {
+  if (!health) return undefined;
+  if (!startedAt) return health;
+  if (health.runStartedAt !== startedAt) return undefined;
+  return Date.parse(health.reportedAt) >= Date.parse(startedAt) ? health : undefined;
+}
+
+/** Check the reporting seat before accepting any telemetry into storage/history. */
+export function matchesContextRun(
+  report: { runStartedAt?: string; runLocation?: string },
+  agent: { lastStartedAt?: string; runLocation?: string; status?: string },
+): boolean {
+  return agent.status === 'running'
+    && !!agent.lastStartedAt && report.runStartedAt === agent.lastStartedAt
+    && report.runLocation === (agent.runLocation || 'desktop');
 }

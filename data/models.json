@@ -18,7 +18,80 @@
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 79.78,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 50.5,
+          "rank": 17,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 23,
+          "score": 59
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-30"
     },
     {
       "id": "gemini-4-argon-medium",
@@ -38,7 +111,80 @@
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 68.45,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 47.7,
+          "rank": 19,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 27,
+          "score": 54.7
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-30"
     },
     {
       "id": "gemini-4-argon-low",
@@ -58,18 +204,68 @@
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": null,
+        "priceTier": null,
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": null
     },
     {
-      "id": "gemini-3.8-flash-high",
-      "apiId": "gemini-3.8-flash-high",
-      "aliases": [
-        "gemini-3.6-flash-high"
-      ],
+      "id": "gemini-4-carbon-high",
+      "apiId": "gemini-4-carbon-high",
       "provider": "google",
-      "classification": "flash",
-      "label": "Gemini 3.8 Flash (High)",
-      "description": "Gemini 3.8 Flash with high thinking for complex coding and agentic execution (replaces Gemini 3.6 Flash High).",
+      "classification": "pro",
+      "label": "Gemini 4 Carbon (High)",
+      "description": "Gemini 4 Carbon with high thinking, as listed by the Antigravity CLI (agy models).",
       "tier": "powerful",
       "agentTypes": [
         "antigravity"
@@ -81,43 +277,181 @@
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 48.57,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 60.1,
+          "rank": 4,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 13,
+          "score": 65.8
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
     },
     {
-      "id": "gemini-3.8-flash-medium",
-      "apiId": "gemini-3.8-flash-medium",
-      "aliases": [
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-legacy",
-        "gemini-3.6-flash-medium"
-      ],
+      "id": "gemini-4-carbon-medium",
+      "apiId": "gemini-4-carbon-medium",
       "provider": "google",
-      "classification": "flash",
-      "label": "Gemini 3.8 Flash (Medium)",
-      "description": "Gemini 3.8 Flash with its default medium thinking profile (replaces Gemini 3.6 Flash Medium and 3.5 Flash).",
+      "classification": "pro",
+      "label": "Gemini 4 Carbon (Medium)",
+      "description": "Gemini 4 Carbon with its default medium thinking profile, as listed by the Antigravity CLI (agy models).",
       "tier": "balanced",
       "agentTypes": [
         "antigravity"
       ],
-      "isDefault": true,
+      "isDefault": false,
       "capabilities": {
         "contextWindow": 1048576,
         "maxOutputTokens": 65536,
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 61.2,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 58.4,
+          "rank": 7,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 16,
+          "score": 65
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
     },
     {
-      "id": "gemini-3.8-flash-low",
-      "apiId": "gemini-3.8-flash-low",
-      "aliases": [
-        "gemini-3.6-flash-low"
-      ],
+      "id": "gemini-4-carbon-low",
+      "apiId": "gemini-4-carbon-low",
       "provider": "google",
-      "classification": "flash",
-      "label": "Gemini 3.8 Flash (Low)",
-      "description": "Gemini 3.8 Flash with low thinking for faster agentic work (replaces Gemini 3.6 Flash Low).",
+      "classification": "pro",
+      "label": "Gemini 4 Carbon (Low)",
+      "description": "Gemini 4 Carbon with low thinking for faster agentic work, as listed by the Antigravity CLI (agy models).",
       "tier": "fast",
       "agentTypes": [
         "antigravity"
@@ -129,7 +463,463 @@
         "reasoning": true,
         "toolUse": true,
         "vision": true
-      }
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 48.04,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.2,
+          "rank": 12,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 24,
+          "score": 57.3
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
+    },
+    {
+      "id": "gemini-4-hydrogen-low",
+      "apiId": "gemini-4-hydrogen-low",
+      "aliases": [
+        "gemini-3.6-flash-low"
+      ],
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Hydrogen (Low)",
+      "description": "Gemini 4 Hydrogen (gemini-4-hydrogen, Google's stable model for fast, dependable coding and agentic work) with low thinking for the fastest agentic turns. Supersedes Gemini 3.8 Flash.",
+      "tier": "fast",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 1.5,
+          "outPer1m": 7.5,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 148.16,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 26.9,
+          "rank": 31,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 29,
+          "score": 54
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-12"
+    },
+    {
+      "id": "gemini-4-hydrogen-medium",
+      "apiId": "gemini-4-hydrogen-medium",
+      "aliases": [
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-legacy",
+        "gemini-3.6-flash-medium"
+      ],
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Hydrogen (Medium)",
+      "description": "Gemini 4 Hydrogen (gemini-4-hydrogen, Google's stable model for fast, dependable coding and agentic work) with medium thinking for everyday coding and agentic work. Supersedes Gemini 3.8 Flash.",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 1.5,
+          "outPer1m": 7.5,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 167.28,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 41.1,
+          "rank": 22,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 15,
+          "score": 65.3
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-12"
+    },
+    {
+      "id": "gemini-4-hydrogen-high",
+      "apiId": "gemini-4-hydrogen-high",
+      "aliases": [
+        "gemini-3.6-flash-high"
+      ],
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Hydrogen (High)",
+      "description": "Gemini 4 Hydrogen (gemini-4-hydrogen, Google's stable model for fast, dependable coding and agentic work) with high thinking for complex coding and agentic execution (Google's default level). Supersedes Gemini 3.8 Flash.",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": true,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 1.5,
+          "outPer1m": 7.5,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 175.75,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 51,
+          "rank": 16,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 7,
+          "score": 70.9
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-12"
+    },
+    {
+      "id": "gemini-4-hydrogen-xhigh",
+      "apiId": "gemini-4-hydrogen-xhigh",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Hydrogen (XHigh)",
+      "description": "Gemini 4 Hydrogen (gemini-4-hydrogen, Google's stable model for fast, dependable coding and agentic work) with the deepest thinking level, for the hardest problems. Supersedes Gemini 3.8 Flash.",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 1.5,
+          "outPer1m": 7.5,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 173.28,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.1,
+          "rank": 13,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 4,
+          "score": 72.7
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "xhigh"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-12"
     },
     {
       "id": "grok-4.7",
@@ -141,14 +931,85 @@
       "agentTypes": [
         "grok"
       ],
-      "isDefault": true,
+      "isDefault": false,
       "capabilities": {
         "reasoning": true,
         "toolUse": true,
         "vision": true,
         "supportsStreaming": false,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "grok-cli",
+        "detectedAt": "2026-11-09T14:46:49.647Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "xai",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 6,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 77.89,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 35.4,
+          "rank": 24,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 31,
+          "score": 49.3
+        },
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-21"
     },
     {
       "id": "grok-build-0.1",
@@ -167,7 +1028,58 @@
         "supportsStreaming": false,
         "supportsTemperature": true,
         "contextWindow": 262144
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "grok-cli",
+        "detectedAt": "2026-11-09T14:46:49.647Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "xai",
+        "price": null,
+        "priceTier": null,
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 262144,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": null
     },
     {
       "id": "gemma4:e2b",
@@ -183,7 +1095,58 @@
       "isDefault": false,
       "capabilities": {
         "toolUse": true
-      }
+      },
+      "integration": {
+        "status": "none",
+        "interfaceType": "ollama",
+        "detectedAt": "2026-05-27T18:23:19.255Z",
+        "capabilities": {
+          "hooks": "none",
+          "scaffolding": "none",
+          "harness": "none",
+          "feed": "none",
+          "skills": "none",
+          "mcp": "none",
+          "memory": "none",
+          "telemetry": "none"
+        }
+      },
+      "attributes": {
+        "provider": "ollama",
+        "price": null,
+        "priceTier": "free",
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": true
+      },
+      "releaseDate": null
     },
     {
       "id": "gemma4:e4b",
@@ -199,7 +1162,58 @@
       "isDefault": false,
       "capabilities": {
         "toolUse": true
-      }
+      },
+      "integration": {
+        "status": "none",
+        "interfaceType": "ollama",
+        "detectedAt": "2026-05-27T18:23:19.255Z",
+        "capabilities": {
+          "hooks": "none",
+          "scaffolding": "none",
+          "harness": "none",
+          "feed": "none",
+          "skills": "none",
+          "mcp": "none",
+          "memory": "none",
+          "telemetry": "none"
+        }
+      },
+      "attributes": {
+        "provider": "ollama",
+        "price": null,
+        "priceTier": "free",
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": true
+      },
+      "releaseDate": null
     },
     {
       "id": "gemma4:26b",
@@ -215,7 +1229,58 @@
       "isDefault": true,
       "capabilities": {
         "toolUse": true
-      }
+      },
+      "integration": {
+        "status": "none",
+        "interfaceType": "ollama",
+        "detectedAt": "2026-05-27T18:23:19.255Z",
+        "capabilities": {
+          "hooks": "none",
+          "scaffolding": "none",
+          "harness": "none",
+          "feed": "none",
+          "skills": "none",
+          "mcp": "none",
+          "memory": "none",
+          "telemetry": "none"
+        }
+      },
+      "attributes": {
+        "provider": "ollama",
+        "price": null,
+        "priceTier": "free",
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": true
+      },
+      "releaseDate": null
     },
     {
       "id": "gemma4:31b",
@@ -231,7 +1296,58 @@
       "isDefault": false,
       "capabilities": {
         "toolUse": true
-      }
+      },
+      "integration": {
+        "status": "none",
+        "interfaceType": "ollama",
+        "detectedAt": "2026-05-27T18:23:19.255Z",
+        "capabilities": {
+          "hooks": "none",
+          "scaffolding": "none",
+          "harness": "none",
+          "feed": "none",
+          "skills": "none",
+          "mcp": "none",
+          "memory": "none",
+          "telemetry": "none"
+        }
+      },
+      "attributes": {
+        "provider": "ollama",
+        "price": null,
+        "priceTier": "free",
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": true
+      },
+      "releaseDate": null
     },
     {
       "id": "deepseek-v4-pro",
@@ -253,19 +1369,91 @@
         "outputModes": [
           "text"
         ],
-        "contextWindow": 1000000,
-        "maxOutputTokens": 384000,
+        "contextWindow": 1048576,
+        "maxOutputTokens": 393216,
         "reasoning": true,
         "toolUse": true,
         "vision": false,
         "supportsStreaming": true,
         "supportsTemperature": true,
         "thinkingModes": [
-          "none",
+          "low",
           "high",
           "max"
         ]
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "deepseek",
+        "price": {
+          "inPer1m": 1.32,
+          "outPer1m": 3.96,
+          "blendedPer1m": 1.98,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 1.32,
+            "outPer1m": 3.96,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 79.18,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 23.1,
+          "rank": 33,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 34,
+          "score": 39
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "effortsSource": "runtime list",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "multimodal": false,
+        "local": false
+      },
+      "releaseDate": "2026-08-13"
     },
     {
       "id": "deepseek-flash",
@@ -292,19 +1480,92 @@
         "outputModes": [
           "text"
         ],
-        "contextWindow": 1000000,
-        "maxOutputTokens": 384000,
+        "contextWindow": 1048576,
+        "maxOutputTokens": 393216,
         "reasoning": true,
         "toolUse": true,
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true,
         "thinkingModes": [
-          "none",
+          "low",
           "high",
           "max"
         ]
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "deepseek",
+        "price": {
+          "inPer1m": 0.3,
+          "outPer1m": 1.2,
+          "blendedPer1m": 0.525,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 0.3,
+            "outPer1m": 1.2,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 177.12,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 32.4,
+          "rank": 26,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 21,
+          "score": 61.9
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "effortsSource": "runtime list",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-17"
     },
     {
       "id": "opus",
@@ -327,7 +1588,83 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 4,
+            "outPer1m": 20,
+            "agrees": true
+          }
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 116.44,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 59.1,
+          "rank": 6,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 8,
+          "score": 70.2
+        },
+        "contextWindow": 1000000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
     },
     {
       "id": "opus-5-5",
@@ -350,7 +1687,89 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 4,
+            "outPer1m": 20,
+            "agrees": true
+          }
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 116.44,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 59.1,
+          "rank": 6,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 8,
+          "score": 70.2
+        },
+        "contextWindow": 1000000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "effortsSource": "Claude Code /effort slider, read on haiku-5-5, sonnet-5-5 and mythos-5-1 with Claude Code 2.1.327 (2026-11-18)",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
     },
     {
       "id": "sonnet",
@@ -373,7 +1792,83 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 2,
+            "outPer1m": 10,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 152.96,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.7,
+          "rank": 11,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 11,
+          "score": 67.2
+        },
+        "contextWindow": 1000000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-28"
     },
     {
       "id": "sonnet-5-5",
@@ -396,7 +1891,89 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 2,
+            "outPer1m": 10,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 152.96,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.7,
+          "rank": 11,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 11,
+          "score": 67.2
+        },
+        "contextWindow": 1000000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "effortsSource": "Claude Code /effort slider, read on haiku-5-5, sonnet-5-5 and mythos-5-1 with Claude Code 2.1.327 (2026-11-18)",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-28"
     },
     {
       "id": "haiku-5-5",
@@ -419,7 +1996,89 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": false
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 0.1,
+          "outPer1m": 0.5,
+          "blendedPer1m": 0.2,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 0.1,
+            "outPer1m": 0.5,
+            "agrees": true
+          }
+        },
+        "priceTier": "low",
+        "speed": {
+          "outputTokensPerSecond": 256.43,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 36.5,
+          "rank": 23,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 19,
+          "score": 63.4
+        },
+        "contextWindow": 1000000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "effortsSource": "Claude Code /effort slider, read on haiku-5-5, sonnet-5-5 and mythos-5-1 with Claude Code 2.1.327 (2026-11-18)",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-07"
     },
     {
       "id": "haiku",
@@ -442,15 +2101,83 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 1,
+          "outPer1m": 5,
+          "blendedPer1m": 2,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 1,
+            "outPer1m": 5,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 92.59,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 200000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2025-10-15"
     },
     {
-      "id": "fable-5-1",
-      "apiId": "claude-fable-5-1",
+      "id": "fable-5-2",
+      "apiId": "claude-fable-5-2",
       "provider": "anthropic",
       "classification": "fable",
-      "label": "Fable 5.1 \u26a1 1M",
-      "description": "Claude Fable 5.1 \u2014 1M context for frontier reasoning and agentic work.",
+      "label": "Fable 5.2 \u26a1 1M",
+      "description": "Claude Fable 5.2 \u2014 1M context for frontier reasoning and agentic work.",
       "tier": "powerful",
       "agentTypes": [
         "claude",
@@ -465,7 +2192,93 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-11-11T00:24:04.642Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "aliases": [
+        "fable-5-1",
+        "claude-fable-5-1"
+      ],
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 8,
+          "outPer1m": 40,
+          "blendedPer1m": 16,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 8,
+            "outPer1m": 40,
+            "agrees": true
+          }
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 112.62,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 64.8,
+          "rank": 1,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 5,
+          "score": 72.4
+        },
+        "contextWindow": 1000000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "effortsSource": "Claude Code /effort slider, read on haiku-5-5, sonnet-5-5 and mythos-5-1 with Claude Code 2.1.327 (2026-11-18)",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-09"
     },
     {
       "id": "mythos-5-1",
@@ -488,7 +2301,64 @@
         "vision": true,
         "supportsStreaming": true,
         "supportsTemperature": true
-      }
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "claude-code",
+        "detectedAt": "2026-10-19T08:47:15.698Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": null,
+        "priceTier": null,
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 1000000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "effortsSource": "Claude Code /effort slider, read on haiku-5-5, sonnet-5-5 and mythos-5-1 with Claude Code 2.1.327 (2026-11-18)",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": null
     },
     {
       "id": "gpt-6-astra",
@@ -509,14 +2379,18 @@
         "toolUse": true,
         "vision": true,
         "supportsStreaming": true,
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "inputModes": [
+          "text",
+          "image"
+        ]
       },
       "agentType": "codex",
       "harness": "codex",
       "integration": {
         "status": "full",
         "interfaceType": "codex",
-        "detectedAt": "2026-09-04T22:24:52.829Z",
+        "detectedAt": "2026-10-03T08:43:47.196Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -527,7 +2401,65 @@
           "memory": "full",
           "telemetry": "full"
         }
-      }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 10,
+          "outPer1m": 50,
+          "blendedPer1m": 20,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 10,
+            "outPer1m": 50,
+            "agrees": true
+          }
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 42.8,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 56.9,
+          "rank": 9,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 20,
+          "score": 63
+        },
+        "contextWindow": 272000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-03"
     },
     {
       "id": "gpt-6.1-sol",
@@ -548,14 +2480,18 @@
         "toolUse": true,
         "vision": true,
         "supportsStreaming": true,
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "inputModes": [
+          "text",
+          "image"
+        ]
       },
       "agentType": "codex",
       "harness": "codex",
       "integration": {
         "status": "full",
         "interfaceType": "codex",
-        "detectedAt": "2026-09-04T22:24:52.829Z",
+        "detectedAt": "2026-10-03T08:43:47.196Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -569,7 +2505,65 @@
       },
       "aliases": [
         "gpt-6-sol"
-      ]
+      ],
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 2,
+            "outPer1m": 10,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 41.54,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.7,
+          "rank": 11,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 10,
+          "score": 67.5
+        },
+        "contextWindow": 272000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-29"
     },
     {
       "id": "gpt-6-luna",
@@ -590,14 +2584,18 @@
         "toolUse": true,
         "vision": true,
         "supportsStreaming": true,
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "inputModes": [
+          "text",
+          "image"
+        ]
       },
       "agentType": "codex",
       "harness": "codex",
       "integration": {
         "status": "full",
         "interfaceType": "codex",
-        "detectedAt": "2026-09-04T22:24:52.829Z",
+        "detectedAt": "2026-10-03T08:43:47.196Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -608,9 +2606,2105 @@
           "memory": "full",
           "telemetry": "full"
         }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 0.1,
+          "outPer1m": 0.5,
+          "blendedPer1m": 0.2,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 0.1,
+            "outPer1m": 0.5,
+            "agrees": true
+          }
+        },
+        "priceTier": "low",
+        "speed": {
+          "outputTokensPerSecond": 123.8,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 27.9,
+          "rank": 30,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 24,
+          "score": 57.3
+        },
+        "contextWindow": 272000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
+    },
+    {
+      "id": "grok-4.6",
+      "provider": "xai",
+      "classification": "reasoning",
+      "label": "Grok 4.6",
+      "description": "xAI Grok 4.6: listed by the Grok CLI (`grok models`, 12 Nov 2026), and by the xAI API for this account. It is the CLI's default model.",
+      "tier": "powerful",
+      "agentTypes": [
+        "grok"
+      ],
+      "isDefault": true,
+      "capabilities": {
+        "reasoning": true,
+        "toolUse": true,
+        "supportsStreaming": false,
+        "supportsTemperature": true
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "grok-cli",
+        "detectedAt": "2026-11-09T14:46:49.647Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "xai",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 6,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 69.99,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-08-12"
+    },
+    {
+      "id": "grok-4.5",
+      "provider": "xai",
+      "classification": "reasoning",
+      "label": "Grok 4.5",
+      "description": "xAI Grok 4.5: listed by the Grok CLI (`grok models`, 12 Nov 2026), and by the xAI API for this account.",
+      "tier": "powerful",
+      "agentTypes": [
+        "grok"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "reasoning": true,
+        "toolUse": true,
+        "supportsStreaming": false,
+        "supportsTemperature": true
+      },
+      "integration": {
+        "status": "full",
+        "interfaceType": "grok-cli",
+        "detectedAt": "2026-11-09T14:46:49.647Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "xai",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 6,
+          "blendedPer1m": 3,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 86.99,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": null,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-07-08"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "apiId": "gpt-6.1-terra",
+      "provider": "openai",
+      "classification": "reasoning",
+      "label": "GPT-6.1 Terra",
+      "description": "GPT-6.1 Terra Codex model.",
+      "tier": "fast",
+      "agentTypes": [
+        "codex"
+      ],
+      "capabilities": {
+        "contextWindow": 500000,
+        "maxOutputTokens": 128000,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true,
+        "supportsStreaming": true,
+        "supportsTemperature": false,
+        "inputModes": [
+          "text",
+          "image"
+        ]
+      },
+      "agentType": "codex",
+      "harness": "codex",
+      "isDefault": false,
+      "integration": {
+        "status": "full",
+        "interfaceType": "codex",
+        "detectedAt": "2026-11-14T10:18:09.011Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 1,
+          "outPer1m": 5,
+          "blendedPer1m": 2,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 1,
+            "outPer1m": 5,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 66.04,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 51.4,
+          "rank": 15,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 17,
+          "score": 64.7
+        },
+        "contextWindow": 500000,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-26"
+    },
+    {
+      "id": "gemini-pro-orchestrator",
+      "apiId": "gemini-pro-orchestrator",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Orchestrator (Carbon)",
+      "description": "Orchestrator (Carbon), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 48.57,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 60.1,
+          "rank": 4,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 13,
+          "score": 65.8
+        },
+        "contextWindow": 1048576,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
+    },
+    {
+      "id": "gemini-pro-orchestrator-argon",
+      "apiId": "gemini-pro-orchestrator-argon",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Orchestrator (Argon)",
+      "description": "Orchestrator (Argon), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 79.78,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 50.5,
+          "rank": 17,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 23,
+          "score": 59
+        },
+        "contextWindow": 1048576,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-09-30"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "opus",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-opus-5-5-low",
+      "label": "Claude Opus 5.5 (Low)",
+      "isDefault": false,
+      "apiId": "claude-opus-5-5-low",
+      "tier": "fast",
+      "description": "Claude Opus 5.5 (Low), as listed by the Antigravity CLI (agy models).",
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 107.36,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 34.8,
+          "rank": 25,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 26,
+          "score": 56.7
+        },
+        "contextWindow": null,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "opus",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-opus-5-5-medium",
+      "label": "Claude Opus 5.5 (Medium)",
+      "apiId": "claude-opus-5-5-medium",
+      "tier": "balanced",
+      "description": "Claude Opus 5.5 (Medium), as listed by the Antigravity CLI (agy models).",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 105.57,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 48.3,
+          "rank": 18,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 18,
+          "score": 63.9
+        },
+        "contextWindow": null,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "opus",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-opus-5-5-high",
+      "label": "Claude Opus 5.5 (High)",
+      "apiId": "claude-opus-5-5-high",
+      "tier": "powerful",
+      "description": "Claude Opus 5.5 (High), as listed by the Antigravity CLI (agy models).",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 109.4,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 51.8,
+          "rank": 14,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 12,
+          "score": 67.1
+        },
+        "contextWindow": null,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-22"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "sonnet",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-sonnet-5-5-low",
+      "label": "Claude Sonnet 5.5 (Low)",
+      "apiId": "claude-sonnet-5-5-low",
+      "tier": "fast",
+      "description": "Claude Sonnet 5.5 (Low), as listed by the Antigravity CLI (agy models).",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 133.84,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 25.6,
+          "rank": 32,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 30,
+          "score": 49.8
+        },
+        "contextWindow": null,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-28"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "sonnet",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-sonnet-5-5-medium",
+      "label": "Claude Sonnet 5.5 (Medium)",
+      "apiId": "claude-sonnet-5-5-medium",
+      "tier": "balanced",
+      "description": "Claude Sonnet 5.5 (Medium), as listed by the Antigravity CLI (agy models).",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 142.63,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 30.9,
+          "rank": 27,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 27,
+          "score": 54.7
+        },
+        "contextWindow": null,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-28"
+    },
+    {
+      "provider": "anthropic",
+      "classification": "sonnet",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "claude-sonnet-5-5-high",
+      "label": "Claude Sonnet 5.5 (High)",
+      "apiId": "claude-sonnet-5-5-high",
+      "tier": "powerful",
+      "description": "Claude Sonnet 5.5 (High), as listed by the Antigravity CLI (agy models).",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "anthropic",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 140.94,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 41.5,
+          "rank": 21,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 22,
+          "score": 61.2
+        },
+        "contextWindow": null,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2026-09-28"
+    },
+    {
+      "provider": "openai",
+      "classification": "reasoning",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "id": "gpt-oss-120b-medium",
+      "label": "GPT-OSS 120B (Medium)",
+      "isDefault": false,
+      "apiId": "gpt-oss-120b-medium",
+      "tier": "balanced",
+      "description": "GPT-OSS 120B (Medium), as listed by the Antigravity CLI (agy models).",
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 0.15,
+          "outPer1m": 0.6,
+          "blendedPer1m": 0.2625,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "low",
+        "speed": {
+          "outputTokensPerSecond": 194.84,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 3.8,
+          "rank": 35,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 36,
+          "score": 30
+        },
+        "contextWindow": null,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text only is known; nothing states the rest"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": null,
+        "local": false
+      },
+      "releaseDate": "2025-08-05"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "apiId": "gpt-6.2-sol",
+      "provider": "openai",
+      "classification": "reasoning",
+      "label": "GPT-6.2-Sol",
+      "description": "Fast, go-to model for coding and everyday work.",
+      "tier": "balanced",
+      "agentTypes": [
+        "codex"
+      ],
+      "capabilities": {
+        "contextWindow": 500000,
+        "maxOutputTokens": 128000,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true,
+        "supportsStreaming": true,
+        "supportsTemperature": false,
+        "thinkingModes": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "inputModes": [
+          "text",
+          "image"
+        ]
+      },
+      "agentType": "codex",
+      "harness": "codex",
+      "isDefault": false,
+      "integration": {
+        "status": "full",
+        "interfaceType": "codex",
+        "detectedAt": "2026-11-17T20:53:54.386Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 2,
+          "outPer1m": 10,
+          "blendedPer1m": 4,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 2,
+            "outPer1m": 10,
+            "agrees": true
+          }
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 64.21,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 57.3,
+          "rank": 8,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 1,
+          "score": 74.1
+        },
+        "contextWindow": 500000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "effortsSource": "runtime list",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-17"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "apiId": "gpt-6.2-astra",
+      "provider": "openai",
+      "classification": "reasoning",
+      "label": "GPT-6.2-Astra",
+      "description": "Our most capable model for complex coding and professional work.",
+      "tier": "powerful",
+      "agentTypes": [
+        "codex"
+      ],
+      "capabilities": {
+        "contextWindow": 272000,
+        "maxOutputTokens": 128000,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true,
+        "supportsStreaming": true,
+        "supportsTemperature": false,
+        "thinkingModes": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "inputModes": [
+          "text",
+          "image"
+        ]
+      },
+      "agentType": "codex",
+      "harness": "codex",
+      "isDefault": false,
+      "integration": {
+        "status": "full",
+        "interfaceType": "codex",
+        "detectedAt": "2026-11-17T20:53:54.386Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "full",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "openai",
+        "price": {
+          "inPer1m": 8,
+          "outPer1m": 40,
+          "blendedPer1m": 16,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": {
+            "source": "litellm",
+            "inPer1m": 8,
+            "outPer1m": 40,
+            "agrees": true
+          }
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 44.6,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 62.2,
+          "rank": 2,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 9,
+          "score": 69.4
+        },
+        "contextWindow": 272000,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "effortsSource": "runtime list",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [],
+          "source": "runtime list"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-11-17"
+    },
+    {
+      "id": "gemini-4-neon-high",
+      "apiId": "gemini-4-neon-high",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Neon (High)",
+      "description": "Gemini 4 Neon (High), as listed by the Antigravity CLI (agy models).",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-11-18",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 3,
+          "outPer1m": 15,
+          "blendedPer1m": 6,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 101.73,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 59.8,
+          "rank": 5,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 2,
+          "score": 73.9
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-4-neon-xhigh",
+      "apiId": "gemini-4-neon-xhigh",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Neon (XHigh)",
+      "description": "Gemini 4 Neon (XHigh), as listed by the Antigravity CLI (agy models).",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-11-18",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 3,
+          "outPer1m": 15,
+          "blendedPer1m": 6,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 85.08,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 61.5,
+          "rank": 3,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 6,
+          "score": 71.6
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "xhigh"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-4-neon-medium",
+      "apiId": "gemini-4-neon-medium",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Neon (Medium)",
+      "description": "Gemini 4 Neon (Medium), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-11-18",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 3,
+          "outPer1m": 15,
+          "blendedPer1m": 6,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 95.39,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 54.9,
+          "rank": 10,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 3,
+          "score": 73.5
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-4-neon-low",
+      "apiId": "gemini-4-neon-low",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 4 Neon (Low)",
+      "description": "Gemini 4 Neon (Low), as listed by the Antigravity CLI (agy models).",
+      "tier": "fast",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-11-18",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 3,
+          "outPer1m": 15,
+          "blendedPer1m": 6,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 94.2,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 44.1,
+          "rank": 20,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 14,
+          "score": 65.6
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-pro-orchestrator-neon",
+      "apiId": "gemini-pro-orchestrator-neon",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Orchestrator (Neon)",
+      "description": "Orchestrator (Neon), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": null,
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": null,
+        "priceTier": null,
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 1048576,
+        "efforts": [],
+        "effortsSource": null,
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-3.8-flash-high",
+      "apiId": "gemini-3.8-flash-high",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (High)",
+      "description": "Gemini 3.8 Flash (High), as listed by the Antigravity CLI (agy models).",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-09-02",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 99.83,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 30.7,
+          "rank": 28,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 33,
+          "score": 44.5
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-3.8-flash-medium",
+      "apiId": "gemini-3.8-flash-medium",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (Medium)",
+      "description": "Gemini 3.8 Flash (Medium), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-09-02",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 101.86,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 30.1,
+          "rank": 29,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 32,
+          "score": 45.2
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      }
+    },
+    {
+      "id": "gemini-3.8-flash-low",
+      "apiId": "gemini-3.8-flash-low",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (Low)",
+      "description": "Gemini 3.8 Flash (Low), as listed by the Antigravity CLI (agy models).",
+      "tier": "fast",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "releaseDate": "2026-09-02",
+      "isDefault": false,
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 79.84,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 22.5,
+          "rank": 34,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 35,
+          "score": 36
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
       }
     }
   ],
-  "updatedAt": "2026-10-19T08:37:58.593377+00:00",
-  "version": "1.5.0"
+  "updatedAt": "2026-11-26T12:40:14.000Z",
+  "version": "1.5.0",
+  "roleDefaults": {
+    "team-lead": {
+      "claude": "sonnet",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "backend-dev": {
+      "claude": "sonnet",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "frontend-dev": {
+      "claude": "sonnet",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "researcher": {
+      "claude": "haiku",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "integration-agent": {
+      "claude": "sonnet",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "axiom": {
+      "claude": "haiku",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    },
+    "_default": {
+      "claude": "sonnet",
+      "gemini": "gemini-4-hydrogen-high",
+      "grok": "grok-4.6"
+    }
+  }
 }

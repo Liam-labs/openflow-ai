@@ -86,8 +86,8 @@ export function resolveRelativePath(
   // POSIX join + normalise. `path.posix.normalize` collapses `..` segments;
   // `path.posix.join` does the same. Use both via a single `posix.resolve`
   // anchored at the project path.
-  const projectRoot = path.posix.resolve(channelProjectPath);
-  const joined = path.posix.resolve(projectRoot, cleanRelative);
+  const projectRoot = path.posix.resolve(/*turbopackIgnore: true*/ channelProjectPath);
+  const joined = path.posix.resolve(/*turbopackIgnore: true*/ projectRoot, cleanRelative);
 
   // Defence-in-depth: the joined path MUST be inside projectRoot, with a path
   // separator at the boundary so that `/home/user/projectX` doesn't escape into

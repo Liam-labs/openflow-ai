@@ -21,7 +21,7 @@ const bearer = (key: string) => ({ Authorization: `Bearer ${key}` });
 export const PROBES: Record<KeyTestId, Probe> = {
   openrouter: { provider: 'OpenRouter', url: 'https://openrouter.ai/api/v1/auth/key', header: bearer },
   xai: { provider: 'xAI', url: 'https://api.x.ai/v1/models', header: bearer },
-  deepseek: { provider: 'DeepSeek', url: 'https://api.deepseek.com/models', header: bearer },
+  deepseek: { provider: 'OpenRouter (DeepSeek via Nebius FP4)', url: 'https://openrouter.ai/api/v1/auth/key', header: bearer },
   openai: { provider: 'OpenAI', url: 'https://api.openai.com/v1/models', header: bearer },
   replicate: { provider: 'Replicate', url: 'https://api.replicate.com/v1/account', header: bearer },
   typesafe: { provider: 'TypeSafe', url: 'https://api.typesafe.ai/v1/models', header: bearer },

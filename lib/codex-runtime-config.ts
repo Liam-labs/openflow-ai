@@ -276,7 +276,7 @@ export async function findActiveCodexProfileName(
     seen.add(current);
 
     try {
-      const cmdline = (await fs.readFile(path.join(procRoot, String(current), 'cmdline'), 'utf8'))
+      const cmdline = (await fs.readFile(path.join(/*turbopackIgnore: true*/ procRoot, String(current), 'cmdline'), 'utf8'))
         .split('\0')
         .filter(Boolean);
       const index = cmdline.lastIndexOf('--profile');
@@ -285,7 +285,7 @@ export async function findActiveCodexProfileName(
 
     try {
       const children = await fs.readFile(
-        path.join(procRoot, String(current), 'task', String(current), 'children'),
+        path.join(/*turbopackIgnore: true*/ procRoot, String(current), 'task', String(current), 'children'),
         'utf8',
       );
       for (const child of children.trim().split(/\s+/)) {
@@ -342,8 +342,8 @@ async function withSharedProfileRestored<T>(session: string, action: () => Promi
   const { stdout } = await tmuxRun(['display-message', '-p', '-t', session, '#{pane_pid}']);
   if (await findActiveCodexProfileName(Number(stdout.trim())) !== 'agentchat') return action();
 
-  const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
-  const profilePath = path.join(codexHome, 'agentchat.config.toml');
+  const codexHome = process.env.CODEX_HOME || path.join(/*turbopackIgnore: true*/ os.homedir(), '.codex');
+  const profilePath = path.join(/*turbopackIgnore: true*/ codexHome, 'agentchat.config.toml');
 
   return withProfileApplyLock(async () => {
     const before = await fs.readFile(profilePath, 'utf8');

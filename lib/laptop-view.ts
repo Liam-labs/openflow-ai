@@ -24,13 +24,13 @@ const execFileAsync = promisify(execFile);
 export interface FilesRoot { id: string; desktopPath: string; viewPath: string }
 
 export class LaptopViewError extends Error {
-  constructor(message: string, readonly code: 'NOT_SHARED' | 'READ_ONLY' | 'NO_MEMORY' | 'UNAVAILABLE' | 'BAD_REGISTRY') { super(message); }
+  constructor(message: string, readonly code: 'NOT_SHARED' | 'READ_ONLY' | 'NO_MEMORY' | 'UNAVAILABLE' | 'BAD_REGISTRY', readonly shareDirectory?: string) { super(message); }
 }
 
 const ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
-export const filesRegistryPath = (): string => process.env.DEVFLOW_FILES_ROOTS || path.join(os.homedir(), '.config', 'devflow-files', 'roots.json');
-export const viewScriptPath = (): string => process.env.DEVFLOW_AGENT_VIEW || path.join(process.cwd(), 'scripts', 'devflow-agent-view');
+export const filesRegistryPath = (): string => process.env.DEVFLOW_FILES_ROOTS || path.join(/*turbopackIgnore: true*/ os.homedir(), '.config', 'devflow-files', 'roots.json');
+export const viewScriptPath = (): string => process.env.DEVFLOW_AGENT_VIEW || path.join(/*turbopackIgnore: true*/ process.cwd(), 'scripts', 'devflow-agent-view');
 
 /** The registered folders. Anything malformed is ignored, never guessed at. */
 export function parseRegistry(raw: unknown): FilesRoot[] {
@@ -82,7 +82,7 @@ export function shq(text: string): string {
  * the view and drops to that user. Agents move over one at a time: AGENT_USER_FILE names them, or says all. The file goes once all have moved.
  */
 export const AGENT_LAUNCH = '/usr/local/lib/devflow/agent-launch';
-export const agentUserFile = (): string => process.env.DEVFLOW_AGENT_USER_FILE || path.join(os.homedir(), '.config', 'devflow', 'agent-user.json');
+export const agentUserFile = (): string => process.env.DEVFLOW_AGENT_USER_FILE || path.join(/*turbopackIgnore: true*/ os.homedir(), '.config', 'devflow', 'agent-user.json');
 
 /** Whether this agent starts as devflow-agent. A missing or unreadable file means nobody does (today's launch). */
 export function runsAsAgentUser(agentName: string, raw: unknown = readAgentUserFile()): boolean {
@@ -93,7 +93,7 @@ export function runsAsAgentUser(agentName: string, raw: unknown = readAgentUserF
 }
 
 function readAgentUserFile(): unknown {
-  try { return JSON.parse(readFileSync(agentUserFile(), 'utf8')); } catch { return null; }
+  try { return JSON.parse(readFileSync(/*turbopackIgnore: true*/ agentUserFile(), 'utf8')); } catch { return null; }
 }
 
 /**
@@ -137,8 +137,8 @@ export const GIT_IDENTITY_SNIPPET =
 export interface ViewProbe { ok: boolean; message: string }
 export interface LaptopViewDeps {
   readRegistry: () => Promise<unknown>;
-  /** Runs `devflow-agent-view --roots ids --chdir wd -- /usr/bin/test -d wd -a -w wd` and reports its exit code and stderr. */
-  probe: (roots: string[], workingDirectory: string) => Promise<{ code: number; stderr: string }>;
+  /** Checks resolved coverage and write access inside the view, returning its canonical directory. */
+  probe: (roots: string[], workingDirectory: string) => Promise<{ code: number; stderr: string; resolvedDirectory?: string }>;
   /** Asks the desktop to share this agent's working folder and memory folder (hostd op "share-agent"). Throws with a plain reason if it cannot. */
   /** The answer may carry the REAL folder when the one asked about goes through a link (a project registered under ~/Games/X -> /mnt/e/...). */
   requestShare?: (input: { agentName: string; workingDirectory: string }) => Promise<{ workingDirectory?: string } | void>;
@@ -152,15 +152,27 @@ export interface LaptopViewDeps {
 export const SHARE_WAIT_MS = 45_000;
 const SHARE_POLL_MS = 2_000;
 
+/** Runs inside the view: a link into an unshared host folder must not satisfy availability. */
+export function checkedDirectoryCommand(directory: string, sharedRoots: string[]): string[] {
+  const script = `import json, os, sys\nrequested = sys.argv[1]\nresolved = os.path.realpath(requested)\nroots = sys.argv[2:]\nif not any(resolved == root or resolved.startswith(root.rstrip('/') + '/') for root in roots):\n    print('resolved folder is outside the selected shared roots: ' + requested, file=sys.stderr)\n    sys.exit(3)\nif not os.path.isdir(requested) or not os.access(requested, os.W_OK):\n    sys.exit(1)\nprint(json.dumps({'resolvedDirectory': resolved}))\n`;
+  return ['/usr/bin/python3', '-c', script, directory, ...sharedRoots];
+}
+
 export const defaultDeps: LaptopViewDeps = {
   readRegistry: async () => {
-    try { return JSON.parse(await readFile(filesRegistryPath(), 'utf8')); } catch { return null; }
+    try { return JSON.parse(await readFile(/*turbopackIgnore: true*/ filesRegistryPath(), 'utf8')); } catch { return null; }
   },
   probe: async (roots, workingDirectory) => {
     try {
-      await execFileAsync('python3', [viewScriptPath(), '--roots', roots.join(','), '--chdir', workingDirectory, '--', '/usr/bin/test', '-d', workingDirectory, '-a', '-w', workingDirectory],
+      const registry = parseRegistry(JSON.parse(await readFile(/*turbopackIgnore: true*/ filesRegistryPath(), 'utf8')));
+      const selected = roots.map(id => registry.find(root => root.id === id));
+      if (selected.some(root => !root)) return { code: 3, stderr: 'A selected desktop folder is no longer registered.' };
+      const command = checkedDirectoryCommand(workingDirectory, selected.map(root => root!.desktopPath));
+      const { stdout } = await execFileAsync('python3', [viewScriptPath(), '--roots', roots.join(','), '--chdir', workingDirectory, '--', ...command],
         { timeout: 20_000 });
-      return { code: 0, stderr: '' };
+      const resolvedDirectory = JSON.parse(stdout).resolvedDirectory;
+      if (typeof resolvedDirectory !== 'string' || !path.posix.isAbsolute(resolvedDirectory)) return { code: 3, stderr: 'The view did not report its resolved folder.' };
+      return { code: 0, stderr: '', resolvedDirectory };
     } catch (error) {
       const e = error as { code?: number | string; stderr?: string; killed?: boolean };
       return { code: typeof e.code === 'number' ? e.code : 99, stderr: String(e.stderr ?? (e.killed ? 'timed out' : '')).trim() };
@@ -175,30 +187,69 @@ export const defaultDeps: LaptopViewDeps = {
 };
 
 /** `workingDirectory` is the folder to start in: the one asked for, or its real folder when that went through a link on the desktop. */
-export interface LaptopLaunch { roots: string[]; wrap: (command: string) => string; workingDirectory: string; asAgentUser?: boolean }
+export interface LaptopLaunch { roots: string[]; wrap: (command: string) => string; workingDirectory: string; sharedWorkingDirectory: string; projectPath?: string | null; asAgentUser?: boolean }
 
-type ViewCheck = { ok: true; ids: string[] } | { ok: false; error: LaptopViewError };
+type ViewCheck = { ok: true; ids: string[]; sharedWorkingDirectory: string; workingDirectory: string; projectPath: string | null } | { ok: false; error: LaptopViewError };
 
 /** Whether asking the desktop to share the agent's folders could fix this failure. A desktop that is off or asleep is not fixable that way. */
 const fixableByShare = (error: LaptopViewError): boolean => error.code === 'NOT_SHARED' || error.code === 'NO_MEMORY' || error.code === 'READ_ONLY';
 
-async function checkView(input: { workingDirectory: string; projectPath?: string | null; agentName: string }, deps: LaptopViewDeps): Promise<ViewCheck> {
+/**
+ * One look at a mount can say "empty" or "not available" for a moment while the share is busy or restarting (15 Nov 2026, 23:53 UTC: a live mount answered
+ * with an empty listing, SG-1's start was refused with "not available: empty", and the same mount had 80 entries a few seconds later). So a folder that
+ * is not available is looked at three times, four seconds apart, before the start is refused.
+ */
+export const PROBE_TRIES = 3;
+export const PROBE_RETRY_MS = 4_000;
+const notAvailable = (r: { code: number; stderr: string }) => r.code !== 0 && /not available/i.test(r.stderr);
+
+async function checkView(input: { workingDirectory: string; projectPath?: string | null; agentName: string }, deps: LaptopViewDeps, resolvedOnce = false): Promise<ViewCheck> {
   const registry = parseRegistry(await deps.readRegistry());
   const plan = chooseViewRoots(registry, input);
-  if (plan.work.length === 0) {
+  const wd = path.posix.normalize(input.workingDirectory);
+  const project = input.projectPath ? path.posix.normalize(input.projectPath) : null;
+  const containing = plan.work.filter(r => within(r.desktopPath, wd)).sort((a, b) => b.desktopPath.length - a.desktopPath.length);
+  if (!containing.length) {
     return { ok: false, error: new LaptopViewError(`${input.workingDirectory} is not in a folder the desktop shares. On the desktop, run: devflow-share agent ${input.agentName} ${input.workingDirectory}`, 'NOT_SHARED') };
+  }
+  if (project && !plan.work.some(r => within(r.desktopPath, project))) {
+    return { ok: false, error: new LaptopViewError(`The project folder ${project} is not shared by the desktop.`, 'NOT_SHARED', project) };
   }
   if (!plan.memory) {
     return { ok: false, error: new LaptopViewError(`${input.agentName}'s memory folder is not shared yet, so it would start without its memory. On the desktop, run: devflow-share agent ${input.agentName} ${input.workingDirectory}`, 'NO_MEMORY') };
   }
   const ids = plan.roots.map(r => r.id);
-  const result = await deps.probe(ids, input.workingDirectory);
-  if (result.code !== 0) {
-    if (/not available/i.test(result.stderr)) return { ok: false, error: new LaptopViewError(`A desktop folder this agent needs is not available (the desktop may be off or asleep): ${result.stderr.replace(/^devflow-agent-view:\s*/, '')}`, 'UNAVAILABLE') };
-    if (result.code === 1) return { ok: false, error: new LaptopViewError(`${input.workingDirectory} cannot be written from here, so ${input.agentName} could not keep its notes. On the desktop, run: devflow-share agent ${input.agentName} ${input.workingDirectory}`, 'READ_ONLY') };
-    return { ok: false, error: new LaptopViewError(`The desktop folders could not be checked: ${result.stderr || 'no answer'}`, 'UNAVAILABLE') };
+  let resolvedWorkingDirectory = wd;
+  let resolvedProjectPath = project;
+  for (const directory of [...new Set([wd, ...(project ? [project] : [])])]) {
+    let result = await deps.probe(ids, directory);
+    const sleep = deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+    for (let n = 1; n < PROBE_TRIES && notAvailable(result); n++) {
+      await sleep(PROBE_RETRY_MS);
+      result = await deps.probe(ids, directory);
+    }
+    if (result.code !== 0) {
+      if (notAvailable(result)) return { ok: false, error: new LaptopViewError(`A desktop folder this agent needs is not answering after ${PROBE_TRIES} tries over ${((PROBE_TRIES - 1) * PROBE_RETRY_MS) / 1000} seconds (the share may be restarting, or the desktop may be off or asleep): ${result.stderr.replace(/^devflow-agent-view:\s*/, '')}`, 'UNAVAILABLE') };
+      if (result.code === 1) return { ok: false, error: new LaptopViewError(`${directory} cannot be written from here, so ${input.agentName} could not keep its work. On the desktop, run: devflow-share agent ${input.agentName} ${directory}`, 'READ_ONLY', directory) };
+      return { ok: false, error: new LaptopViewError(`The desktop folders could not be checked: ${result.stderr || 'no answer'}`, 'UNAVAILABLE') };
+    }
+    if (result.resolvedDirectory) {
+      if (directory === wd) resolvedWorkingDirectory = result.resolvedDirectory;
+      if (directory === project) resolvedProjectPath = result.resolvedDirectory;
+    }
   }
-  return { ok: true, ids };
+  if (resolvedWorkingDirectory !== wd || resolvedProjectPath !== project) {
+    if (resolvedOnce) return { ok: false, error: new LaptopViewError('The shared folder changed while its resolved path was being checked.', 'UNAVAILABLE') };
+    // Select and check the canonical cwd's memory too. A link must not retain
+    // the old path's transcript share after the runtime cwd changes.
+    return checkView({ ...input, workingDirectory: resolvedWorkingDirectory, projectPath: resolvedProjectPath }, deps, true);
+  }
+  const root = plan.work.filter(r => within(r.desktopPath, resolvedWorkingDirectory)).sort((a, b) => b.desktopPath.length - a.desktopPath.length)[0];
+  if (!root || (resolvedProjectPath && !plan.work.some(r => within(r.desktopPath, resolvedProjectPath!)))) {
+    return { ok: false, error: new LaptopViewError('The resolved working or project folder is outside the selected shared roots.', 'UNAVAILABLE') };
+  }
+  const mounts = process.env.DEVFLOW_FILES_MOUNTS || path.join(/*turbopackIgnore: true*/ os.homedir(), '.local', 'share', 'devflow-desktop');
+  return { ok: true, ids, workingDirectory: resolvedWorkingDirectory, projectPath: resolvedProjectPath, sharedWorkingDirectory: path.join(/*turbopackIgnore: true*/ mounts, root.id, path.posix.relative(root.desktopPath, resolvedWorkingDirectory)) };
 }
 
 /**
@@ -213,30 +264,38 @@ export async function prepareLaptopLaunch(
 ): Promise<LaptopLaunch> {
   let want = input;
   let result = await checkView(want, deps);
-  if (!result.ok && fixableByShare(result.error) && deps.requestShare) {
+  const requested = new Set<string>();
+  while (!result.ok && fixableByShare(result.error) && deps.requestShare) {
+    const directory = result.error.shareDirectory || want.workingDirectory;
+    if (requested.has(directory)) break;
+    requested.add(directory);
     const sleep = deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
     const now = deps.now ?? Date.now;
     const first = result.error;
     try {
-      const shared = await deps.requestShare({ agentName: input.agentName, workingDirectory: input.workingDirectory });
+      const shared = await deps.requestShare({ agentName: input.agentName, workingDirectory: directory });
       // The desktop shares REAL folders. When the folder asked about went through a link there, everything from here on (the registry match,
       // the check, the start folder) uses the real one, as the agent's memory is kept under that path too.
       if (shared && typeof shared.workingDirectory === 'string' && shared.workingDirectory.startsWith('/')) {
-        want = { ...input, workingDirectory: path.posix.normalize(shared.workingDirectory) };
+        const real = path.posix.normalize(shared.workingDirectory);
+        if (directory === want.workingDirectory) want = { ...want, workingDirectory: real, ...(want.projectPath === directory ? { projectPath: real } : {}) };
+        else want = { ...want, projectPath: real };
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      throw new LaptopViewError(`${first.message} (Asking the desktop to share it automatically failed: ${reason})`, first.code);
+      throw new LaptopViewError(`${first.message} (Asking the desktop to share it automatically failed: ${reason})`, first.code, directory);
     }
     const deadline = now() + SHARE_WAIT_MS;
     do {
       await sleep(SHARE_POLL_MS);
       result = await checkView(want, deps);
+      if (!result.ok && fixableByShare(result.error) && (result.error.shareDirectory || want.workingDirectory) !== directory) break;
     } while (!result.ok && now() < deadline && (fixableByShare(result.error) || result.error.code === 'UNAVAILABLE'));
   }
   if (!result.ok) throw result.error;
+  want = { ...want, workingDirectory: result.workingDirectory, projectPath: result.projectPath };
   const ids = result.ids;
   const asAgentUser = (deps.runsAsAgentUser ?? runsAsAgentUser)(input.agentName);
   const wrap = asAgentUser ? wrapLaunchAsAgentUser : wrapLaunchForView;
-  return { roots: ids, workingDirectory: want.workingDirectory, asAgentUser, wrap: command => wrap({ command: `${LAPTOP_AGENT_ENV_PREFIX} export DEVFLOW_AGENT_NAME=${/^[A-Za-z0-9._-]+$/.test(input.agentName) ? input.agentName : shq(input.agentName)}; ${GIT_IDENTITY_SNIPPET} ${command}`, roots: ids, workingDirectory: want.workingDirectory }) };
+  return { roots: ids, workingDirectory: want.workingDirectory, sharedWorkingDirectory: result.sharedWorkingDirectory, projectPath: want.projectPath, asAgentUser, wrap: command => wrap({ command: `${LAPTOP_AGENT_ENV_PREFIX} export DEVFLOW_AGENT_NAME=${/^[A-Za-z0-9._-]+$/.test(input.agentName) ? input.agentName : shq(input.agentName)}; ${GIT_IDENTITY_SNIPPET} ${command}`, roots: ids, workingDirectory: want.workingDirectory }) };
 }

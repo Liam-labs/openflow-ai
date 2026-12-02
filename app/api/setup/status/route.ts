@@ -40,7 +40,7 @@ export const GET = tracked('/api/setup/status', async (request: NextRequest) => 
   // integrations step with its API keys) goes only to a caller with a token or a trusted same-machine request.
   const trusted = (await requireAuthOrLocal(request, 'read')) === null;
   // Check each step's config file
-  const bridgeConfigPath = path.join(path.dirname(DataPaths.user.profile), 'bridge-config.json');
+  const bridgeConfigPath = path.join(/*turbopackIgnore: true*/ path.dirname(DataPaths.user.profile), 'bridge-config.json');
   const [hasProfile, hasCredentials, hasIntegrations, hasTeam, hasBridgeConfig] =
     await Promise.all([
       fileExists(DataPaths.user.profile),
@@ -100,7 +100,7 @@ export const GET = tracked('/api/setup/status', async (request: NextRequest) => 
   steps[5] = { complete: hasBridgeConfig };
 
   // Check for explicit completion marker (set by /api/setup/complete or manually)
-  const markerPath = path.join(path.dirname(DataPaths.user.profile), 'setup-complete.json');
+  const markerPath = path.join(/*turbopackIgnore: true*/ path.dirname(DataPaths.user.profile), 'setup-complete.json');
   const hasMarker = await fileExists(markerPath);
 
   // Find first incomplete step

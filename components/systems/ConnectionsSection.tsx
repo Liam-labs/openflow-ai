@@ -8,6 +8,7 @@ import type { ColumnDef } from './DataTable';
 import type { Connection, McpServerEntry, ConnectionsData, ConnectionHealthResult } from '@/lib/types';
 import type { SystemsNavState } from './systems-types';
 import { connectionBadge, authLabel } from '@/lib/connection-status';
+import { useEventStreamContext } from '@/lib/contexts/EventStreamContext';
 import { ConnectorsPanel } from '@/components/connectors/ConnectorsPanel';
 import { SignInWizard } from '@/components/wizards/SignInWizard';
 import { TailscaleWizard } from '@/components/wizards/TailscaleWizard';
@@ -254,6 +255,10 @@ export function ConnectionsSection({ onNavigate }: ConnectionsSectionProps) {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // A service reported a new state: read the list again, so the badge and the words change without a reload.
+  const { subscribe } = useEventStreamContext();
+  useEffect(() => subscribe('connection:changed', () => { void fetchData(); }), [subscribe, fetchData]);
 
   const handleTest = useCallback(async (id: string, _isMcp: boolean) => {
     setTesting(prev => new Set(prev).add(id));

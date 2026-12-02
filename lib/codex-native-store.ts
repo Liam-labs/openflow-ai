@@ -371,7 +371,7 @@ async function openOwnedRegularFile(filePath: string) {
 async function writePrivateJsonFile(filePath: string, value: unknown): Promise<void> {
   const directory = path.dirname(filePath);
   const tempPath = path.join(
-    directory,
+    /*turbopackIgnore: true*/ directory,
     `.${path.basename(filePath)}.${process.pid}.${randomUUID()}.tmp`,
   );
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
@@ -401,7 +401,7 @@ async function writePrivateJsonFile(filePath: string, value: unknown): Promise<v
 }
 
 export function createCodexNativeStore(options: CodexNativeStoreOptions = {}) {
-  const filePath = options.filePath ?? path.join(DataPaths.base, 'codex-native-bridge.json');
+  const filePath = options.filePath ?? path.join(/*turbopackIgnore: true*/ DataPaths.base, 'codex-native-bridge.json');
   const maxBindings = Math.max(1, options.maxBindings ?? DEFAULT_MAX_BINDINGS);
   const maxDeliveries = Math.max(1, options.maxDeliveries ?? DEFAULT_MAX_DELIVERIES);
   const maxPairings = Math.max(1, options.maxPairings ?? DEFAULT_MAX_PAIRINGS);

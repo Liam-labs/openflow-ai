@@ -42,13 +42,13 @@ const execFileP = promisify(execFile);
 // ============================================================================
 
 const SYNC_PY = path.join(
-  getDevflowHome(),
+  /*turbopackIgnore: true*/ getDevflowHome(),
   'data',
   'scaffolding',
   'sync.py',
 );
-const HOOK_EVENTS = path.join(DataPaths.appData, 'hook-events.jsonl');
-const SYNC_EVENTS = path.join(DataPaths.appData, 'scaffolding-sync-events.jsonl');
+const HOOK_EVENTS = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'hook-events.jsonl');
+const SYNC_EVENTS = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'scaffolding-sync-events.jsonl');
 const STALE_HOOK_DAYS = parseInt(process.env.STALE_HOOK_DAYS ?? '7', 10);
 const VERIFY_TIMEOUT_MS = 30_000;
 
@@ -105,7 +105,7 @@ export interface ManifestSummary {
   filesDrift: number;
   filesMissing: number;
   /** Seed-only entries (overwrite:false) that have diverged on disk.
-   *  Expected — the agent owns these (Expertise.md, handoff.md, .mcp.json).
+   *  Expected — the agent owns these (Expertise.md, .mcp.json).
    *  Does NOT count toward drift alarms. */
   filesAgentOwned: number;
   hooksActive: number;
@@ -370,7 +370,7 @@ interface SettingsHooksFile {
 export async function loadConfiguredHooks(
   workingDir: string,
 ): Promise<Array<{ name: string; event: string; command: string }>> {
-  const settingsPath = path.join(workingDir, '.claude', 'settings.json');
+  const settingsPath = path.join(/*turbopackIgnore: true*/ workingDir, '.claude', 'settings.json');
   let settings: SettingsHooksFile;
   try {
     const raw = await fs.readFile(settingsPath, 'utf8');

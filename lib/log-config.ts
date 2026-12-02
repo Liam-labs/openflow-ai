@@ -69,7 +69,7 @@ export const DEFAULT_LOGGING_CONFIG: LoggingConfig = {
 // ============================================
 
 const CONFIG_PATH = path.join(
-  appRoot(),
+  /*turbopackIgnore: true*/ appRoot(),
   process.env.DEVFLOW_APP_DATA_DIR || process.env.DEVFLOW_DATA_DIR || '.AppData',
   'logging-config.json',
 );

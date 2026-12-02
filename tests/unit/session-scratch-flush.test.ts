@@ -8,9 +8,8 @@ import {
   writeFileSync,
   readFileSync,
   mkdirSync,
-  appendFileSync,
 } from 'node:fs';
-import { tmpdir, homedir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -68,41 +67,17 @@ describe('flush.sh', () => {
     rmSync(fakeHome, { recursive: true, force: true });
   });
 
-  // ------- Empty buffer -------
-  it('empty buffer → no-op, target unchanged, buffer still empty', () => {
-    const todayDir = join(agentDir, 'logs');
-    mkdirSync(todayDir, { recursive: true });
-    const today = join(todayDir, 'today.md');
-    writeFileSync(today, '# existing\n');
-    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    expect(result.status).toBe(0);
-    expect(readFileSync(today, 'utf8')).toBe('# existing\n');
-    expect(statSync(join(agentDir, '.session-scratch', 'journal.md')).size).toBe(0);
-  });
-
-  // ------- Non-empty journal → append + truncate -------
-  it('non-empty journal buffer → appended to logs/today.md, buffer truncated', () => {
-    const todayDir = join(agentDir, 'logs');
-    mkdirSync(todayDir, { recursive: true });
-    const today = join(todayDir, 'today.md');
-    writeFileSync(today, '# Today\n\n');
-    const bufContent = '## 12:34 — test\n- bullet one\n- bullet two\n';
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), bufContent);
-    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    expect(result.status).toBe(0);
-    expect(readFileSync(today, 'utf8')).toBe('# Today\n\n' + bufContent);
-    expect(statSync(join(agentDir, '.session-scratch', 'journal.md')).size).toBe(0);
-  });
-
-  // ------- Target file does not exist → created -------
-  it('target file does not exist → created with buffer content', () => {
-    const bufContent = '## 13:00 — fresh day\n- first entry\n';
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), bufContent);
-    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    expect(result.status).toBe(0);
+  it('retired journal mode leaves existing files alone and creates no daily log', () => {
+    const journal = join(agentDir, '.session-scratch', 'journal.md');
     const today = join(agentDir, 'logs', 'today.md');
-    expect(existsSync(today)).toBe(true);
-    expect(readFileSync(today, 'utf8')).toBe(bufContent);
+    expect(existsSync(journal)).toBe(false);
+    writeFileSync(journal, 'old scratch entry\n');
+
+    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(journal, 'utf8')).toBe('old scratch entry\n');
+    expect(existsSync(today)).toBe(false);
   });
 
   // ------- memory buffer → derived MEMORY.md path -------
@@ -141,39 +116,34 @@ describe('flush.sh', () => {
   // ------- content formatting preserved (exact byte equality) -------
   it('buffer content formatting preserved (newlines, headers, bullets — exact byte)', () => {
     const buf = '## 14:22 — **bold title**\n- item 1\n  - nested\n- item 2\n\n```ts\ncode block\n```\n';
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), buf);
-    run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    const today = join(agentDir, 'logs', 'today.md');
+    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), buf);
+    run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
+    const today = memoryTarget;
     expect(readFileSync(today, 'utf8')).toBe(buf);
   });
 
-  // ------- all mode flushes all 3 -------
-  it('"all" mode flushes journal + memory + expertise in one call', () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'j\n');
+  // ------- all mode flushes both durable buffers -------
+  it('"all" mode flushes memory and expertise in one call', () => {
     writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'm\n');
     writeFileSync(join(agentDir, '.session-scratch', 'expertise-pending.md'), 'e\n');
     const result = run(['TestAgent', agentDir, 'all'], { HOME: fakeHome });
     expect(result.status).toBe(0);
-    expect(readFileSync(join(agentDir, 'logs', 'today.md'), 'utf8')).toBe('j\n');
     expect(readFileSync(memoryTarget, 'utf8')).toBe('m\n');
     expect(readFileSync(join(agentDir, 'Expertise.md'), 'utf8')).toBe('e\n');
-    expect(statSync(join(agentDir, '.session-scratch', 'journal.md')).size).toBe(0);
     expect(statSync(join(agentDir, '.session-scratch', 'memory-pending.md')).size).toBe(0);
     expect(statSync(join(agentDir, '.session-scratch', 'expertise-pending.md')).size).toBe(0);
   });
 
   it('default mode (no buffer arg) is "all"', () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'jj\n');
     writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'mm\n');
     const result = run(['TestAgent', agentDir], { HOME: fakeHome });
     expect(result.status).toBe(0);
-    expect(readFileSync(join(agentDir, 'logs', 'today.md'), 'utf8')).toBe('jj\n');
     expect(readFileSync(memoryTarget, 'utf8')).toBe('mm\n');
   });
 
   // ------- flock serialization -------
   it('concurrent flush attempts → second attempt skipped (flock non-blocking)', async () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'first-content\n');
+    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'first-content\n');
     const lockFile = join(agentDir, '.session-scratch', 'flush.lock');
     // Hold the lock from a sibling process for 2s.
     const holder = spawn('bash', ['-c', `flock -x "${lockFile}" -c 'sleep 2'`], {
@@ -181,10 +151,10 @@ describe('flush.sh', () => {
     });
     // Give the holder 200ms to actually grab the lock.
     await new Promise((r) => setTimeout(r, 200));
-    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
+    const result = run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
     expect(result.status).toBe(0);
     // Buffer should still have content — we skipped the flush.
-    expect(readFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'utf8')).toBe('first-content\n');
+    expect(readFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'utf8')).toBe('first-content\n');
     // flush.log should record the skip.
     const log = readFileSync(join(agentDir, '.session-scratch', 'flush.log'), 'utf8');
     expect(log).toMatch(/skip.*lock|lock.*skip/i);
@@ -194,31 +164,29 @@ describe('flush.sh', () => {
 
   // ------- atomic rename (byte equality) -------
   it('atomic rename pattern — target file byte-equals (old + buffer) after flush', () => {
-    const todayDir = join(agentDir, 'logs');
-    mkdirSync(todayDir, { recursive: true });
-    const today = join(todayDir, 'today.md');
-    const original = '# Today\n\n## 09:00 — morning\n- a\n- b\n';
-    writeFileSync(today, original);
+    mkdirSync(memoryTargetDir, { recursive: true });
+    const original = '# Memory\n\n## 09:00 — morning\n- a\n- b\n';
+    writeFileSync(memoryTarget, original);
     const buf = '## 10:30 — later\n- c\n';
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), buf);
-    run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    const actual = readFileSync(today, 'utf8');
+    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), buf);
+    run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
+    const actual = readFileSync(memoryTarget, 'utf8');
     expect(actual).toBe(original + buf);
     // No leftover tmp files
-    const leftovers = execFileSync('bash', ['-c', `ls "${todayDir}"/today.md.flush.*.tmp 2>/dev/null | wc -l`], { encoding: 'utf8' });
+    const leftovers = execFileSync('bash', ['-c', `ls "${memoryTargetDir}"/MEMORY.md.flush.*.tmp 2>/dev/null | wc -l`], { encoding: 'utf8' });
     expect(leftovers.trim()).toBe('0');
   });
 
   // ------- flush.log entries -------
   it('successful flush writes a log entry to .session-scratch/flush.log', () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'hi\n');
-    run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
+    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'hi\n');
+    run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
     const log = readFileSync(join(agentDir, '.session-scratch', 'flush.log'), 'utf8');
-    expect(log).toMatch(/flushed.*journal/i);
+    expect(log).toMatch(/flushed.*memory/i);
   });
 
   it('empty buffer does not pollute flush.log', () => {
-    run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
+    run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
     const logPath = join(agentDir, '.session-scratch', 'flush.log');
     const log = existsSync(logPath) ? readFileSync(logPath, 'utf8') : '';
     expect(log).not.toMatch(/flushed/i);
@@ -226,12 +194,12 @@ describe('flush.sh', () => {
 
   // ------- idempotency after flush -------
   it('running flush twice on already-empty buffer is a no-op', () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'one\n');
-    run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
-    const afterFirst = readFileSync(join(agentDir, 'logs', 'today.md'), 'utf8');
-    const result = run(['TestAgent', agentDir, 'journal'], { HOME: fakeHome });
+    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'one\n');
+    run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
+    const afterFirst = readFileSync(memoryTarget, 'utf8');
+    const result = run(['TestAgent', agentDir, 'memory'], { HOME: fakeHome });
     expect(result.status).toBe(0);
-    expect(readFileSync(join(agentDir, 'logs', 'today.md'), 'utf8')).toBe(afterFirst);
+    expect(readFileSync(memoryTarget, 'utf8')).toBe(afterFirst);
   });
 
   // ------- error paths -------

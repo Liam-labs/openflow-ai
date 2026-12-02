@@ -24,7 +24,7 @@ import type {
 
 const CATALOG_VERSION = '1.0.0';
 
-const CATALOG_PATH = path.join(DataPaths.appData, 'systems-catalog.json');
+const CATALOG_PATH = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'systems-catalog.json');
 
 const DEFAULT_CATALOG: SystemsCatalogFile = {
   version: CATALOG_VERSION,

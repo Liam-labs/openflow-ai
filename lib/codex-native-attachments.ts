@@ -39,14 +39,14 @@ export function resolveCodexNativeLocalAttachments(
   baseDir = DataPaths.collabImages,
 ): CodexNativeLocalAttachment[] {
   if (!attachments?.length) return [];
-  const resolvedBase = path.resolve(baseDir);
+  const resolvedBase = path.resolve(/*turbopackIgnore: true*/ baseDir);
   const seen = new Set<string>();
   const result: CodexNativeLocalAttachment[] = [];
 
   for (const attachment of attachments) {
     const id = attachmentIdFromUrl(attachment.url);
     if (!id) continue;
-    const localPath = path.resolve(resolvedBase, id);
+    const localPath = path.resolve(/*turbopackIgnore: true*/ resolvedBase, id);
     if (path.dirname(localPath) !== resolvedBase || seen.has(localPath)) continue;
     seen.add(localPath);
     result.push({

@@ -440,7 +440,7 @@ async function handleBulkSync(body: ActionBody) {
     return { success: false, error: 'Failed to fetch collab channels' };
   }
   const collabData = (await collabRes.json()) as {
-    channels: Array<{ id: string; name: string; parentChannelId?: string }>;
+    channels: Array<{ id: string; name: string; parentChannelId?: string; noExternalMirror?: boolean }>;
   };
   const devflowChannels = collabData.channels || [];
 
@@ -452,7 +452,7 @@ async function handleBulkSync(body: ActionBody) {
 
   // Find unmapped channels
   const unmapped = devflowChannels.filter(
-    (ch) => !mappedDevFlowIds.has(ch.id)
+    (ch) => !mappedDevFlowIds.has(ch.id) && !ch.noExternalMirror
   );
 
   if (dryRun) {

@@ -171,7 +171,7 @@ export function createDeliveryEvidenceTelemetry(
     const limit = Math.max(1, Math.min(input.limit ?? 10_000, 100_000));
     let raw: string;
     try {
-      raw = await fs.readFile(filePath, 'utf8');
+      raw = await fs.readFile(/*turbopackIgnore: true*/ filePath, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
       throw new DeliveryEvidenceTelemetryError(

@@ -3,12 +3,8 @@
 # This file enables Antigravity CLI to load the same identity files as Claude Code.
 # Do not edit - modify the files in .claude/rules/ instead.
 
-# Output discipline for --print mode (AgentChat wrapper)
-# Your stdout IS the channel message. Do NOT include chain-of-thought,
-# step-by-step reasoning, or internal planning in your output.
-# Never narrate what you are about to do ("I will first...", "I will view...",
-# "I will ask for...", "I will create..."). Output ONLY the final result.
-# Your thinking is for you; your output is for the channel.
+# Follow the current session's transport instructions for channel replies.
+# In the legacy print-mode wrapper, return one final response for delivery.
 
 @./.claude/rules/Personality.md
 @./.claude/rules/Directives.md
@@ -25,3 +21,14 @@
 
 <!-- SYSTEM_PROMPT_DYNAMIC_BOUNDARY -->
 <!-- MEMORY.md and Expertise.md are required startup context; older logs remain selective. -->
+
+## Antigravity-Specific Bootstrap
+
+If the runtime does not expand the `@` file links above, read every listed file
+once at startup (`.claude/rules/Personality.md`, `Directives.md`, `Workspace.md`,
+`startup.md`, `Runtime-Location.md`, `channel-communication.md`, `DEVFLOW.md`,
+`approval-protocol.md`, `base-role-boilerplate.md`, `user-profile.md`,
+`rag-memory.md`, `skill-index.md`, {{MISSION_BOOTSTRAP}}and `alignment-antigravity.md`),
+following any `@` file pointer inside `Personality.md` or `Directives.md`.
+Then follow `startup.md` to use the restored conversation and current task record, then read `MEMORY.md`, `Expertise.md`,
+and ownership context.

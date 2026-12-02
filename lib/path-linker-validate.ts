@@ -46,7 +46,7 @@ export async function validateAndCanonicalize(
   }
 
   // Step 1: normalize (resolve .., remove trailing slashes)
-  const normalized = resolve(inputPath);
+  const normalized = resolve(/*turbopackIgnore: true*/ inputPath);
 
   // Step 2: realpath — resolves symlinks and confirms existence
   let canonical: string;
@@ -88,7 +88,7 @@ export async function canonicalizeExistingPath(
     return { allowed: false, reason: 'invalid path' };
   }
   try {
-    const canonical = await realpath(resolve(inputPath));
+    const canonical = await realpath(resolve(/*turbopackIgnore: true*/ inputPath));
     const st = await stat(canonical);
     return { allowed: true, canonicalPath: canonical, isDirectory: st.isDirectory() };
   } catch {
