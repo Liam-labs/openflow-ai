@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Improved
+
+- **Server terminal install, one-click setup link:** when `install.sh --server` runs in an interactive terminal, the final `Next:` line now includes `#code=<setupCode>` so clicking it fills in the setup code automatically and asks only for a password (OpenFlow Desktop still keeps the code out of its log viewer and opens `#code=` itself).
+
 ## [0.1.4] - 2026-12-01
 
 Fifth tester release. A server can now update OpenFlow from its own dashboard, and OpenFlow Desktop shows a loading screen while a server starts.

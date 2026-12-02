@@ -38,3 +38,11 @@ def test_build_flag_never_pulls():
     with patch.object(server.subprocess, 'run', side_effect=run):
         assert server.pull_or_build(ROOT, build=True) == 'openflow-ai:local'
     assert calls == [['docker', 'build', '-t', 'openflow-ai:local', str(ROOT)]]
+
+
+def test_setup_next_url_includes_code_only_on_interactive_terminal():
+    url = 'https://calm-otter-4821.my.openflow-ai.com'
+    code = 'A' * 40
+    assert server.setup_next_url(url, code, interactive=True) == f'{url}/setup#code={code}'
+    assert server.setup_next_url(url, code, interactive=False) == f'{url}/setup'
+    assert server.setup_next_url(url, None, interactive=True) == f'{url}/setup'
