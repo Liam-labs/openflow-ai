@@ -123,12 +123,12 @@ export async function ensureChannelProject(
   const baseDirectory = directorySlug(channelName);
   let suffix = 1;
   let projectId = baseId;
-  let projectPath = path.join(deps.homeDirectory, baseDirectory);
+  let projectPath = path.join(/*turbopackIgnore: true*/ deps.homeDirectory, baseDirectory);
 
   while (config.projects.some(project => project.id === projectId || project.path === projectPath)) {
     suffix += 1;
     projectId = `${baseId}-${suffix}`;
-    projectPath = path.join(deps.homeDirectory, `${baseDirectory}-${suffix}`);
+    projectPath = path.join(/*turbopackIgnore: true*/ deps.homeDirectory, `${baseDirectory}-${suffix}`);
   }
 
   await deps.mkdir(projectPath, { recursive: true });

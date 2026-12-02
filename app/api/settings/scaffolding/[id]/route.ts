@@ -16,8 +16,8 @@ import { getHomeDir } from '@/lib/home-dir';
 export const dynamic = 'force-dynamic';
 
 const DEVFLOW_DIR = appRoot();
-const MASTERS_DIR = path.join(DEVFLOW_DIR, 'data', 'scaffolding', 'masters');
-const MANIFEST_PATH = path.join(DEVFLOW_DIR, 'data', 'scaffolding', 'manifest.json');
+const MASTERS_DIR = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'scaffolding', 'masters');
+const MANIFEST_PATH = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'scaffolding', 'manifest.json');
 const HOME = getHomeDir();
 
 /** Hardcoded global-rules ID → absolute path map (must match route.ts) */
@@ -35,7 +35,7 @@ async function resolveIdToPath(id: string): Promise<string | null> {
     const manifest: { files: Array<{ id: string; master: string }> } =
       JSON.parse(await fs.readFile(MANIFEST_PATH, 'utf-8'));
     const entry = manifest.files.find(f => f.id === id);
-    if (entry) return path.join(MASTERS_DIR, entry.master);
+    if (entry) return path.join(/*turbopackIgnore: true*/ MASTERS_DIR, entry.master);
   } catch { /* manifest missing */ }
 
   return null;
@@ -63,7 +63,7 @@ export const GET = tracked('/api/settings/scaffolding/:id', async (
 
     let content: string;
     try {
-      content = await fs.readFile(filePath, 'utf-8');
+      content = await fs.readFile(/*turbopackIgnore: true*/ filePath, 'utf-8');
     } catch {
       content = '';
     }
@@ -100,7 +100,7 @@ export const PUT = tracked('/api/settings/scaffolding/:id', async (
     await fs.mkdir(path.dirname(filePath), { recursive: true });
     await fs.writeFile(filePath, body.content, 'utf-8');
 
-    const stat = await fs.stat(filePath);
+    const stat = await fs.stat(/*turbopackIgnore: true*/ filePath);
     return NextResponse.json({
       success: true,
       sizeBytes: stat.size,

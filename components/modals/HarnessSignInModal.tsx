@@ -226,7 +226,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
                           {copied === 'code' ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
                         </button>
                       </div>
-                      <p className="mt-2 flex items-center gap-2 text-xs text-white/55"><Loader2 className="h-3 w-3 animate-spin" /> Waiting for you to finish (Codex stays signed out until then){left !== null ? ` · code works for ${left} more minute${left === 1 ? '' : 's'}` : ''}</p>
+                      <p className="mt-2 flex items-center gap-2 text-xs text-white/55"><Loader2 className="h-3 w-3 animate-spin" /> Waiting for you to finish (it stays signed out until then){left !== null ? ` · code works for ${left} more minute${left === 1 ? '' : 's'}` : ''}</p>
                     </div>
                   )}
                   {signIn.kind === 'paste-code' && signIn.state !== 'starting' && (

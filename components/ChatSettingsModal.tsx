@@ -89,6 +89,7 @@ export function ChatSettingsModal({
             <button
               key={id}
               onClick={() => { setChatSettingsTab(id); }}
+                aria-current={chatSettingsTab === id ? 'page' : undefined}
               className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-3 text-xs font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
                 chatSettingsTab === id
                   ? 'border-blue-400 text-white/95'
@@ -116,6 +117,7 @@ export function ChatSettingsModal({
               <button
                 key={id}
                 onClick={() => { setChatSettingsTab(id); }}
+                aria-current={chatSettingsTab === id ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-left ${
                   chatSettingsTab === id
                     ? 'bg-blue-500/20 text-blue-200 border border-blue-500/30'

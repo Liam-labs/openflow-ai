@@ -47,13 +47,12 @@ interface AgentResult {
   error?: string;
 }
 
-const ALLOWED_RUNTIMES = new Set(['claude', 'codex', 'gemini', 'antigravity', 'grok']);
+const ALLOWED_RUNTIMES = new Set(['claude', 'codex', 'antigravity', 'grok']);
 
 // The command-line tool each runtime needs on this machine, and how to install it. Grok has no tool to check.
 const RUNTIME_TOOLS: Record<string, { binary?: string; install?: string }> = {
   claude: { binary: 'claude', install: 'npm install -g @anthropic-ai/claude-code' },
   codex: { binary: 'codex', install: 'npm install -g @openai/codex' },
-  gemini: { binary: 'gemini', install: 'npm install -g @google/gemini-cli' },
   antigravity: { binary: 'agy', install: 'curl -fsSL https://antigravity.google/cli/install.sh | bash' },
   grok: {},
 };
@@ -62,7 +61,7 @@ async function onPath(binary: string): Promise<boolean> {
   for (const dir of (process.env.PATH || '').split(path.delimiter)) {
     if (!dir) continue;
     try {
-      await fs.access(path.join(dir, binary), fs.constants.X_OK);
+      await fs.access(path.join(/*turbopackIgnore: true*/ dir, binary), fs.constants.X_OK);
       return true;
     } catch { /* next directory */ }
   }
@@ -118,7 +117,7 @@ export const GET = tracked('/api/setup/first-team', async (request: NextRequest)
       success: true,
       runtimes,
       agents: agents.map(({ name, roleSlug, summary, firstMessage, default: ticked }) => ({ name, roleSlug, summary, firstMessage, default: ticked !== false })),
-      defaultWorkingDirectory: path.join(getHomeDir(), 'devflow-projects', 'first-project'),
+      defaultWorkingDirectory: path.join(/*turbopackIgnore: true*/ getHomeDir(), 'devflow-projects', 'first-project'),
     });
   } catch {
     return NextResponse.json({ success: false, error: 'The example agents file (data/examples/agents.json) is missing or unreadable.' }, { status: 500 });
@@ -152,8 +151,8 @@ export const POST = tracked('/api/setup/first-team', async (request: NextRequest
   const agentType = typeof body.agentType === 'string' && ALLOWED_RUNTIMES.has(body.agentType) ? body.agentType : 'claude';
   const model = (typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined) ?? modelFromSavedKeys(agentType);
   const workingDirectory = typeof body.workingDirectory === 'string' && body.workingDirectory.trim()
-    ? path.resolve(body.workingDirectory.trim())
-    : path.join(getHomeDir(), 'devflow-projects', 'first-project');
+    ? path.resolve(/*turbopackIgnore: true*/ body.workingDirectory.trim())
+    : path.join(/*turbopackIgnore: true*/ getHomeDir(), 'devflow-projects', 'first-project');
 
   try {
     await fs.mkdir(workingDirectory, { recursive: true });

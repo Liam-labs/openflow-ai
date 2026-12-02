@@ -26,6 +26,7 @@ def _setup(tmp_path, monkeypatch, packs):
     monkeypatch.setattr(sync, "SKILLS_MASTER_DIR", catalogue)
     monkeypatch.setattr(sync, "SKILLS_MATRIX_PATH", catalogue / "matrix.json")
     monkeypatch.setattr(sync, "HOST_SKILLS_DIR", host)
+    monkeypatch.setattr(sync, "WINDOWS_SKILLS_DIR", tmp_path / "windows-skills")
     monkeypatch.setitem(sync._MACHINE_CONFIG, "homeDir", str(home))
     if packs is not None:
         (catalogue / "packs.json").write_text(json.dumps(packs), encoding="utf-8")
@@ -53,22 +54,52 @@ def test_pack_skill_reaches_only_opted_in_project(tmp_path, monkeypatch):
 
 
 def test_existing_global_copy_is_removed_outside_the_pack(tmp_path, monkeypatch):
+    catalogue, _, _, game, web, lookalike = _setup(tmp_path, monkeypatch, None)
+    master = _skill(catalogue, "unreal-engine")
+    references = master / "references"
+    references.mkdir()
+    (references / "x.md").write_text("catalogue reference", encoding="utf-8")
+    agents = [{"name": "Builder"}]
+    sync.deploy_skills({}, agents, allow_dirty=True)
+
+    deployed = web / ".claude/skills/unreal-engine"
+    assert (deployed / "SKILL.md").read_bytes() == (master / "SKILL.md").read_bytes()
+    assert (deployed / "references/x.md").is_file()
+    (catalogue / "packs.json").write_text(json.dumps(GAMES(tmp_path)), encoding="utf-8")
+    stats = sync.deploy_skills({}, agents, allow_dirty=True)
+
+    assert not deployed.exists()
+    assert not (lookalike / ".claude/skills/unreal-engine").exists()
+    assert (game / ".claude/skills/unreal-engine/SKILL.md").is_file()
+    assert stats["removed"] >= 2
+
+
+def test_workspace_references_without_catalogue_copy_are_preserved(tmp_path, monkeypatch, capsys):
     catalogue, _, _, _, web, _ = _setup(tmp_path, monkeypatch, GAMES(tmp_path))
     _skill(catalogue, "unreal-engine")
-    stale = web / ".claude/skills/unreal-engine/references"
-    stale.mkdir(parents=True)
-    (stale / "x.md").write_text("old", encoding="utf-8")
+    references = web / ".claude/skills/unreal-engine/references"
+    references.mkdir(parents=True)
+    local_reference = references / "x.md"
+    local_reference.write_text("workspace reference", encoding="utf-8")
+
     stats = sync.deploy_skills({}, [{"name": "Builder"}], allow_dirty=True)
-    assert not (web / ".claude/skills/unreal-engine").exists()
-    assert stats["removed"] >= 1
+
+    assert local_reference.read_text(encoding="utf-8") == "workspace reference"
+    assert stats["removed"] == 0
+    assert "not a catalogue copy; left in place" in capsys.readouterr().out
 
 
 def test_dry_run_removes_nothing(tmp_path, monkeypatch):
     catalogue, _, _, _, web, _ = _setup(tmp_path, monkeypatch, GAMES(tmp_path))
-    _skill(catalogue, "unreal-engine")
-    (web / ".claude/skills/unreal-engine").mkdir(parents=True)
-    sync.deploy_skills({}, [{"name": "Builder"}], allow_dirty=True, dry_run=True)
-    assert (web / ".claude/skills/unreal-engine").exists()
+    master = _skill(catalogue, "unreal-engine") / "SKILL.md"
+    deployed = web / ".claude/skills/unreal-engine/SKILL.md"
+    deployed.parent.mkdir(parents=True)
+    deployed.write_bytes(master.read_bytes())
+
+    stats = sync.deploy_skills({}, [{"name": "Builder"}], allow_dirty=True, dry_run=True)
+
+    assert stats["removed"] == 1
+    assert deployed.read_bytes() == master.read_bytes()
 
 
 def test_pack_skill_is_taken_out_of_machine_wide_lists(tmp_path, monkeypatch):

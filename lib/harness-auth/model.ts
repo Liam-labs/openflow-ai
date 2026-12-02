@@ -10,13 +10,13 @@
 import { HUMAN_ROUTING_NAME } from '@/lib/human-identity';
 export type HarnessId = 'claude' | 'codex';
 /** Programs that can be signed in from the page. Antigravity (Gemini) has a login but no health watcher, so it is not a HarnessId. */
-export type SignInHarnessId = HarnessId | 'antigravity';
+export type SignInHarnessId = HarnessId | 'antigravity' | 'grok';
 export type HostId = 'desktop' | 'server';
 export type CredentialState = 'ok' | 'needs_login' | 'limit_reached' | 'unknown';
 export type AgentHealthState = 'ok' | 'needs_login' | 'limit_reached';
 
 export const HARNESSES: readonly HarnessId[] = ['claude', 'codex'];
-export const SIGN_IN_HARNESSES: readonly SignInHarnessId[] = [...HARNESSES, 'antigravity'];
+export const SIGN_IN_HARNESSES: readonly SignInHarnessId[] = [...HARNESSES, 'antigravity', 'grok'];
 export const HOSTS: readonly HostId[] = ['desktop', 'server'];
 /** A report older than this is treated as "no recent check": the watcher may be down, and a badge must not outlive its evidence. */
 export const REPORT_FRESH_MS = 15 * 60_000;
@@ -39,7 +39,7 @@ export function parseCredentialId(id: unknown): { harness: SignInHarnessId; host
 }
 
 export function credentialLabel(harness: SignInHarnessId, host: HostId): string {
-  return `${harness === 'claude' ? 'Claude' : harness === 'codex' ? 'Codex' : 'Antigravity'} on the ${host === 'desktop' ? 'desktop' : 'Remote server'}`;
+  return `${harness === 'claude' ? 'Claude' : harness === 'codex' ? 'Codex' : harness === 'grok' ? 'Grok' : 'Antigravity'} on the ${host === 'desktop' ? 'desktop' : 'Remote server'}`;
 }
 
 export function harnessOfAgentType(agentType: unknown): HarnessId | null {
@@ -206,6 +206,7 @@ function names(list: string[]): string {
 /** One message per channel that has blocked agents, when a credential newly breaks (or is still broken after ALERT_REPEAT_MS). */
 export function planAlerts(
   store: Store, report: Report, nowMs: number, atRisk: Record<string, AtRiskAgent[]> = {},
+  switching: Array<{ channelId: string; participantId: string }> = [],
 ): { alerts: Alert[]; alertedAt: Record<string, AlertRecord> } {
   const alerts: Alert[] = [];
   const alertedAt: Record<string, AlertRecord> = {};
@@ -225,8 +226,17 @@ export function planAlerts(
     for (const a of blocked.length ? blocked : warnOnly) byChannel.set(a.channelId, [...(byChannel.get(a.channelId) ?? []), a.name]);
     for (const [channelId, who] of byChannel) {
       const many = who.length > 1;
+      const channelBlocked = blocked.filter(a => a.channelId === channelId);
+      // Exact channel + participant: the same name in another channel is a different seat. "Switching" means the API mode was saved and a
+      // restart queued, not that the restart worked (a failed restart posts its own notice, see restartFailedNotice).
+      const moving = channelBlocked.filter(a => switching.some(r => r.channelId === a.channelId && r.participantId === a.participantId));
+      const waiting = channelBlocked.filter(a => !moving.includes(a));
+      const limitStatus = [
+        moving.length ? `${names(moving.map(a => a.name))} ${moving.length > 1 ? 'are' : 'is'} switching to the API key.` : '',
+        waiting.length ? `${names(waiting.map(a => a.name))} ${waiting.length > 1 ? 'are' : 'is'} paused${reset ? ` until ${formatReset(reset)}` : ''}.` : '',
+      ].filter(Boolean).join(' ');
       const body = c.state === 'limit_reached'
-        ? `**${label} has hit its usage limit.** ${names(who)} ${many ? 'are' : 'is'} paused${reset ? ` until ${formatReset(reset)}` : ''}.`
+        ? `**${label} has hit its usage limit.** ${limitStatus}`
         : blocked.length
           ? `**${label} needs signing in.** ${names(who)} can't work until it's fixed. Click the red "Needs sign-in" badge on ${many ? 'their cards' : 'their card'}, or the key button in the sidebar, to sign in without a terminal.`
           : `**${label} is signed out.** ${names(who)} can keep going for now, but won't be able to restart until it's fixed. Click the key button in the sidebar to sign in without a terminal.`;
@@ -235,6 +245,12 @@ export function planAlerts(
     alertedAt[c.id] = { state: c.state, alertedAt: new Date(nowMs).toISOString() };
   }
   return { alerts, alertedAt };
+}
+
+/** Follow-up for an agent that was announced as switching but whose restart failed: it is still stuck on the Max limit. */
+export function restartFailedNotice(name: string, error: string | undefined, resetsAt?: string | null): string {
+  const reset = resetsAt && Number.isFinite(Date.parse(resetsAt)) ? ` until ${formatReset(resetsAt)}` : '';
+  return `@${HUMAN_ROUTING_NAME} ${name} was set to the API key but its restart failed${error ? ` (${error})` : ''}. It stays paused${reset} unless it is restarted.`;
 }
 
 // ── The roster badge ──────────────────────────────────────────────────────────

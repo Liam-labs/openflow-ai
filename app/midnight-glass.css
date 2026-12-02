@@ -124,6 +124,17 @@
 .mg-nest{margin-left:15px;padding-left:8px;border-left:1px solid var(--line)}
 .mg-more{padding:7px 10px;border-radius:var(--radius-md);color:var(--muted);font-size:12px;line-height:16px;cursor:pointer}
 .mg-more:hover{background:var(--hover);color:var(--text)}
+/* DevFlow operatives group: a row per agent with a state dot and an always-visible Open terminal button (touch has no hover). */
+.mg-op{cursor:default}
+.mg-op:hover{transform:none}
+.mg-op__meta{color:var(--muted);font-size:12px;line-height:16px;font-weight:400}
+.mg-op__dot{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.mg-op__dot--ready,.mg-op__dot--working{background:var(--online);box-shadow:none}
+.mg-op__dot--asleep,.mg-op__dot--starting{background:transparent}
+.mg-op__open{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--radius-md);color:var(--muted);background:transparent}
+.mg-op__open:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.mg-op__open:disabled{opacity:.4;cursor:not-allowed}
+@media (max-width:767px){.mg-op__open{width:44px;height:44px}}
 
 /* ---------- Status indicators ---------- */
 .mg-voice{display:inline-flex;align-items:center;gap:2px;height:16px;flex:none}

@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   const startMs = Date.now();
-  const scanPath = path.resolve(targetPath);
+  const scanPath = path.resolve(/*turbopackIgnore: true*/ targetPath);
   let folders;
   try {
     folders = (await readdir(scanPath, { withFileTypes: true })).filter(entry => entry.isDirectory());
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
           const entryPath = line.slice(tab + 1).trim();
 
           // Skip the summary line (the scanned dir itself)
-          if (path.resolve(entryPath) === scanPath) continue;
+          if (path.resolve(/*turbopackIgnore: true*/ entryPath) === scanPath) continue;
 
           const sizeBytes = parseHumanSize(sizeStr);
           const name = entryPath.split('/').pop() ?? entryPath;
@@ -114,11 +114,11 @@ export async function POST(req: NextRequest) {
         // Unknown sizes must not look like empty directories.
         const measured = new Set(parsed.map(entry => entry.path));
         for (const folder of folders) {
-          const folderPath = path.join(scanPath, folder.name);
+          const folderPath = path.join(/*turbopackIgnore: true*/ scanPath, folder.name);
           if (!measured.has(folderPath)) parsed.push({ name: folder.name, path: folderPath, sizeBytes: null, sizeHuman: 'Not measured', type: 'dir' });
         }
         parsed.sort((a, b) => (b.sizeBytes ?? -1) - (a.sizeBytes ?? -1));
-        resolve({ entries: parsed, partial: timedOut || code === 1 || parsed.some(entry => entry.sizeBytes === null) });
+        resolve(/*turbopackIgnore: true*/ { entries: parsed, partial: timedOut || code === 1 || parsed.some(entry => entry.sizeBytes === null) });
       });
     });
     const { entries, partial } = scan;

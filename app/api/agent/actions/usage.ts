@@ -49,7 +49,7 @@ export async function summary(_body: AgentApiRequest, _auth: AgentAuthContext) {
  * Returns scraped subscription usage data.
  */
 export async function scrape(_body: AgentApiRequest, _auth: AgentAuthContext) {
-  const scriptPath = path.join(SCRAPER_DIR, 'scrape-usage.sh');
+  const scriptPath = path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, 'scrape-usage.sh');
   try {
     const { stdout } = await execAsync(
       `bash "${scriptPath}" --json`,
@@ -68,7 +68,7 @@ export async function scrape(_body: AgentApiRequest, _auth: AgentAuthContext) {
  * Returns the most recent scrape result from claude.ai/settings/usage.
  */
 export async function subscription(_body: AgentApiRequest, _auth: AgentAuthContext) {
-  const cacheFile = path.join(SCRAPER_DIR, '.usage-cache.json');
+  const cacheFile = path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, '.usage-cache.json');
   try {
     const content = await fs.readFile(cacheFile, 'utf-8');
     return JSON.parse(content);
@@ -113,7 +113,7 @@ export async function setCookie(body: AgentApiRequest, _auth: AgentAuthContext) 
 
   await fs.mkdir(SCRAPER_DIR, { recursive: true });
   await fs.writeFile(
-    path.join(SCRAPER_DIR, '.session-cookie.json'),
+    path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, '.session-cookie.json'),
     JSON.stringify({ sessionKey, savedAt: new Date().toISOString() })
   );
 

@@ -1,0 +1,708 @@
+{
+  "channelId": "test-stale-all",
+  "messages": [
+    {
+      "id": "m000",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m000",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m001",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m001",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m002",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m002",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m003",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m003",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m004",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m004",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m005",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m005",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m006",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m006",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m007",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m007",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m008",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m008",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m009",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m009",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m010",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m010",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m011",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m011",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m012",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m012",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m013",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m013",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m014",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m014",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m015",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m015",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m016",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m016",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m017",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m017",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m018",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m018",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m019",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m019",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m020",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m020",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m021",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m021",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m022",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m022",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m023",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m023",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m024",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m024",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m025",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m025",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m026",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m026",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m027",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m027",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m028",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m028",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m029",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m029",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m030",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m030",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m031",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m031",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m032",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m032",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m033",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m033",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m034",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m034",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m035",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m035",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m036",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m036",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m037",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m037",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m038",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m038",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m039",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m039",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m040",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m040",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m041",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m041",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m042",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m042",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m043",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m043",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m044",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m044",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m045",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m045",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m046",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m046",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m047",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m047",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m048",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m048",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    },
+    {
+      "id": "m049",
+      "channelId": "test",
+      "from": {
+        "id": "test-participant",
+        "name": "Test",
+        "type": "claude",
+        "source": "WSL",
+        "joinedAt": "2026-01-01T00:00:00.000Z",
+        "lastSeen": "2026-01-01T00:00:00.000Z"
+      },
+      "content": "msg m049",
+      "timestamp": "2026-11-22T20:20:33.063Z"
+    }
+  ],
+  "archivedAt": "2026-12-02T20:20:33.071Z",
+  "oldestTimestamp": "2026-11-22T20:20:33.063Z",
+  "newestTimestamp": "2026-11-22T20:20:33.063Z"
+}

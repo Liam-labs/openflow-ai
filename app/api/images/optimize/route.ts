@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const HOME = getHomeDir();
 
 function isAllowedImagePath(p: string): boolean {
-  const resolved = path.resolve(p);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ p);
   if (resolved.startsWith(appRoot() + path.sep)) return true;
   if (resolved.startsWith(HOME + path.sep)) {
     const topDir = resolved.slice(HOME.length + 1).split(path.sep)[0];
@@ -99,10 +99,10 @@ async function optimizeImage(
       outputPath = imagePath;
     } else if (settings.overwrite && settings.format !== 'original') {
       // Different format, create new file with new extension
-      outputPath = path.join(dir, baseName + outputExt);
+      outputPath = path.join(/*turbopackIgnore: true*/ dir, baseName + outputExt);
     } else {
       // Create optimized version with suffix
-      outputPath = path.join(dir, baseName + '.optimized' + outputExt);
+      outputPath = path.join(/*turbopackIgnore: true*/ dir, baseName + '.optimized' + outputExt);
     }
 
     // Apply format-specific optimization

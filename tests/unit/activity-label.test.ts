@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveActivityLabel } from '../../lib/activity-label';
+import { chatActivityText, resolveActivityLabel } from '../../lib/activity-label';
 
 describe('resolveActivityLabel', () => {
   it('returns null when agent is not working', () => {
@@ -26,5 +26,21 @@ describe('resolveActivityLabel', () => {
 
   it('falls back to "Working..." when activityDetail is empty string', () => {
     expect(resolveActivityLabel('', true)).toBe('Working...');
+  });
+});
+
+
+describe('chatActivityText', () => {
+  it('keeps the manager tool label on the chat bar', () => {
+    expect(chatActivityText([{ participantName: 'ZZA', activity: 'working', activityDetail: 'Running command...' }]))
+      .toBe('ZZA · Running command...');
+  });
+
+  it('keeps generic working and typing labels when no visible detail is available', () => {
+    expect(chatActivityText([
+      { participantName: 'ZZB', activity: 'typing' },
+      { participantName: 'ZZA', activity: 'working', activityDetail: 'Working on a message from ZZB (1 waiting)' },
+    ])).toBe('ZZB is typing... · ZZA is working...');
+    expect(chatActivityText([])).toBe('');
   });
 });

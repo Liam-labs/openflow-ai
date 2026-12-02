@@ -15,6 +15,7 @@ import { promises as fs } from 'fs';
 import { tracked } from '@/lib/api-tracking';
 import { NextRequest } from 'next/server';
 import { requireAuthOrLocal } from '@/lib/api-auth';
+import { computeOomRisk } from '@/lib/system-memory';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,23 +87,6 @@ function parsePressure(raw: string): PressureStats | null {
     avg300: parseFloat(m[3]),
     totalStallUs: parseInt(m[4], 10),
   };
-}
-
-function computeOomRisk(
-  availableMb: number,
-  totalMb: number,
-  swapPercent: number,
-  memPressure: PressureStats | null,
-): 'low' | 'moderate' | 'high' | 'critical' {
-  const availPct = (availableMb / totalMb) * 100;
-  // Memory pressure: % of time tasks stalled waiting for memory in the last window.
-  // PSI some > 10 means significant stall — OOM is imminent even if meminfo looks ok.
-  const memStall = memPressure?.avg10 ?? 0;
-
-  if (availPct < 3 || swapPercent > 95 || memStall > 25) return 'critical';
-  if (availPct < 8 || swapPercent > 80 || memStall > 10) return 'high';
-  if (availPct < 15 || swapPercent > 60 || memStall > 2) return 'moderate';
-  return 'low';
 }
 
 export const GET = tracked('/api/system/wsl-memory', async (request: NextRequest) => {

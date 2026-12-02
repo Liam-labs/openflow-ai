@@ -52,7 +52,7 @@ async function rebuildDocsIndex(): Promise<DocsIndex> {
 
       for (const entry of entries) {
         if (entry.isFile() && entry.name.endsWith('.md')) {
-          const filePath = path.join(dir, entry.name);
+          const filePath = path.join(/*turbopackIgnore: true*/ dir, entry.name);
           const content = await fs.readFile(filePath, 'utf-8');
 
           // Extract title from first heading or filename
@@ -82,8 +82,8 @@ async function rebuildDocsIndex(): Promise<DocsIndex> {
     }
   }
 
-  await scanDir(path.join(docsPath, 'snippets'), 'snippets');
-  await scanDir(path.join(docsPath, 'guides'), 'guides');
+  await scanDir(path.join(/*turbopackIgnore: true*/ docsPath, 'snippets'), 'snippets');
+  await scanDir(path.join(/*turbopackIgnore: true*/ docsPath, 'guides'), 'guides');
 
   const index: DocsIndex = {
     documents,

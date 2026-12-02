@@ -545,3 +545,16 @@ def test_unknown_harness_is_refused(env):
     with pytest.raises(hs.SignInError) as e:
         hs.spec("gemini")
     assert e.value.code == "BAD_HARNESS"
+
+
+def test_grok_models_timeout_reports_unknown_not_needs_login(monkeypatch):
+    def fake_run(*args, **kwargs):
+        raise subprocess.TimeoutExpired(cmd=args[0], timeout=kwargs.get("timeout", 5))
+
+    monkeypatch.setattr(hs, "argv_for", lambda h, op: ["grok", "models"])
+    monkeypatch.setattr(hs.subprocess, "run", fake_run)
+    # Even with no API key (or a rejected key), a timed-out `grok models` must report unknown, never needs_login.
+    monkeypatch.setattr(hs, "grok_key", lambda: None)
+    result = hs.probe("grok")
+    assert result["state"] == "unknown"
+    assert "timed out" in result["detail"].lower()

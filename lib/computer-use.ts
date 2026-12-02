@@ -254,10 +254,35 @@ export async function getSession(sessionId: string): Promise<ComputerUseSession 
   return data.sessions.find((s) => s.id === sessionId) ?? null;
 }
 
+/**
+ * A typed secret (a PIN, a password) must never reach the audit log. The caller marks the step `secret: true`,
+ * and the log then keeps only its length. Covers a single `type` / `key` action and the steps of a `sequence`.
+ */
+export function redactSecretAction(action: ComputerUseAction): ComputerUseAction {
+  const hide = (value: unknown) => (typeof value === 'string' ? `[${value.length} chars, secret]` : '[secret]');
+  const scrub = (params: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+    if (!params || params.secret !== true) return params;
+    const out = { ...params };
+    for (const field of ['text', 'keys']) if (field in out) out[field] = hide(out[field]);
+    return out;
+  };
+  let params = scrub(action.params) ?? action.params;
+  const steps = params.steps;
+  if (Array.isArray(steps)) {
+    params = {
+      ...params,
+      steps: steps.map((step) => (step && typeof step === 'object'
+        ? { ...step, params: scrub((step as { params?: Record<string, unknown> }).params) }
+        : step)),
+    };
+  }
+  return params === action.params ? action : { ...action, params };
+}
+
 export async function appendAction(sessionId: string, action: ComputerUseAction): Promise<void> {
   // Queue action into batch buffer
   const pending = _pendingActions.get(sessionId) ?? [];
-  pending.push(action);
+  pending.push(redactSecretAction(action));
   _pendingActions.set(sessionId, pending);
 
   // Schedule a flush if not already pending
@@ -425,6 +450,19 @@ export async function proxyActionRaw(
     });
 
     bridgeData = await res.json() as Record<string, unknown>;
+
+    // The game guard (scripts/game_guard.py) answers a desktop-control request 409 {code/error: "game_running", reason}. Keep that
+    // refusal as its own code and sentence: it used to fall through to "Bridge error: Conflict" (the guard's body has no `detail`),
+    // which made a deliberate pause look like a bridge fault and hid it from every caller (3 Nov 2026, look_at_screen).
+    if (res.status === 409 && (bridgeData.code === 'game_running' || bridgeData.error === 'game_running')) {
+      const reason = typeof bridgeData.reason === 'string' && bridgeData.reason ? bridgeData.reason : 'game running';
+      throw new ComputerUseError(
+        `Desktop control is paused: ${reason.slice(0, 200)}`,
+        'COMPUTER_USE_GAME_RUNNING',
+        409,
+        { sessionId, action: `computer-use.${actionType}` },
+      );
+    }
 
     if (!res.ok || (!bridgeData.success && !opts.tolerateFailure)) {
       throw new ComputerUseError(

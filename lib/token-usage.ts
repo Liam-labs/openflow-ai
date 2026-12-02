@@ -364,7 +364,8 @@ export async function computeSessionTokenUsage(filePath: string): Promise<{
  * e.g., ~/DevFlow → -home-<user>-DevFlow
  */
 function workingDirToProjectDir(workingDir: string): string {
-  return workingDir.replace(/\//g, '-');
+  // Claude Code turns every non-alphanumeric character into '-', including '.' and spaces.
+  return workingDir.replace(/[^a-zA-Z0-9]/g, '-');
 }
 
 /**
@@ -373,7 +374,7 @@ function workingDirToProjectDir(workingDir: string): string {
 export function getSessionFilePath(sessionId: string, workingDirectory: string, home?: string): string {
   const homeDir = home ?? os.homedir();
   const projectDir = workingDirToProjectDir(workingDirectory);
-  return path.join(homeDir, '.claude', 'projects', projectDir, `${sessionId}.jsonl`);
+  return path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'projects', projectDir, `${sessionId}.jsonl`);
 }
 
 /**
@@ -382,13 +383,13 @@ export function getSessionFilePath(sessionId: string, workingDirectory: string, 
 async function findAllSessionFiles(workingDirectory: string): Promise<string[]> {
   const homeDir = os.homedir();
   const projectDir = workingDirToProjectDir(workingDirectory);
-  const dirPath = path.join(homeDir, '.claude', 'projects', projectDir);
+  const dirPath = path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'projects', projectDir);
 
   try {
     const files = await fs.readdir(dirPath);
     return files
       .filter(f => f.endsWith('.jsonl'))
-      .map(f => path.join(dirPath, f));
+      .map(f => path.join(/*turbopackIgnore: true*/ dirPath, f));
   } catch {
     return [];
   }
@@ -784,7 +785,7 @@ export async function getGlobalUsageSummary(): Promise<GlobalUsageSummary> {
     return globalUsageCache.data;
   }
   const homeDir = os.homedir();
-  const projectsDir = path.join(homeDir, '.claude', 'projects');
+  const projectsDir = path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'projects');
 
   const total: TokenCounts & { totalTokens: number } = {
     inputTokens: 0,
@@ -804,7 +805,7 @@ export async function getGlobalUsageSummary(): Promise<GlobalUsageSummary> {
     const projectDirs = await fs.readdir(projectsDir);
 
     for (const dir of projectDirs) {
-      const dirPath = path.join(projectsDir, dir);
+      const dirPath = path.join(/*turbopackIgnore: true*/ projectsDir, dir);
       const dirStat = await fs.stat(dirPath).catch(() => null);
       if (!dirStat?.isDirectory()) continue;
 
@@ -853,7 +854,7 @@ export async function getGlobalUsageSummary(): Promise<GlobalUsageSummary> {
     const grokFiles = tmpFiles.filter(f => f.startsWith('grok-usage-') && f.endsWith('.json'));
     await Promise.all(grokFiles.map(async (f) => {
       try {
-        const filePath = path.join('/tmp', f);
+        const filePath = path.join(/*turbopackIgnore: true*/ '/tmp', f);
         const stat = await fs.stat(filePath);
         if (stat.mtime < todayStart) return;
         const content = await fs.readFile(filePath, 'utf-8');
@@ -1105,7 +1106,7 @@ async function getTokensAndSessionStart(windowHours: number): Promise<{
   sessionStart: Date | null;
 }> {
   const homeDir = os.homedir();
-  const projectsDir = path.join(homeDir, '.claude', 'projects');
+  const projectsDir = path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'projects');
   const windowStartMs = Date.now() - windowHours * 3_600_000;
 
   let totalTokens = 0;
@@ -1116,14 +1117,14 @@ async function getTokensAndSessionStart(windowHours: number): Promise<{
     const projectDirs = await fs.readdir(projectsDir);
 
     for (const dir of projectDirs) {
-      const dirPath = path.join(projectsDir, dir);
+      const dirPath = path.join(/*turbopackIgnore: true*/ projectsDir, dir);
       const dirStat = await fs.stat(dirPath).catch(() => null);
       if (!dirStat?.isDirectory()) continue;
 
       let jsonlFiles: string[];
       try {
         const entries = await fs.readdir(dirPath);
-        jsonlFiles = entries.filter(f => f.endsWith('.jsonl')).map(f => path.join(dirPath, f));
+        jsonlFiles = entries.filter(f => f.endsWith('.jsonl')).map(f => path.join(/*turbopackIgnore: true*/ dirPath, f));
       } catch {
         continue;
       }
@@ -1183,14 +1184,14 @@ async function getTokensSinceWeeklyReset(resetDay: number, resetHour: number): P
   weekStart.setHours(resetHour, 0, 0, 0);
 
   const homeDir = os.homedir();
-  const projectsDir = path.join(homeDir, '.claude', 'projects');
+  const projectsDir = path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'projects');
   let totalTokens = 0;
 
   try {
     const projectDirs = await fs.readdir(projectsDir);
 
     for (const dir of projectDirs) {
-      const dirPath = path.join(projectsDir, dir);
+      const dirPath = path.join(/*turbopackIgnore: true*/ projectsDir, dir);
       const dirStat = await fs.stat(dirPath).catch(() => null);
       if (!dirStat?.isDirectory()) continue;
 

@@ -45,8 +45,8 @@ describe('DeepSeek V4.1 seed registry contract', () => {
       capabilities: {
         inputModes: ['text', 'image'],
         outputModes: ['text'],
-        contextWindow: 1_000_000,
-        maxOutputTokens: 384_000,
+        contextWindow: 1_048_576,
+        maxOutputTokens: 393_216,
         reasoning: true,
         toolUse: true,
         vision: true,

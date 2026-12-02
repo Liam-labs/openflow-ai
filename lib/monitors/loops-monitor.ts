@@ -32,13 +32,13 @@ export function startLoopsMonitor(): () => void {
       const active: unknown[] = [];
       for (const wp of watchPaths) {
         try {
-          const metricsData = await fs.readFile(path.join(wp, METRICS_FILENAME), 'utf-8');
+          const metricsData = await fs.readFile(path.join(/*turbopackIgnore: true*/ wp, METRICS_FILENAME), 'utf-8');
           const metrics = JSON.parse(metricsData);
           if (!metrics.session_id) continue;
 
           let stateExists = false;
           try {
-            await fs.access(path.join(wp, STATE_FILENAME));
+            await fs.access(path.join(/*turbopackIgnore: true*/ wp, STATE_FILENAME));
             stateExists = true;
           } catch { /* no state file */ }
 

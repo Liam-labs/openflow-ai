@@ -53,7 +53,7 @@ async function getSessions(): Promise<ClaudeSession[]> {
 
 // Write message to session's inbox file
 async function writeToInbox(session: ClaudeSession, message: Message): Promise<void> {
-  const inboxPath = path.join(session.projectPath, INBOX_FILENAME);
+  const inboxPath = path.join(/*turbopackIgnore: true*/ session.projectPath, INBOX_FILENAME);
 
   try {
     // Ensure .claude directory exists

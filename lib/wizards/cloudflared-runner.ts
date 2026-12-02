@@ -18,8 +18,8 @@ export interface ConnectorRunner {
 
 export function cloudflaredCandidates(home = process.env.HOME || ''): string[] {
   return [
-    ...(process.env.PATH || '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, 'cloudflared')),
-    path.join(home, '.local/bin/cloudflared'), '/usr/local/bin/cloudflared', '/usr/bin/cloudflared', '/opt/homebrew/bin/cloudflared',
+    ...(process.env.PATH || '').split(path.delimiter).filter(Boolean).map((d) => path.join(/*turbopackIgnore: true*/ d, 'cloudflared')),
+    path.join(/*turbopackIgnore: true*/ home, '.local/bin/cloudflared'), '/usr/local/bin/cloudflared', '/usr/bin/cloudflared', '/opt/homebrew/bin/cloudflared',
   ];
 }
 
@@ -40,7 +40,7 @@ export const realRunner: ConnectorRunner = {
   async installed() {
     const bin = findCloudflared();
     if (!bin) return { path: null, version: null };
-    const version = await new Promise<string | null>((resolve) => execFile(bin, ['--version'], { timeout: 8000 }, (e, out) => resolve(e ? null : String(out).split('\n')[0].trim() || null)));
+    const version = await new Promise<string | null>((resolve) => execFile(/*turbopackIgnore: true*/ bin, ['--version'], { timeout: 8000 }, (e, out) => resolve(/*turbopackIgnore: true*/ e ? null : String(out).split('\n')[0].trim() || null)));
     return { path: bin, version };
   },
 
@@ -57,7 +57,7 @@ export const realRunner: ConnectorRunner = {
     if (!existsSync(DataPaths.cloudflaredToken)) return { ok: false, error: 'There is no tunnel token to start with.' };
     const out = openSync(DataPaths.cloudflaredLog, 'a', 0o600);
     try {
-      const child = spawn(bin, ['tunnel', '--no-autoupdate', 'run', '--token-file', DataPaths.cloudflaredToken], { detached: true, stdio: ['ignore', out, out] });
+      const child = spawn(/*turbopackIgnore: true*/ bin, ['tunnel', '--no-autoupdate', 'run', '--token-file', DataPaths.cloudflaredToken], { detached: true, stdio: ['ignore', out, out] });
       child.on('error', () => undefined);
       child.unref();
       if (!child.pid) return { ok: false, error: 'cloudflared did not start.' };
