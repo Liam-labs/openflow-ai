@@ -2,7 +2,7 @@
 # session-start-context.sh — Preload an agent's operational context at session
 # start (startup / resume / clear). Stdout from a SessionStart hook is added to
 # Claude's context, so the agent begins its first turn already holding its
-# handoff, expertise, ownership and today's log instead of reading them only
+# expertise and ownership instead of reading them only
 # after the first channel message arrives (2026-09-23: Coffee Shop Jack answered
 # the owner's first question before it had read any startup file).
 #
@@ -26,7 +26,7 @@ emit_header() {
     if [ "$emitted" -eq 0 ]; then
         echo "=== SESSION START CONTEXT (preloaded — no need to re-read these files) ==="
         echo ""
-        echo "The current role rules and current user or Team Lead assignment govern how work is done. Handoff, expertise, ownership and memory are required operational context: apply their durable facts and preferences, treat old task process as inactive unless the current handoff or assignment keeps it pending. Current explicit instructions and files resolve conflicts."
+        echo "The current role rules and current user or Team Lead assignment govern how work is done. DevFlow resumes the saved logical conversation. Apply durable facts and preferences from expertise, ownership and memory. Use the current assignment and task record for pending work. Current explicit instructions and files resolve conflicts."
         emitted=1
     fi
 }
@@ -58,16 +58,9 @@ if [ -n "${LOCATION_NOTE//[[:space:]]/}" ]; then
     printf '\n---\n\n%s\n' "$LOCATION_NOTE"
 fi
 
-section "Pending Handoff" "${AGENT_DIR}/logs/handoff.md" 80 3400
+section "Accounting Notes (read first)" "${AGENT_DIR}/AccountingNotes.md" 200 7000
 section "Agent Expertise" "${AGENT_DIR}/Expertise.md" 200 2200
 section "System Ownership" "${AGENT_DIR}/SystemOwnership.json" 120 700
 
-TODAY="${AGENT_DIR}/logs/today.md"
-if [ -s "$TODAY" ] && grep -q "$(date +%F)" "$TODAY" 2>/dev/null; then
-    tail_file=$(mktemp)
-    tail -n 40 "$TODAY" > "$tail_file"
-    section "Current-Date Log Tail" "$tail_file" 40 1500 "$TODAY"
-    rm -f "$tail_file"
-fi
 
 exit 0

@@ -6,7 +6,7 @@ export function compactCommandFor(agentType: string | null | undefined): string 
   switch (agentType || 'claude') {
     case 'claude': return '/compact';
     case 'codex': return '/compact';
-    case 'gemini': return '/compress';
+    case 'antigravity': return '/compact';
     default: return null;
   }
 }

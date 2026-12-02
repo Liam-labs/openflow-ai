@@ -56,8 +56,8 @@ export async function stageCodexWindowsPackage(
   await fs.mkdir(destDir, { recursive: true });
 
   for (const name of CODEX_WINDOWS_PACKAGE) {
-    const src = path.join(wslSourceDir, name);
-    const dest = path.join(destDir, name);
+    const src = path.join(/*turbopackIgnore: true*/ wslSourceDir, name);
+    const dest = path.join(/*turbopackIgnore: true*/ destDir, name);
 
     let srcHash: string;
     try {
@@ -76,7 +76,7 @@ export async function stageCodexWindowsPackage(
     // Atomic replace: write a sibling temp, then rename over the target.
     const tmp = `${dest}.tmp-${process.pid}-${Date.now()}`;
     try {
-      await fs.writeFile(tmp, await fs.readFile(src));
+      await fs.writeFile(tmp, await fs.readFile(/*turbopackIgnore: true*/ src));
       await fs.rename(tmp, dest);
     } catch (err) {
       try {

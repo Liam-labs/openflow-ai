@@ -64,7 +64,7 @@ import { getHomeDir } from '@/lib/home-dir';
 export const dynamic = 'force-dynamic';
 
 const NIGHTLY_BUILD_LOG = path.join(
-  getHomeDir(),
+  /*turbopackIgnore: true*/ getHomeDir(),
   'DevFlow', 'logs', 'nightly-build.log',
 );
 const PROJECTS_DATA_DIR = appPath('.AppData');

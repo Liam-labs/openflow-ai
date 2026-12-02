@@ -21,8 +21,8 @@ const execFileAsync = promisify(execFile);
 export const dynamic = 'force-dynamic';
 
 const DEVFLOW_DIR = appRoot();
-const MASTERS_DIR = path.join(DEVFLOW_DIR, 'data', 'scaffolding', 'masters');
-const MANIFEST_PATH = path.join(DEVFLOW_DIR, 'data', 'scaffolding', 'manifest.json');
+const MASTERS_DIR = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'scaffolding', 'masters');
+const MANIFEST_PATH = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'scaffolding', 'manifest.json');
 const HOME = getHomeDir();
 
 export type ScaffoldingCategory =
@@ -83,7 +83,6 @@ const ID_META: Record<string, { category: ScaffoldingCategory; summary: string; 
   'workspace-md':                   { category: 'per-agent',         appliesTo: 'Every agent (templated)', summary: 'Workspace paths — absolute paths to agent_dir / team_dir / project_dir.' },
   'startup-md':                     { category: 'per-agent',         appliesTo: 'Every agent (templated)', summary: 'Small startup context set plus continuity and precedence.' },
   'expertise-md':                   { category: 'per-agent',         appliesTo: 'Every agent (write-once)', summary: 'Expertise log — accumulated codebase patterns. Deployed once, never overwritten.' },
-  'handoff-md':                     { category: 'per-agent',         appliesTo: 'Every agent (stub)',     summary: 'Session handoff stub — overwritten each session by Stop hook.' },
 
   // --- Global Rules (hardcoded) ---
   'user-claude-md':        { category: 'global-rules', appliesTo: 'Every Claude session (system-wide)', summary: 'User-level Claude Code instructions — loaded at every session start.' },
@@ -126,7 +125,7 @@ export const GET = tracked('/api/settings/scaffolding', async (request: NextRequ
     } catch { /* manifest missing — proceed with empty */ }
 
     for (const entry of manifest.files) {
-      const absolutePath = path.join(MASTERS_DIR, entry.master);
+      const absolutePath = path.join(/*turbopackIgnore: true*/ MASTERS_DIR, entry.master);
       const stats = await getFileStats(absolutePath);
       const label = path.basename(entry.master);
       const meta = ID_META[entry.id];
@@ -177,7 +176,7 @@ export const POST = tracked('/api/settings/scaffolding', async (request: NextReq
       return NextResponse.json({ success: false, error: 'path is required' }, { status: 400 });
     }
 
-    const resolved = path.resolve(folderPath);
+    const resolved = path.resolve(/*turbopackIgnore: true*/ folderPath);
     if (!resolved.startsWith('/home/') && !resolved.startsWith(DEVFLOW_DIR)) {
       return NextResponse.json({ success: false, error: 'Access restricted' }, { status: 403 });
     }

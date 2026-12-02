@@ -23,7 +23,7 @@ const ROLES_DIR = appPath('data', 'roles');
  * Prevents path traversal if slug in storage was tampered with.
  */
 function resolveRoleMdPath(slug: string): string | null {
-  const resolved = path.resolve(ROLES_DIR, `${slug}.md`);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ ROLES_DIR, `${slug}.md`);
   if (!resolved.startsWith(ROLES_DIR + path.sep)) return null;
   return resolved;
 }

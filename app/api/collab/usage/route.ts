@@ -34,8 +34,8 @@ import { appPath } from '@/lib/app-paths';
 const execAsync = promisify(exec);
 
 const SCRAPER_DIR = appPath('scripts', 'usage-scraper');
-const CACHE_FILE = path.join(SCRAPER_DIR, '.usage-cache.json');
-const COOKIE_FILE = path.join(SCRAPER_DIR, '.session-cookie.json');
+const CACHE_FILE = path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, '.usage-cache.json');
+const COOKIE_FILE = path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, '.session-cookie.json');
 
 export const GET = tracked('/api/collab/usage', async (request: NextRequest) => {
   const authDenied = await requireAuthOrLocal(request, 'read');
@@ -105,7 +105,7 @@ export const POST = tracked('/api/collab/usage', async (request: NextRequest) =>
 
     if (action === 'scrape') {
       // Trigger headless scrape
-      const scriptPath = path.join(SCRAPER_DIR, 'scrape-usage.mjs');
+      const scriptPath = path.join(/*turbopackIgnore: true*/ SCRAPER_DIR, 'scrape-usage.mjs');
       try {
         const { stdout, stderr } = await execAsync(
           `node "${scriptPath}" --json`,

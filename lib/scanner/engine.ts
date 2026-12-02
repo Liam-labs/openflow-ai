@@ -76,7 +76,7 @@ export async function scanDirectory(
       try {
         const files = await fs.promises.readdir(currentPath);
         for (const file of files) {
-          await walk(path.join(currentPath, file));
+          await walk(path.join(/*turbopackIgnore: true*/ currentPath, file));
         }
       } catch {
         // Permission denied, etc.
@@ -176,7 +176,7 @@ function scanFile(content: string, filePath: string, findings: SecretFinding[]) 
  * Standalone scan function for CLI usage (no DevFlow project lookup required)
  */
 export async function scanPath(targetPath: string): Promise<ScanResult> {
-  const absolutePath = path.resolve(targetPath);
+  const absolutePath = path.resolve(/*turbopackIgnore: true*/ targetPath);
   const projectId = path.basename(absolutePath);
   return scanDirectory(absolutePath, projectId);
 }

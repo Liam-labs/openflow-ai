@@ -1,21 +1,10 @@
 #!/bin/bash
-# flush-journal.sh — Manual /flush-journal slash-command helper.
-# Sprint 38 T1b.3 — Token Efficiency Pass.
-#
-# Discovers the caller's collab session file, reads displayName + projectPath,
-# and invokes flush.sh in journal mode (or all-mode when --all is passed).
-# Echoes the last flush.log entries so the user sees what happened.
-#
-# Usage (from a slash command):
-#   flush-journal.sh            # flush journal only (default)
-#   flush-journal.sh --all      # flush journal + memory + expertise
-#
-# Session discovery order:
-#   1. $FLUSH_SESSION_FILE env var (used by tests and explicit callers)
-#   2. $(pwd)/.claude/collab-session-$PPID.json (normal runtime)
-#   3. $(pwd)/.claude/collab-session-*.json, most recent (fallback)
-
+# The retired command can still drain durable buffers with --all.
 set -euo pipefail
+if [[ "${1:-}" != "--all" ]]; then
+    exit 0
+fi
+
 
 # Hook firing telemetry — capture start time, emit on exit
 # shellcheck source=_telemetry.sh
@@ -23,9 +12,9 @@ set -euo pipefail
 _T_START=$(_telemetry_now_ms 2>/dev/null || echo 0)
 trap 'record_fire "${AGENT_NAME:-?}" "flush-journal" "SlashCommand" "$?" "$(( $(_telemetry_now_ms 2>/dev/null || echo 0) - _T_START ))" 2>/dev/null || true' EXIT
 
-MODE="journal"
+MODE="memory-expertise"
 if [ "${1:-}" = "--all" ]; then
-    MODE="all"
+    MODE="memory-expertise"
     shift
 fi
 

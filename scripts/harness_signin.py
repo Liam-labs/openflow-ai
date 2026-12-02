@@ -43,6 +43,7 @@ TMUX_SOCKET = os.environ.get("DEVFLOW_SIGNIN_TMUX_SOCKET") or "devflow-signin"
 TTL_SECONDS = 15 * 60
 KEEP_FINISHED_SECONDS = 10 * 60
 PROBE_TIMEOUT = 20
+LINK_WAIT_SECONDS = 30       # a sign-in that has shown no link by then is reported as failed, with the screen it is stuck at
 EXTRA_PATH = [os.path.join(HOME, ".local", "bin"), os.path.join(HOME, ".npm-global", "bin"), "/usr/local/bin", "/usr/bin", "/bin"]
 
 HARNESSES = {
@@ -56,6 +57,12 @@ HARNESSES = {
     },
     # Antigravity (Gemini): no login command and no status command. Its first run asks for a login method, prints a Google link and waits for
     # the authorization code, and the saved login is one file (see antigravity_token_path), so "signed in" is read from that file.
+    # Grok: `grok login --device-auth` prints a link and a one-time code (accounts.x.ai) and waits, like Codex. The saved login is ~/.grok/auth.json and
+    # `grok models` says "You are logged in with grok.com." (or "You are not authenticated."). A Grok API key still works as a fallback (grok_probe).
+    "grok": {
+        "bin": "grok", "login": ["login", "--device-auth"], "status": ["models"], "kind": "device-code",
+        "label": "Grok", "config_env": "GROK_HOME",
+    },
     "antigravity": {
         "bin": "agy", "login": [], "status": None, "kind": "paste-code",
         "label": "Antigravity", "config_env": None,
@@ -63,7 +70,7 @@ HARNESSES = {
 }
 # Environment the login and status programs may see. Nothing else is passed, so no API key or token leaks in.
 ENV_KEEP = ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy",
-            "no_proxy", "SSL_CERT_FILE", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME")
+            "no_proxy", "SSL_CERT_FILE", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GROK_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME")
 # What a pasted code may look like: the characters Anthropic and OpenAI codes use, nothing that could act as a control key.
 CODE_RE = re.compile(r"^[A-Za-z0-9_\-#.~=+/]{8,512}$")
 URL_RE = re.compile(r"https://[^\s\x1b\"'<>]+")
@@ -89,7 +96,7 @@ def iso(epoch):
 
 def spec(harness):
     if harness not in HARNESSES:
-        raise SignInError("BAD_HARNESS", "harness must be claude, codex or antigravity")
+        raise SignInError("BAD_HARNESS", "harness must be claude, codex, antigravity or grok")
     base = dict(HARNESSES[harness])
     override = os.environ.get("DEVFLOW_SIGNIN_COMMANDS")  # tests only: {"claude": {"login": [...], "status": [...]}}, full argv lists
     if override:
@@ -229,8 +236,35 @@ def finish(rec, state, message=None):
 
 # ── parsing what the program printed ───────────────────────────────────────────
 
+_URL_PIECE = re.compile(r"[A-Za-z0-9%._~:/?#\[\]@!$&'()*+,;=-]+")
+
+
+def join_wrapped_link(text):
+    """Antigravity draws its own screen and breaks a long Google link at a fixed width, so the link arrives on two lines (10 Nov 2026: only the
+    first was taken, Google answered "invalid_scope" at the cut). A line that starts a link is joined with the lines after it that hold no spaces,
+    up to the first line that has words in it. Other lines are left as they were."""
+    lines = text.splitlines()
+    out = []
+    i = 0
+    while i < len(lines):
+        piece = lines[i].strip()
+        if piece.startswith("https://") and _URL_PIECE.fullmatch(piece):
+            j = i + 1
+            while j < len(lines) and lines[j].strip() and _URL_PIECE.fullmatch(lines[j].strip()):
+                piece += lines[j].strip()
+                j += 1
+            out.append(piece)
+            i = j
+        else:
+            out.append(lines[i])
+            i += 1
+    return "\n".join(out)
+
+
 def parse_pane(harness, text):
     """What the visible output tells us: link, one-time code, whether it is waiting for a paste, and whether it has exited."""
+    if harness == "antigravity":
+        text = join_wrapped_link(text)
     url = None
     for m in URL_RE.finditer(text):
         u = m.group(0).rstrip(".,)")
@@ -243,8 +277,11 @@ def parse_pane(harness, text):
         if harness == "antigravity" and "accounts.google.com" in u and "oauth2" in u:
             url = u
             break
+        if harness == "grok" and "accounts.x.ai" in u:
+            url = u
+            break
     user_code = None
-    if harness == "codex" and url:
+    if harness in ("codex", "grok") and url:
         after = text[text.find(url):]
         m = USER_CODE_RE.search(after)
         if m:
@@ -272,9 +309,11 @@ def friendly_failure(harness, parsed):
 
 def probe(harness):
     """Is this program signed in on this machine? Cheap and read-only."""
-    s = spec(harness)
     started = now()
     base = {"harness": harness, "checkedAt": iso(started)}
+    if harness == "grok":
+        return grok_probe(base)
+    s = spec(harness)
     if harness == "antigravity":
         return antigravity_probe(base)
     try:
@@ -306,6 +345,100 @@ def probe(harness):
     return dict(base, state="needs_login", detail="Not signed in", plan=None, account=None)
 
 
+RENEW_WITHIN_SECONDS = 24 * 3600
+
+
+def claude_login_expiry():
+    """When the saved Claude login ends (epoch seconds), from `claude auth status`'s loginExpiresAt, or None when it does not say. Read-only, never raises."""
+    try:
+        r = subprocess.run(argv_for("claude", "status"), capture_output=True, text=True, timeout=PROBE_TIMEOUT, env=clean_env())
+        text = json.loads(r.stdout).get("loginExpiresAt")
+        if not text:
+            return None
+        import datetime
+        return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def grok_key():
+    """The xAI API key Grok uses: XAI_API_KEY or GROK_API_KEY from the environment, else that line in ~/.secrets. The value is only ever sent to xAI, never printed or stored."""
+    for name in ("XAI_API_KEY", "GROK_API_KEY"):
+        key = os.environ.get(name, "").strip()
+        if key:
+            return key
+    try:
+        with open(os.path.join(HOME, ".secrets")) as f:
+            for line in f:
+                m = re.match(r"\s*(?:export\s+)?(?:XAI|GROK)_API_KEY\s*=\s*(.*)$", line.rstrip("\n"))
+                if m:
+                    return m.group(1).strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
+
+def grok_account():
+    """The email of the grok.com account the saved Grok login belongs to, or None. Read from the login file's `email` field only; no token or other
+    field ever leaves this function. Never raises. DEVFLOW_GROK_AUTH_FILE exists for tests."""
+    try:
+        path = os.environ.get("DEVFLOW_GROK_AUTH_FILE") or os.path.join(os.environ.get("GROK_HOME") or os.path.join(HOME, ".grok"), "auth.json")
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        for entry in (data.values() if isinstance(data, dict) else []):
+            if isinstance(entry, dict) and _email(entry.get("email")):
+                return entry["email"]
+    except Exception:
+        pass
+    return None
+
+
+def grok_login_state():
+    """(status, account): is Grok signed in with a grok.com account on this machine? `grok models` says so in plain words and uses no tokens.
+    Returns ('signed_in', email), ('not_signed_in', None), or ('timed_out', None) so a slow check reports unknown instead of falling through to needs_login."""
+    try:
+        argv = argv_for("grok", "status")
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=PROBE_TIMEOUT, env=clean_env())
+    except subprocess.TimeoutExpired:
+        return "timed_out", None
+    except (SignInError, OSError):
+        return "not_signed_in", None
+    out = ((r.stdout or "") + (r.stderr or "")).lower()
+    signed = r.returncode == 0 and "logged in with grok.com" in out and "not authenticated" not in out
+    if signed:
+        return "signed_in", grok_account()
+    return "not_signed_in", None
+
+
+def grok_probe(base):
+    """A Grok subscription login (grok.com, `grok login`) comes first: it is what Grok uses when it is there. Without one, the Grok API key is checked: the
+    key check asks xAI for its model list (read-only, no tokens used) and says in plain words what is wrong: no key, a refused key, or xAI not answering.
+    Nothing about the key or the login is returned except the account's email."""
+    import urllib.error
+    import urllib.request
+    status, account = grok_login_state()
+    if status == "signed_in":
+        return dict(base, state="ok", detail="Signed in", plan="grok.com account", account=account)
+    if status == "timed_out":
+        return dict(base, state="unknown", detail="Grok login check timed out", plan=None, account=None)
+    key = grok_key()
+    if not key:
+        return dict(base, state="needs_login", detail="Not signed in to Grok. Sign in with your Grok account.", plan=None, account=None)
+    req = urllib.request.Request("https://api.x.ai/v1/models", headers={"Authorization": "Bearer " + key, "User-Agent": "devflow-harness-auth"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            ok = 200 <= r.status < 300
+    except urllib.error.HTTPError as e:
+        if e.code in (400, 401, 403):   # xAI answers 400 for an unknown key
+            return dict(base, state="needs_login", detail="Not signed in to Grok, and xAI refused the API key (wrong, switched off or out of credit). Sign in with your Grok account.", plan=None, account=None)
+        return dict(base, state="unknown", detail="xAI answered with an error (%d), so the key could not be checked." % e.code, plan=None, account=None)
+    except Exception:
+        return dict(base, state="unknown", detail="Could not reach xAI to check the Grok API key.", plan=None, account=None)
+    if ok:
+        return dict(base, state="ok", detail="API key works", plan="API key", account=None)
+    return dict(base, state="unknown", detail="xAI gave an unexpected answer, so the key could not be checked.", plan=None, account=None)
+
+
 HARNESS_BINS_OVERRIDE = ()   # tests may list binaries they stand in for
 
 
@@ -325,6 +458,9 @@ def antigravity_probe(base):
         if "agy" not in HARNESS_BINS_OVERRIDE and not os.environ.get("DEVFLOW_SIGNIN_COMMANDS") and not shutil.which("agy", path=search_path()):
             return dict(base, state="unknown", detail="Antigravity is not installed on this machine", plan=None, account=None)
         return dict(base, state="needs_login", detail="Not signed in", plan=None, account=None)
+    # Antigravity's own log line "OAuth token lacks .../auth/aicode; routing AICode traffic to CCPA for 1h" is a notice that it uses another route, not a failed
+    # login: it has been in every new process since 13 Nov 2026, agents keep working, and no sign-in can clear it (the sign-in asks for cloud-platform and
+    # userinfo only). It used to turn this row red and sign a working login out (14 Nov 2026). It no longer counts.
     return dict(base, state="ok", detail="Signed in", plan=None, account=antigravity_account())
 
 
@@ -385,8 +521,12 @@ def active_for(harness):
     return None
 
 
-def start(harness, settle=10.0):
-    """Begin a sign-in. Waits up to `settle` seconds for the link to appear, then returns whatever state it has; callers poll status()."""
+def start(harness, settle=10.0, renew=False):
+    """Begin a sign-in. Waits up to `settle` seconds for the link to appear, then returns whatever state it has; callers poll status().
+
+    `renew` is for a Claude login that still works but ends soon (loginExpiresAt within 24 hours): the program's own login runs over it and replaces it when
+    the owner approves, and a failed or abandoned one leaves the old login as it was. It is refused for a login that has no end date or is not near it,
+    and for every other program (a Codex sign-in deletes its saved login at once, so those are never restarted while they work)."""
     s = spec(harness)
     gc()
     existing = active_for(harness)
@@ -395,8 +535,15 @@ def start(harness, settle=10.0):
         return dict(public(refreshed), alreadyActive=True)
     # Starting a Codex sign-in deletes its saved login at once, before anything is approved (seen on 18 Oct 2026, and it signed the owner's desktop
     # Codex out). So a login that works is never restarted. Only a probe that positively says "signed in" blocks; an unsure one does not.
-    if probe(harness)["state"] == "ok":
-        raise SignInError("ALREADY_SIGNED_IN", "Already signed in. A new sign-in would replace the working login, so DevFlow won't start one.")
+    if (grok_login_state()[0] if harness == "grok" else probe(harness)["state"] == "ok"):     # for Grok only a real login blocks: a working API key must not stop a sign-in
+        if not (renew and harness == "claude"):
+            hint = " Its login ends soon? Use `start --harness claude --renew` within 24 hours of the end." if harness == "claude" else ""
+            raise SignInError("ALREADY_SIGNED_IN", "Already signed in. A new sign-in would replace the working login, so DevFlow won't start one." + hint)
+        ends = claude_login_expiry()
+        if ends is None:
+            raise SignInError("NOT_EXPIRING", "This Claude login has no end date, so there is nothing to renew.")
+        if ends - now() > RENEW_WITHIN_SECONDS:
+            raise SignInError("NOT_EXPIRING", "This Claude login is good until %s. Renewing starts within 24 hours of the end." % iso(ends))
     argv = argv_for(harness, "login")
     sid = uuid.uuid4().hex[:8]
     name = "signin-%s-%s" % (harness, sid)
@@ -432,6 +579,11 @@ def refresh(rec):
     alive = session_alive(rec["tmux"])
     text = read_pane(rec["tmux"]) if alive else ""
     parsed = parse_pane(rec["harness"], text)
+    if rec["harness"] == "antigravity" and alive and not rec.get("trustDone") and "do you trust the contents of this project" in text.lower():
+        # agy 1.5.9 (14 Nov 2026) asks this BEFORE its login menu, in the empty folder the sign-in runs in. Nobody is at this screen, so the dialog spun for ever.
+        # "Yes, I trust this folder" is the highlighted default; the folder is the sign-in's own empty one.
+        tmux("send-keys", "-t", "=" + rec["tmux"] + ":", "Enter")
+        rec["trustDone"] = True
     if rec["harness"] == "antigravity" and alive and not rec.get("menuDone") and "select login method" in text.lower():
         # Its first screen asks how to sign in; "1. Google OAuth" is the highlighted default.
         tmux("send-keys", "-t", "=" + rec["tmux"] + ":", "Enter")
@@ -457,7 +609,7 @@ def refresh(rec):
             return rec
     if parsed["exit"] is not None:
         if parsed["exit"] == 0:
-            verdict = probe(rec["harness"])
+            verdict = {"state": "ok" if grok_login_state()[0] else "needs_login"} if rec["harness"] == "grok" else probe(rec["harness"])   # Grok: a working API key is not the login
             if verdict["state"] == "ok":
                 finish(rec, "done", "Signed in")
             else:
@@ -467,6 +619,13 @@ def refresh(rec):
         return rec
     if not alive:
         finish(rec, "failed", "The sign-in stopped unexpectedly. Start again.")
+        return rec
+    if not rec["submitted"] and not rec["url"] and now() - rec["startedAt"] > LINK_WAIT_SECONDS:
+        # The program is running but never printed a link (a new question on its first screen, a changed wording). Say what it is waiting at, instead of a spinner
+        # that never ends (14 Nov 2026: Antigravity 1.5.9 sat at a trust question).
+        plain = re.sub(r"[\u2580-\u259f\u2500-\u257f]+", " ", ANSI_RE.sub("", text))      # the program's block-art logo is not text anyone can read
+        screen = " / ".join([re.sub(r"\s{2,}", " ", l).strip() for l in plain.splitlines() if l.strip()][:3])[:160]
+        finish(rec, "failed", "%s did not show a sign-in link within half a minute. It is waiting at: %s. Start again, or sign in from a terminal." % (HARNESSES[rec["harness"]]["label"], screen or "an empty screen"))
         return rec
     if rec["submitted"]:
         rec["state"] = "verifying"
@@ -542,6 +701,8 @@ def main(argv=None):
     for name in ("probe", "start"):
         p = sub.add_parser(name)
         p.add_argument("--harness", required=True)
+        if name == "start":
+            p.add_argument("--renew", action="store_true", help="renew a Claude login that still works but ends within 24 hours")
     for name in ("status", "code", "cancel"):
         p = sub.add_parser(name)
         p.add_argument("--id", required=True)
@@ -551,7 +712,7 @@ def main(argv=None):
         if args.cmd == "probe":
             out = probe(args.harness)
         elif args.cmd == "start":
-            out = start(args.harness)
+            out = start(args.harness, renew=args.renew)
         elif args.cmd == "status":
             out = status(args.id)
         elif args.cmd == "code":

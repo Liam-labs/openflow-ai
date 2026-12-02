@@ -20,8 +20,8 @@ export const isRefusal = (value: unknown): value is Refusal =>
   !!value && typeof value === 'object' && typeof (value as Refusal).error === 'string' && typeof (value as Refusal).code === 'string';
 
 const ID_RE = /^[0-9a-f]{8}$/;
-const HARNESS_RE = /^(claude|codex|antigravity)$/;
-const script = () => process.env.DEVFLOW_SIGNIN_SCRIPT || path.join(process.cwd(), 'scripts', 'harness_signin.py');
+const HARNESS_RE = /^(claude|codex|antigravity|grok)$/;
+const script = () => process.env.DEVFLOW_SIGNIN_SCRIPT || path.join(/*turbopackIgnore: true*/ process.cwd(), 'scripts', 'harness_signin.py');
 
 /** True when the agents' machine is a different one from this server (DEVFLOW_AGENT_HOST is set). */
 export const desktopIsRemote = (): boolean => !!defaultHost();
@@ -40,7 +40,7 @@ function runLocal(action: SignInAction, args: SignInArgs, timeoutMs: number): Pr
     child.on('error', error => { clearTimeout(timer); reject(error); });
     child.on('close', () => {
       clearTimeout(timer);
-      try { resolve(JSON.parse(out)); } catch { reject(new Error(`The sign-in helper gave no answer${err ? `: ${err.trim().slice(0, 120)}` : ''}`)); }
+      try { resolve(/*turbopackIgnore: true*/ JSON.parse(out)); } catch { reject(new Error(`The sign-in helper gave no answer${err ? `: ${err.trim().slice(0, 120)}` : ''}`)); }
     });
     child.stdin.end(action === 'code' ? (args.code ?? '') : '');
   });

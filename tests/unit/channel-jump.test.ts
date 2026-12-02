@@ -20,7 +20,7 @@ describe('channel jump', () => {
   it('says where each channel lives and ranks unread first, then newest', () => {
     expect(entries.map(e => e.channel.id).slice(0, 2)).toEqual(['a', 'b']);
     const where = Object.fromEntries(entries.map(e => [e.channel.id, e.where]));
-    expect(where).toMatchObject({ a: 'Work', b: 'Life', c: 'Pinned', cmd: 'Commander' });
+    expect(where).toMatchObject({ a: 'Work', b: 'Life', c: 'Pinned', cmd: 'Engineering' });
     expect(where.d).toBe('Pinned · in CMS - Case');
   });
 

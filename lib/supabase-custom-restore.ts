@@ -71,7 +71,7 @@ function httpError(message: string, statusCode: number): Error & { statusCode: n
 }
 
 function jobsPath(backupsRoot: string): string {
-  return path.join(backupsRoot, 'restore-jobs.json');
+  return path.join(/*turbopackIgnore: true*/ backupsRoot, 'restore-jobs.json');
 }
 
 async function readJobs(backupsRoot: string): Promise<RestoreJobsFile> {
@@ -130,7 +130,7 @@ function execFileAsync(command: string, args: string[], timeout = 30_000): Promi
         reject(new Error(`${command} failed: ${String(stderr || error.message).trim()}`));
         return;
       }
-      resolve(String(stdout));
+      resolve(/*turbopackIgnore: true*/ String(stdout));
     });
   });
 }
@@ -176,7 +176,7 @@ async function runWithInput(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      if (code === 0) resolve(stdout);
+      if (code === 0) resolve(/*turbopackIgnore: true*/ stdout);
       else reject(new Error(`${command} exited ${code}: ${stderr.trim() || 'no error output'}`));
     });
   });
@@ -320,9 +320,9 @@ export async function runCustomRestoreJob(
     await updateJob(backupsRoot, job.id, { phase: 'safety-backup' });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const safetyFilename = `${projectSlug}-daily-pre-restore-${stamp}.dump`;
-    const dailyDir = path.join(backupsRoot, projectSlug, 'daily');
+    const dailyDir = path.join(/*turbopackIgnore: true*/ backupsRoot, projectSlug, 'daily');
     await mkdir(dailyDir, { recursive: true });
-    const safetyFinal = path.join(dailyDir, safetyFilename);
+    const safetyFinal = path.join(/*turbopackIgnore: true*/ dailyDir, safetyFilename);
     const safetyTemporary = `${safetyFinal}.tmp.${process.pid}`;
     try {
       await runtime.createSafetyDump(containerName, safetyTemporary);

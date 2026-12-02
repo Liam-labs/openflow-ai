@@ -29,7 +29,7 @@ export const GET = tracked('/api/kb', async (req: NextRequest) => {
 
   // Resolve to absolute path (appending .md if not already present)
   const withExt = file.endsWith('.md') ? file : `${file}.md`;
-  const resolved = path.resolve(KB_ROOT, withExt);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ KB_ROOT, withExt);
 
   // Prevent path traversal — must stay within KB_ROOT
   if (!resolved.startsWith(KB_ROOT + path.sep) && resolved !== KB_ROOT) {

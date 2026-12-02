@@ -72,6 +72,7 @@ export function ModelsSection({ onNavigate }: ModelsSectionProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
+  const [discovering, setDiscovering] = useState(false);
   const [detectMessage, setDetectMessage] = useState<string | null>(null);
 
   // Filters
@@ -83,7 +84,7 @@ export function ModelsSection({ onNavigate }: ModelsSectionProps) {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await fetch('/api/models?includeIntegration=true', { cache: 'no-store' });
+      const r = await fetch('/api/models?includeIntegration=true&includeDeprecated=true', { cache: 'no-store' });
       if (!r.ok) {
         setError(`Failed to load models (${r.status})`);
         return;
@@ -157,6 +158,28 @@ export function ModelsSection({ onNavigate }: ModelsSectionProps) {
     }
   }, [refresh]);
 
+  // Ask each wrapper CLI which models it offers now; new ones are added as available (never default), retired ones are flagged.
+  const discoverModels = useCallback(async () => {
+    setDiscovering(true);
+    setDetectMessage(null);
+    try {
+      const r = await fetch('/api/models/discover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+      const j = await r.json() as { success?: boolean; detail?: string; changes?: string[]; wrappers?: Record<string, { ok: boolean }> };
+      if (!r.ok || !j.success) {
+        setDetectMessage(`Discovery failed (${r.status}): ${(j.detail ?? '').slice(0, 140)}`);
+        return;
+      }
+      const unread = Object.entries(j.wrappers ?? {}).filter(([, w]) => !w.ok).map(([n]) => n);
+      const changes = (j.changes ?? []).filter(c => /^(ADDED|RETIRED|FLAGGED)/.test(c)).length;
+      setDetectMessage(`Discovery done — ${changes} change${changes === 1 ? '' : 's'}${unread.length ? `; could not read: ${unread.join(', ')}` : ''}`);
+      await refresh();
+    } catch (err) {
+      setDetectMessage(err instanceof Error ? err.message : 'Discovery failed');
+    } finally {
+      setDiscovering(false);
+    }
+  }, [refresh]);
+
   const openDetail = useCallback((modelId: string) => {
     onNavigate({ section: 'models', entityId: modelId, entityType: 'model', tab: 'overview' });
   }, [onNavigate]);
@@ -173,6 +196,15 @@ export function ModelsSection({ onNavigate }: ModelsSectionProps) {
             telemetry) — not whether a given run succeeded.
           </p>
         </div>
+        <button
+          className="ms-btn-primary"
+          onClick={discoverModels}
+          disabled={discovering || detecting || loading}
+          title="Ask each wrapper (Claude Code, Codex, Antigravity, Grok) which models it offers now"
+        >
+          <RefreshCw size={14} className={discovering ? 'ms-spin' : ''} />
+          {discovering ? 'Discovering…' : 'Discover models'}
+        </button>
         <button
           className="ms-btn-primary"
           onClick={redetectAll}

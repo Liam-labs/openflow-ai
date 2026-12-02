@@ -14,7 +14,7 @@ import type { CollabMessage, CollabParticipant, CollabChannel } from './types';
 import { buildAgentPrimer, generateAgentName, generateAgentColor } from './collab-utils';
 
 // Temp directory for images
-const TEMP_IMAGE_DIR = join(tmpdir(), 'devflow-chat-images');
+const TEMP_IMAGE_DIR = join(/*turbopackIgnore: true*/ tmpdir(), 'devflow-chat-images');
 
 // Ensure temp directory exists
 try {
@@ -150,7 +150,7 @@ function saveImageToTemp(imageData: string): string | null {
     const [, extension, base64Data] = matches;
     const buffer = Buffer.from(base64Data, 'base64');
     const filename = `chat-image-${Date.now()}.${extension}`;
-    const filepath = join(TEMP_IMAGE_DIR, filename);
+    const filepath = join(/*turbopackIgnore: true*/ TEMP_IMAGE_DIR, filename);
 
     writeFileSync(filepath, buffer);
     return filepath;

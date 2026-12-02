@@ -29,10 +29,10 @@ import { validateBodySize } from '@/lib/fetch-utils';
 
 // Bridge paths - Windows path accessible from WSL
 const BRIDGE_BASE = `${getWindowsHome()}/devflow-bridge`;
-const TASKS_DIR = path.join(BRIDGE_BASE, 'tasks');
-const RESULTS_DIR = path.join(BRIDGE_BASE, 'results');
-const WSL_TO_CHROME = path.join(BRIDGE_BASE, 'wsl-to-chrome.json');
-const CHROME_TO_WSL = path.join(BRIDGE_BASE, 'chrome-to-wsl.json');
+const TASKS_DIR = path.join(/*turbopackIgnore: true*/ BRIDGE_BASE, 'tasks');
+const RESULTS_DIR = path.join(/*turbopackIgnore: true*/ BRIDGE_BASE, 'results');
+const WSL_TO_CHROME = path.join(/*turbopackIgnore: true*/ BRIDGE_BASE, 'wsl-to-chrome.json');
+const CHROME_TO_WSL = path.join(/*turbopackIgnore: true*/ BRIDGE_BASE, 'chrome-to-wsl.json');
 
 // DevFlow data storage
 import { DataPaths } from '@/lib/data-paths';
@@ -94,7 +94,7 @@ async function scanBridge(): Promise<{
     for (const file of taskFiles) {
       if (file.endsWith('.json')) {
         try {
-          const content = await fs.readFile(path.join(TASKS_DIR, file), 'utf-8');
+          const content = await fs.readFile(path.join(/*turbopackIgnore: true*/ TASKS_DIR, file), 'utf-8');
           const task = JSON.parse(content) as BrowserTask;
           task.status = task.status || 'pending';
           tasks.push(task);
@@ -109,7 +109,7 @@ async function scanBridge(): Promise<{
     for (const file of resultFiles) {
       if (file.endsWith('.json')) {
         try {
-          const content = await fs.readFile(path.join(RESULTS_DIR, file), 'utf-8');
+          const content = await fs.readFile(path.join(/*turbopackIgnore: true*/ RESULTS_DIR, file), 'utf-8');
           results.push(JSON.parse(content) as BrowserTaskResult);
         } catch {
           // Skip invalid files
@@ -251,7 +251,7 @@ export const POST = tracked('/api/browser-bridge', async (
         };
 
         // Write task to bridge
-        const taskFile = path.join(TASKS_DIR, `${task.id}.json`);
+        const taskFile = path.join(/*turbopackIgnore: true*/ TASKS_DIR, `${task.id}.json`);
         await fs.writeFile(taskFile, JSON.stringify(task, null, 2));
 
         // Update wsl-to-chrome status (locked — shared file read by Chrome extension)
@@ -280,7 +280,7 @@ export const POST = tracked('/api/browser-bridge', async (
         }
 
         // Remove from bridge
-        const taskFile = path.join(TASKS_DIR, `${body.taskId}.json`);
+        const taskFile = path.join(/*turbopackIgnore: true*/ TASKS_DIR, `${body.taskId}.json`);
         await fs.unlink(taskFile).catch(() => {});
 
         // Update local data
@@ -306,7 +306,7 @@ export const POST = tracked('/api/browser-bridge', async (
         // Clear results directory
         const resultFiles = await fs.readdir(RESULTS_DIR).catch(() => []);
         for (const file of resultFiles) {
-          await fs.unlink(path.join(RESULTS_DIR, file)).catch(() => {});
+          await fs.unlink(path.join(/*turbopackIgnore: true*/ RESULTS_DIR, file)).catch(() => {});
         }
 
         data.completedTasks = [];

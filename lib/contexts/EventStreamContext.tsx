@@ -12,7 +12,12 @@ export type EventStreamType =
   | 'collab:message'       // New message in a channel
   | 'collab:participant'   // Participant joined/left/status changed
   | 'collab:typing'        // Typing/working indicator update
+  | 'context:health'      // A context-fill reading was recorded ({ channelId, participantId, percent })
   | 'wizard:changed'       // A connection wizard's state may have changed ({ wizard: 'tailscale' | 'cloudflare' }); read it again
+  | 'connection:changed'   // A service reported a new state ({ id, status }); the Connections page reads the list again
+  | 'artifact:changed'     // An artifact was published, updated, archived, restored, starred or deleted for good ({ channelId, id | ids, action }); read the list again
+    | 'api-spend:change'     // The API spend estimate changed ({ reason, summary? }), see lib/api-spend-summary.ts
+
   | 'collab:task'          // Task board change
   | 'loops:status'         // Ralph loop status change
   | 'ports:change'         // Listening ports changed
@@ -34,7 +39,11 @@ const ALL_EVENT_TYPES: EventStreamType[] = [
   'pm2:status', 'health:status',
   'collab:message', 'collab:participant', 'collab:typing',
   'collab:task',
+  'context:health',
+  'api-spend:change',
   'wizard:changed',
+  'artifact:changed',
+  'connection:changed',
   'loops:status', 'ports:change', 'sessions:change', 'terminal:status', 'cron:status',
   'watchdog:event',
   'network:wsl-status',

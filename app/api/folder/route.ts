@@ -89,7 +89,7 @@ export const POST = tracked('/api/folder', async (request: NextRequest) => {
 
     if (rawPath) {
       // Direct path mode — restricted to /home/ for security
-      const resolved = path.resolve(rawPath);
+      const resolved = path.resolve(/*turbopackIgnore: true*/ rawPath);
       if (!resolved.startsWith('/home/')) {
         return NextResponse.json({ error: 'Access restricted to /home/ paths' }, { status: 403 });
       }

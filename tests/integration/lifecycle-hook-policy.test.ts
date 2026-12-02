@@ -4,7 +4,6 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -18,7 +17,6 @@ const DEVFLOW = REPO;
 const INIT = `${DEVFLOW}/scripts/hooks/session-scratch-init.sh`;
 const LEGACY_STOP = `${DEVFLOW}/scripts/write-session-end.sh`;
 const CHECK_ROTATE = `${DEVFLOW}/scripts/check-rotate.sh`;
-const PRE_COMPACT = `${DEVFLOW}/scripts/hooks/pre-compact-write.sh`;
 const POST_COMPACT = `${DEVFLOW}/scripts/hooks/post-compact-reinject.sh`;
 
 function run(script: string, args: string[], home: string): string {
@@ -89,33 +87,7 @@ describe('lifecycle hooks do not turn ordinary completion into another task', ()
     expect(readFileSync(today, 'utf8')).toBe(legacyBody);
   });
 
-  it('PreCompact flushes fresh journal state but preserves a specific handoff byte-for-byte', () => {
-    const journal = join(agentDir, '.session-scratch', 'journal.md');
-    const handoff = join(logsDir, 'handoff.md');
-    writeFileSync(journal, '## 10:00 — buffered before compact\n- durable result\n');
-    const handoffBody = 'STATUS: older snapshot\nPENDING: preserve exactly\nDO_NOT_REPEAT: prior route\n';
-    writeFileSync(handoff, handoffBody);
-
-    run(PRE_COMPACT, ['TestAgent', agentDir], home);
-
-    expect(readFileSync(journal, 'utf8')).toBe('');
-    expect(readFileSync(join(logsDir, 'today.md'), 'utf8')).toContain('buffered before compact');
-    expect(readFileSync(handoff, 'utf8')).toBe(handoffBody);
-    expect(readdirSync(logsDir).filter((name) => name.includes('handoff.md.tmp.'))).toEqual([]);
-  });
-
-  it('PreCompact creates only the minimal four-field handoff when none exists', () => {
-    run(PRE_COMPACT, ['TestAgent', agentDir], home);
-
-    const lines = readFileSync(join(logsDir, 'handoff.md'), 'utf8').trimEnd().split('\n');
-    expect(lines).toHaveLength(4);
-    expect(lines[0]).toMatch(/^STATUS: Pre-compaction boundary at /);
-    expect(lines[1]).toMatch(/^LAST_ACTED: /);
-    expect(lines[2]).toBe('PENDING: none');
-    expect(lines[3]).toBe('DO_NOT_REPEAT: none');
-  });
-
-  it('PostCompact reinjects concise identity and existing handoff without mandatory recovery work', () => {
+  it('PostCompact reinjects identity while archived notes stay out of the prompt', () => {
     const rules = join(agentDir, '.claude', 'rules');
     mkdirSync(rules, { recursive: true });
     const canonicalPersonality = join(agentDir, 'canonical-personality.md');
@@ -131,8 +103,8 @@ describe('lifecycle hooks do not turn ordinary completion into another task', ()
     expect(stdout).toContain('Identity line');
     expect(stdout).toContain('Role boundary');
     expect(stdout).not.toContain(`@${canonicalDirectives}`);
-    expect(stdout).toContain('STATUS: resume exact task');
-    expect(stdout).toContain('Resume the assigned outcome');
+    expect(stdout).not.toContain('STATUS: resume exact task');
+    expect(stdout).toContain('Resume the current assignment');
     expect(stdout).not.toMatch(/Before doing anything else|STRUCTURED SUMMARY|Read logs\/today\.md/);
   });
 });

@@ -82,15 +82,15 @@ export function parseRegistry(json: unknown): Registry {
 let cache: { path: string; mtimeMs: number; value: Registry } | null = null;
 
 export function registryPath(): string {
-  return process.env.DEVFLOW_FIREWALL_REGISTRY || path.join(process.cwd(), 'data', 'firewall', 'registry.json');
+  return process.env.DEVFLOW_FIREWALL_REGISTRY || path.join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'firewall', 'registry.json');
 }
 
 /** Reads the registry file, re-reading it when it changes. A missing or broken file gives an empty registry, so ports show up unregistered rather than not at all. */
 export function loadRegistry(file = registryPath()): Registry {
   try {
-    const mtimeMs = statSync(file).mtimeMs;
+    const mtimeMs = statSync(/*turbopackIgnore: true*/ file).mtimeMs;
     if (cache && cache.path === file && cache.mtimeMs === mtimeMs) return cache.value;
-    const value = parseRegistry(JSON.parse(readFileSync(file, 'utf8')));
+    const value = parseRegistry(JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, 'utf8')));
     cache = { path: file, mtimeMs, value };
     return value;
   } catch {

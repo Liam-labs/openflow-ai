@@ -54,8 +54,8 @@ export function channelDirectorySlug(name: string): string {
 }
 
 function isInsideHome(target: string, homeDirectory: string): boolean {
-  const resolvedHome = path.resolve(homeDirectory);
-  const resolvedTarget = path.resolve(target);
+  const resolvedHome = path.resolve(/*turbopackIgnore: true*/ homeDirectory);
+  const resolvedTarget = path.resolve(/*turbopackIgnore: true*/ target);
   return resolvedTarget !== resolvedHome && resolvedTarget.startsWith(`${resolvedHome}${path.sep}`);
 }
 
@@ -102,15 +102,15 @@ export async function renameChannelProjectDirectory(
   }
 
   const requestedPath = request.requestedPath?.trim();
-  const derivedPath = path.join(path.dirname(currentPath), channelDirectorySlug(request.newName));
+  const derivedPath = path.join(/*turbopackIgnore: true*/ path.dirname(currentPath), channelDirectorySlug(request.newName));
   // The settings form sends the current path back unchanged. In that case a
   // channel-name change still means "rename the project directory".
   const nextPath = path.resolve(
-    requestedPath && path.resolve(requestedPath) !== path.resolve(currentPath)
+    /*turbopackIgnore: true*/ requestedPath && path.resolve(/*turbopackIgnore: true*/ requestedPath) !== path.resolve(/*turbopackIgnore: true*/ currentPath)
       ? requestedPath
       : derivedPath,
   );
-  const oldPath = path.resolve(currentPath);
+  const oldPath = path.resolve(/*turbopackIgnore: true*/ currentPath);
 
   if (!isInsideHome(oldPath, deps.homeDirectory) || !isInsideHome(nextPath, deps.homeDirectory)) {
     throw httpError(`Project directories can only be renamed within ${deps.homeDirectory}`, 403);
@@ -165,11 +165,11 @@ export function replaceProjectPathPrefix(
   newPath: string,
 ): string | undefined {
   if (!value) return value;
-  const normalizedOld = path.resolve(oldPath);
-  const normalizedValue = path.resolve(value);
+  const normalizedOld = path.resolve(/*turbopackIgnore: true*/ oldPath);
+  const normalizedValue = path.resolve(/*turbopackIgnore: true*/ value);
   if (normalizedValue === normalizedOld) return newPath;
   if (!normalizedValue.startsWith(`${normalizedOld}${path.sep}`)) return value;
-  return path.join(newPath, path.relative(normalizedOld, normalizedValue));
+  return path.join(/*turbopackIgnore: true*/ newPath, path.relative(normalizedOld, normalizedValue));
 }
 
 /** Update every live reference to a moved project root, including other channels

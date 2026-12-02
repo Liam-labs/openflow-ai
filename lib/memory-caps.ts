@@ -1,5 +1,5 @@
 /**
- * Hard character caps on agent memory files (Hermes Sprint T1).
+ * Hard character caps on agent memory files (Sprint T1).
  *
  * Enforced at two levels:
  *   1. Hook-level (PreCompact flush): memory-cap-check.sh called by flush.sh
