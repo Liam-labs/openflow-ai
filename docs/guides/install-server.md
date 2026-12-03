@@ -88,6 +88,7 @@ The app turns off password login on the server only after the install has worked
 ## Start, stop and update
 
 - **Update from the dashboard:** when a newer OpenFlow release exists, the dashboard shows a banner with an **Update** button. Press it. The server downloads the new release and restarts OpenFlow, which takes about two minutes. Agents that are working stop. If the new release does not start properly, the server goes back to the release it had, and the banner says so.
+- **On v0.1.4 only:** after you press **Update**, the banner keeps showing the **Update** button. The update still runs. Press once, wait about a minute for **New version ready**, then reload the page.
 - **Update from the server:** run the install command from step 1 again. A server installed before v0.1.4 needs this once to get the **Update** button. The install command also installs a release that the dashboard update went back from.
 - **If an update fails,** this command shows what the update did: `journalctl -u openflow-update-openflow-ai.service -n 50 --no-pager`
 - **Turn the release check off:** the check is one request to `github.com`, at most once every six hours. To stop it, add the line `OPENFLOW_UPDATE_CHECK=0` to the file `/opt/openflow-ai/.env`, then run the install command from step 1 again. The banner and the **Update** button go away with it.
