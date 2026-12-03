@@ -171,7 +171,7 @@ export function createDeliveryEvidenceStore(options: DeliveryEvidenceStoreOption
   function receiptPath(projectId: string, receiptId: string): string {
     assertStorageId(projectId, 'projectId');
     assertStorageId(receiptId, 'receiptId');
-    return path.join(rootDir, projectId, 'receipts', `${receiptId}.json`);
+    return path.join(/*turbopackIgnore: true*/ rootDir, projectId, 'receipts', `${receiptId}.json`);
   }
 
   async function writeReceipt(input: unknown): Promise<DeliveryEvidenceReceipt> {
@@ -249,7 +249,7 @@ export function createDeliveryEvidenceStore(options: DeliveryEvidenceStoreOption
     assertStorageId(receiptId, 'receiptId');
     let projects: string[];
     try {
-      projects = await fs.readdir(rootDir);
+      projects = await fs.readdir(/*turbopackIgnore: true*/ rootDir);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         throw new DeliveryEvidenceStoreError(
@@ -316,7 +316,7 @@ export function createDeliveryEvidenceStore(options: DeliveryEvidenceStoreOption
       );
     }
 
-    const profilePath = path.join(registeredPath, PROFILE_RELATIVE_PATH);
+    const profilePath = path.join(/*turbopackIgnore: true*/ registeredPath, PROFILE_RELATIVE_PATH);
     let profile: VerificationProfile;
     try {
       const raw = await fs.readFile(profilePath, 'utf8');
@@ -363,7 +363,7 @@ export function createDeliveryEvidenceStore(options: DeliveryEvidenceStoreOption
     assertStorageId(input.artifactId, 'artifactId');
     const fileName = `${input.artifactId}.${input.extension}`;
     const target = path.join(
-      rootDir,
+      /*turbopackIgnore: true*/ rootDir,
       input.projectId,
       'artifacts',
       input.receiptId,
@@ -398,7 +398,7 @@ export function createDeliveryEvidenceStore(options: DeliveryEvidenceStoreOption
     assertStorageId(input.projectId, 'projectId');
     assertStorageId(input.receiptId, 'receiptId');
     assertStorageId(input.fileName, 'fileName');
-    const target = path.join(rootDir, input.projectId, 'artifacts', input.receiptId, input.fileName);
+    const target = path.join(/*turbopackIgnore: true*/ rootDir, input.projectId, 'artifacts', input.receiptId, input.fileName);
     try {
       const data = await fs.readFile(target);
       return { data, sha256: sha256(data), byteSize: data.byteLength };

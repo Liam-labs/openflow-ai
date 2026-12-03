@@ -16,15 +16,15 @@ export const dynamic = 'force-dynamic';
 const HOME = getHomeDir();
 const PDF_EDITOR_DIR = `${HOME}/PDF-Editing`;
 const UV_PATH = `${HOME}/.local/bin/uv`;
-const UPLOAD_DIR = path.join(os.tmpdir(), 'pdf-editor-uploads');
-const OUTPUT_DIR = path.join(os.tmpdir(), 'pdf-editor-outputs');
+const UPLOAD_DIR = path.join(/*turbopackIgnore: true*/ os.tmpdir(), 'pdf-editor-uploads');
+const OUTPUT_DIR = path.join(/*turbopackIgnore: true*/ os.tmpdir(), 'pdf-editor-outputs');
 
 // Ensure temp dirs exist
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
 function isAllowedPdfPath(p: string): boolean {
-  const resolved = path.resolve(p);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ p);
   // Restrict to upload and output dirs only — prevents reading arbitrary files under HOME
   return (
     resolved.startsWith(UPLOAD_DIR + path.sep) ||
@@ -86,7 +86,7 @@ export const POST = tracked('/api/pdf-tools', async (request: NextRequest) => {
 
       const buffer = Buffer.from(await file.arrayBuffer());
       const filename = `upload_${randomUUID()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const filepath = path.join(UPLOAD_DIR, filename);
+      const filepath = path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, filename);
       await fs.promises.writeFile(filepath, buffer);
 
       return NextResponse.json({
@@ -124,7 +124,7 @@ export const POST = tracked('/api/pdf-tools', async (request: NextRequest) => {
           return NextResponse.json({ error: 'Access to this path is not allowed' }, { status: 403 });
         }
         const outputFilename = `filled_${randomUUID()}.pdf`;
-        const outputPath = path.join(OUTPUT_DIR, outputFilename);
+        const outputPath = path.join(/*turbopackIgnore: true*/ OUTPUT_DIR, outputFilename);
 
         const result = await callPdfCli('fill', {
           path: params.path,
@@ -188,7 +188,7 @@ export const GET = tracked('/api/pdf-tools', async (request: NextRequest) => {
     return NextResponse.json({ error: 'Invalid filename' }, { status: 400 });
   }
 
-  const filepath = path.join(OUTPUT_DIR, filename);
+  const filepath = path.join(/*turbopackIgnore: true*/ OUTPUT_DIR, filename);
   let buffer: Buffer<ArrayBuffer>;
   try {
     buffer = await fs.promises.readFile(filepath) as Buffer<ArrayBuffer>;

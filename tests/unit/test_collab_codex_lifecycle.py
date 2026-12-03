@@ -450,16 +450,12 @@ class TestCodexMemoryScaffold(unittest.TestCase):
             with open(scratch_path) as f:
                 written = f.read()
             self.assertIn('# Context Use Contract', written)
-            self.assertIn('required operational context', written)
+            self.assertIn('DevFlow resumes the saved logical conversation', written)
             # Which machine this session runs on: stated per session, marked do-not-save.
             self.assertIn('## Session location (do not save)', written)
-            for marker in (
-                'TODAY-CONTEXT',
-                'HANDOFF-CONTEXT',
-                'EXPERTISE-CONTEXT',
-                '"owner":"Architect"',
-                'PERSISTENT-MEMORY-CONTEXT',
-            ):
+            self.assertNotIn('TODAY-CONTEXT', written)
+            self.assertNotIn('HANDOFF-CONTEXT', written)
+            for marker in ('EXPERTISE-CONTEXT', '"owner":"Architect"', 'PERSISTENT-MEMORY-CONTEXT'):
                 self.assertIn(marker, written)
 
             self.assertIn('Execution: report only hard blockers to Architect', prompt)
@@ -467,7 +463,7 @@ class TestCodexMemoryScaffold(unittest.TestCase):
             self.assertIn('A mention requires attention, not an acknowledgement', prompt)
             self.assertIn('finalise Plan.md, assign sprint tasks, then execute quietly until completion or a hard blocker', prompt)
             self.assertIn('Answer human questions; discuss plans and hard blockers', prompt)
-            self.assertIn('No handoff, confirmation, ready, correction, stage, freeze/hold, or progress chatter', prompt)
+            self.assertIn('Keep routine progress out of the channel', prompt)
             self.assertIn('Send once', prompt)
             self.assertIn('real line breaks', prompt)
             self.assertIn('**bold**', prompt)
@@ -475,7 +471,7 @@ class TestCodexMemoryScaffold(unittest.TestCase):
             self.assertIn('treat human broadcasts as addressed to every participant', prompt)
             self.assertNotIn('reply only when directly mentioned', prompt.lower())
 
-    def test_scaffold_today_context_is_current_date_and_tail_bounded(self):
+    def test_scaffold_ignores_even_current_legacy_log(self):
         with tempfile.TemporaryDirectory() as home:
             agent_dir = os.path.join(home, 'Team', 'Architect')
             os.makedirs(os.path.join(agent_dir, 'logs'))
@@ -490,9 +486,7 @@ class TestCodexMemoryScaffold(unittest.TestCase):
             scratch_path = os.path.join(agent_dir, '.session-scratch', 'codex-startup-context.md')
             with open(scratch_path) as f:
                 written = f.read()
-            self.assertIn('TODAY-LINE-20', written)
-            self.assertIn('TODAY-LINE-59', written)
-            self.assertNotIn('TODAY-LINE-19', written)
+            self.assertNotIn('TODAY-LINE-', written)
 
     def test_memory_and_expertise_preloads_are_bounded(self):
         with tempfile.TemporaryDirectory() as home:

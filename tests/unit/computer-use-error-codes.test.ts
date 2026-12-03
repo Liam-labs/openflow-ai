@@ -81,6 +81,8 @@ describe('ERROR_CODE_HTTP_STATUS', () => {
     expect(ERROR_CODE_HTTP_STATUS.COMPUTER_USE_BRIDGE_UNAVAILABLE).toBe(503);
     expect(ERROR_CODE_HTTP_STATUS.COMPUTER_USE_BRIDGE_STARTUP_TIMEOUT).toBe(503);
     expect(ERROR_CODE_HTTP_STATUS.COMPUTER_USE_BRIDGE_PORT_HELD).toBe(503);
+    // 409 — the game guard refused on purpose (not a fault)
+    expect(ERROR_CODE_HTTP_STATUS.COMPUTER_USE_GAME_RUNNING).toBe(409);
     // 502 — bridge garbage
     expect(ERROR_CODE_HTTP_STATUS.COMPUTER_USE_BRIDGE_BAD_RESPONSE).toBe(502);
     // 504 — bridge slow
@@ -167,7 +169,7 @@ describe('ComputerUseErrorCode TS literal union', () => {
     // code is added to the union but missed in ERROR_CODE_HTTP_STATUS, TS
     // will fail compile because the Record key set is exhaustive.
     const codes = Object.keys(ERROR_CODE_HTTP_STATUS) as ComputerUseErrorCode[];
-    expect(codes.length).toBeGreaterThanOrEqual(33); // 32 from taxonomy §3.2 + BRIDGE_PORT_HELD + INVALID_PARAMS legacy
+    expect(codes.length).toBeGreaterThanOrEqual(34); // 32 from taxonomy §3.2 + BRIDGE_PORT_HELD + GAME_RUNNING + INVALID_PARAMS legacy
     for (const code of codes) {
       expect(ERROR_CODE_HTTP_STATUS[code]).toBeGreaterThanOrEqual(400);
     }

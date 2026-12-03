@@ -70,11 +70,11 @@ export interface TimelineResult {
 
 function getFilePath(dateStr: string): string {
   const today = new Date().toISOString().slice(0, 10);
-  return dateStr === today ? CURRENT_LOG : path.join(LOG_BASE, `${dateStr}.jsonl`);
+  return dateStr === today ? CURRENT_LOG : path.join(/*turbopackIgnore: true*/ LOG_BASE, `${dateStr}.jsonl`);
 }
 
 function getGzPath(dateStr: string): string {
-  return path.join(LOG_BASE, `${dateStr}.jsonl.gz`);
+  return path.join(/*turbopackIgnore: true*/ LOG_BASE, `${dateStr}.jsonl.gz`);
 }
 
 /** Generate list of YYYY-MM-DD strings spanning the given range (inclusive). */
@@ -342,7 +342,7 @@ export async function getLogStorageBytes(): Promise<number> {
     const files = await fs.readdir(LOG_BASE);
     await Promise.all(
       files.filter(f => f.endsWith('.jsonl') || f.endsWith('.jsonl.gz')).map(async (f) => {
-        const stat = await fs.stat(path.join(LOG_BASE, f));
+        const stat = await fs.stat(path.join(/*turbopackIgnore: true*/ LOG_BASE, f));
         total += stat.size;
       })
     );

@@ -75,7 +75,7 @@ export async function getChannelWorkspaceStatus(channelId: string, live: CollabC
   if (!status.eligible || !status.path) return status;
   const host = defaultHost();
   if (!host) {
-    const exists = await fs.stat(status.path).then(s => s.isDirectory(), () => false);
+    const exists = await fs.stat(status.path).then(/*turbopackIgnore: true*/ s => s.isDirectory(), () => false);
     return { ...status, exists };
   }
   try {
@@ -92,7 +92,7 @@ async function holdsNoFiles(dir: string): Promise<boolean> {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (!entry.isDirectory()) return false;
-    if (!(await holdsNoFiles(path.join(dir, entry.name)))) return false;
+    if (!(await holdsNoFiles(path.join(/*turbopackIgnore: true*/ dir, entry.name)))) return false;
   }
   return true;
 }

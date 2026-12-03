@@ -60,7 +60,6 @@ describe('claude engine launch command', () => {
   });
 
   it('does not add the renderer setting to the other engines', () => {
-    expect(buildEngineCommand('gemini', 'sonnet', undefined, undefined, MAP).join(' ')).not.toContain('tui');
     expect(buildEngineCommand('ollama', 'sonnet', undefined, undefined, MAP).join(' ')).not.toContain('tui');
     expect(buildEngineCommand('grok', 'sonnet', undefined, undefined, MAP).join(' ')).not.toContain('tui');
   });

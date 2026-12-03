@@ -5,7 +5,7 @@
  * target model does not support. Prevents 400s from xAI when e.g. a caller sends
  * temperature to a reasoning-only model.
  *
- * Mirror of scripts/grok_tools.py :: build_xai_kwargs().
+ * Builds the xAI request body (this was a mirror of grok_tools.py, retired with the old Grok wrappers).
  */
 import { readFileSync, statSync } from 'fs';
 import path from 'path';

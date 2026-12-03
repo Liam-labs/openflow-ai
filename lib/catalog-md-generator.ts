@@ -125,7 +125,7 @@ async function generateCatalogMd(catalog: SystemsCatalogFile): Promise<void> {
     existingFiles
       .filter(f => f.startsWith('catalog-') && f.endsWith('.md'))
       .filter(f => !currentSlugs.has(f.slice('catalog-'.length, -'.md'.length)))
-      .map(f => fs.unlink(path.join(CATALOG_KB_DIR, f)).catch(() => {}))
+      .map(f => fs.unlink(path.join(/*turbopackIgnore: true*/ CATALOG_KB_DIR, f)).catch(() => {}))
   );
 
   // Write/update .md for every current feature
@@ -135,7 +135,7 @@ async function generateCatalogMd(catalog: SystemsCatalogFile): Promise<void> {
         i => i.featureSlug === feature.slug && !i.resolvedAt
       );
       const content = formatFeatureMd(feature, openIssues);
-      const filePath = path.join(CATALOG_KB_DIR, `catalog-${feature.slug}.md`);
+      const filePath = path.join(/*turbopackIgnore: true*/ CATALOG_KB_DIR, `catalog-${feature.slug}.md`);
       return fs.writeFile(filePath, content, 'utf8');
     })
   );

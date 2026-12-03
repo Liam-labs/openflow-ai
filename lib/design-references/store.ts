@@ -79,12 +79,12 @@ function getAppDataDir(): string {
 }
 
 export function getDesignReferenceRootPath(): string {
-  return path.join(getAppDataDir(), 'reference-discovery');
+  return path.join(/*turbopackIgnore: true*/ getAppDataDir(), 'reference-discovery');
 }
 
 export function getDesignReferenceStorePath(boardId: string): string {
   if (!BOARD_ID_RE.test(boardId)) throw new Error('Invalid design reference board id');
-  return path.join(getDesignReferenceRootPath(), boardId, 'manifest.json');
+  return path.join(/*turbopackIgnore: true*/ getDesignReferenceRootPath(), boardId, 'manifest.json');
 }
 
 function toStored(manifest: DesignReferenceManifest): StoredDesignReferenceBoard {
@@ -312,6 +312,11 @@ export async function findActiveDesignReferenceGate(
       // server-correlated board write rather than silently returning `none`.
       if (!isStoredLauncherIdentity(record.launcherIdentity)) {
         unreadableManifest = true;
+        continue;
+      }
+      // An expired or superseded board can never wedge a seat (even if bound to an old launcher session).
+      const expiresMs = Date.parse(record.board.expiresAt);
+      if (record.state === 'superseded' || (Number.isFinite(expiresMs) && now.getTime() >= expiresMs)) {
         continue;
       }
       if (record.launcherIdentity.workspacePath === canonicalWorkspace) workspaceRecords.push(record);

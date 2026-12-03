@@ -86,7 +86,7 @@ export function channelProjectPath(channelId: string, channels: CollabChannel[])
 
 export function channelToolsDir(channelId: string, channels: CollabChannel[]): string | null {
   const project = channelProjectPath(channelId, channels);
-  return project ? path.join(project, CHANNEL_TOOLS_DIRNAME) : null;
+  return project ? path.join(/*turbopackIgnore: true*/ project, CHANNEL_TOOLS_DIRNAME) : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -193,14 +193,14 @@ export async function listToolsOnDisk(dir: string): Promise<RawToolList> {
   const tools: RawTool[] = [];
   for (const name of names) {
     if (name.startsWith('.') || tools.length >= MAX_TOOLS) continue;
-    const full = path.join(root, name);
+    const full = path.join(/*turbopackIgnore: true*/ root, name);
     const lst = await fs.lstat(full).catch(() => null);
     if (!lst || lst.isSymbolicLink() || !lst.isDirectory()) continue;
     const item: RawTool = { id: name, manifest: null, error: null };
     if (!TOOL_ID_RE.test(name)) {
       item.error = 'folder name may only use letters, numbers, dot, dash and underscore';
     } else {
-      const mf = path.join(full, TOOL_MANIFEST);
+      const mf = path.join(/*turbopackIgnore: true*/ full, TOOL_MANIFEST);
       const st = await fs.lstat(mf).catch(() => null);
       if (!st || st.isSymbolicLink() || !st.isFile()) item.error = 'missing tool.json';
       else if (st.size > MAX_MANIFEST_BYTES) item.error = 'tool.json is too large';
@@ -214,11 +214,11 @@ export async function listToolsOnDisk(dir: string): Promise<RawToolList> {
 export async function readToolFileOnDisk(dir: string, toolId: string, segs: string[]): Promise<Buffer> {
   if (!TOOL_ID_RE.test(toolId)) throw Object.assign(new Error('bad tool name'), { statusCode: 400 });
   const root = await fs.realpath(dir);
-  const toolDir = path.join(root, toolId);
+  const toolDir = path.join(/*turbopackIgnore: true*/ root, toolId);
   const toolStat = await fs.lstat(toolDir).catch(() => null);
   if (!toolStat || toolStat.isSymbolicLink() || !toolStat.isDirectory()) throw Object.assign(new Error('no such tool'), { statusCode: 404 });
   const toolReal = await fs.realpath(toolDir);
-  const real = await fs.realpath(path.join(toolReal, ...segs)).catch(() => null);
+  const real = await fs.realpath(path.join(/*turbopackIgnore: true*/ toolReal, ...segs)).catch(() => null);
   if (!real || !real.startsWith(toolReal + path.sep)) throw Object.assign(new Error('no such file'), { statusCode: 404 });
   const st = await fs.stat(real);
   if (!st.isFile()) throw Object.assign(new Error('no such file'), { statusCode: 404 });

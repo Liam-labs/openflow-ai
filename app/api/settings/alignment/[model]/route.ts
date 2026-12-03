@@ -19,7 +19,7 @@ import { appRoot } from '@/lib/app-paths';
 
 export const dynamic = 'force-dynamic';
 
-const MASTERS_DIR = path.resolve(appRoot(), 'data', 'scaffolding', 'masters', 'per-model');
+const MASTERS_DIR = path.resolve(/*turbopackIgnore: true*/ appRoot(), 'data', 'scaffolding', 'masters', 'per-model');
 const VALID_MODEL = /^[a-z0-9-]+$/;
 const MAX_FILE_SIZE = 64 * 1024; // 64KB — alignment files should never approach this
 
@@ -31,7 +31,7 @@ function resolveAlignmentPath(model: string): string | null {
   // Strict model name validation — no slashes, dots, or special chars
   if (!VALID_MODEL.test(model) || model.length > 64) return null;
 
-  const resolved = path.resolve(MASTERS_DIR, model, `alignment-${model}.md`);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ MASTERS_DIR, model, `alignment-${model}.md`);
 
   // Ensure the resolved path is strictly under MASTERS_DIR
   if (!resolved.startsWith(MASTERS_DIR + path.sep)) return null;

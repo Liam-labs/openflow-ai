@@ -123,3 +123,28 @@ describe('a reading that has gone stale is not shown (18 Oct 2026: bars showed n
     expect(selectLiveHealth(detailed, undefined, NOW)).toMatchObject({ tokens: 275_151, window: 1_000_000 });
   });
 });
+
+import { healthForRun, matchesContextRun } from '@/lib/context-health/merge';
+
+describe('context belongs to the active launch', () => {
+  const started = '2026-06-06T07:04:00Z';
+  it('rejects a recent reading from the previous seat, including cached UI data', () => {
+    const old = h(54, '2026-06-06T07:03:00Z');
+    expect(healthForRun(old, started)).toBeUndefined();
+    expect(healthForRun(h(15, '2026-06-06T07:05:00Z'), started)).toBeUndefined();
+    expect(selectLiveHealth(old, old, NOW, undefined, started)).toBeUndefined();
+    expect(healthForRun({ ...h(54, '2026-06-06T07:05:00Z'), runStartedAt: '2026-06-06T06:00:00Z' }, started)).toBeUndefined();
+  });
+  it('uses the fresh session reading without masking its measured value', () => {
+    const fresh = {...h(1, '2026-06-06T07:05:00Z'), runStartedAt: started};
+    expect(selectLiveHealth(h(54, '2026-06-06T07:03:00Z'), fresh, NOW, undefined, started)).toBe(fresh);
+  });
+  it('refuses delayed or wrong-host posts even if their participant ID matches', () => {
+    const agent = {status: 'running', lastStartedAt: started, runLocation: 'server'};
+    expect(matchesContextRun({runStartedAt: started, runLocation: 'server'}, agent)).toBe(true);
+    expect(matchesContextRun({runStartedAt: started, runLocation: 'desktop'}, agent)).toBe(false);
+    expect(matchesContextRun({runStartedAt: '2026-06-06T06:00:00Z', runLocation: 'server'}, agent)).toBe(false);
+    expect(matchesContextRun({}, agent)).toBe(false);
+    expect(matchesContextRun({runStartedAt: started, runLocation: 'server'}, {...agent,status:'stopped'})).toBe(false);
+  });
+});
