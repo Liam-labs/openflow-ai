@@ -145,6 +145,8 @@ describe('server in-app update check (F22)', () => {
     expect(deriveBannerView(failed, false, 't3')).toEqual({ kind: 'available', version: 'v0.1.4', canUpdate: true });
     expect(deriveBannerView({ ...base, updateAvailable: false, latestVersion: 'v0.1.3' }, false, null)).toEqual({ kind: 'hidden' });
 
+    // An in-flight POST before requestedAt is recorded must not clear triggering on a stale status.
+    expect(shouldClearTriggering({ updater: 1, state: 'idle', at: '2026-12-01T09:00:00Z' }, null)).toBe(false);
     // Stale idle status older than requestedAt must not clear the running view.
     expect(shouldClearTriggering({ updater: 1, state: 'idle', at: '2026-12-01T09:00:00Z' }, '2026-12-01T09:00:05Z')).toBe(false);
     expect(shouldClearTriggering({ updater: 1, state: 'running', at: '2026-12-01T09:00:06Z' }, '2026-12-01T09:00:05Z')).toBe(false);
