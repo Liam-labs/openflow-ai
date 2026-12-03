@@ -3,7 +3,6 @@
 # long-lived files. Sprint 38 T1b.2 — Token Efficiency Pass.
 #
 # Buffers (created by session-scratch-init.sh, T1b.1):
-#   <AgentDir>/.session-scratch/journal.md           → <AgentDir>/logs/today.md
 #   <AgentDir>/.session-scratch/memory-pending.md    → $HOME/.claude/projects/<key>/memory/MEMORY.md
 #   <AgentDir>/.session-scratch/expertise-pending.md → <AgentDir>/Expertise.md
 #
@@ -24,9 +23,8 @@
 # state, never a half-written blend. The buffer is truncated only after the
 # rename succeeds.
 #
-# Usage: flush.sh <AgentName> <AgentDir> [journal|memory|expertise|all]
-#   e.g. flush.sh AgentName /path/to/Team/AgentName           # flush all 3
-#        flush.sh AgentName /path/to/Team/AgentName journal   # journal only
+# Usage: flush.sh <AgentName> <AgentDir> [memory|expertise|memory-expertise|all]
+#   e.g. flush.sh AgentName /path/to/Team/AgentName           # flush memory and expertise
 
 set -euo pipefail
 
@@ -44,7 +42,7 @@ AGENT_DIR="${2:-}"
 WHICH="${3:-all}"
 
 if [ -z "$AGENT" ] || [ -z "$AGENT_DIR" ]; then
-    echo "flush.sh: usage: flush.sh <AgentName> <AgentDir> [journal|memory|expertise|all]" >&2
+    echo "flush.sh: usage: flush.sh <AgentName> <AgentDir> [memory|expertise|memory-expertise|all]" >&2
     exit 1
 fi
 
@@ -66,8 +64,6 @@ LOG_FILE="${SCRATCH_DIR}/flush.log"
 # Example: /path/to/Team/AgentName → -path-to-Team-AgentName
 PROJECT_KEY="${AGENT_DIR//\//-}"
 
-JOURNAL_BUF="${SCRATCH_DIR}/journal.md"
-JOURNAL_TGT="${AGENT_DIR}/logs/today.md"
 
 MEMORY_BUF="${SCRATCH_DIR}/memory-pending.md"
 MEMORY_TGT="${HOME}/.claude/projects/${PROJECT_KEY}/memory/MEMORY.md"
@@ -168,7 +164,7 @@ fi
 
 case "$WHICH" in
     journal)
-        flush_one "journal" "$JOURNAL_BUF" "$JOURNAL_TGT"
+        : # Keep old callers safe and preserve the historical buffer.
         ;;
     memory)
         cap_gate "memory" "$MEMORY_TGT" "$MEMORY_BUF" && flush_one "memory" "$MEMORY_BUF" "$MEMORY_TGT"
@@ -176,14 +172,13 @@ case "$WHICH" in
     expertise)
         cap_gate "expertise" "$EXPERTISE_TGT" "$EXPERTISE_BUF" && flush_one "expertise" "$EXPERTISE_BUF" "$EXPERTISE_TGT"
         ;;
-    all)
-        flush_one "journal" "$JOURNAL_BUF" "$JOURNAL_TGT"
+    all|memory-expertise)
         cap_gate "memory" "$MEMORY_TGT" "$MEMORY_BUF" && flush_one "memory" "$MEMORY_BUF" "$MEMORY_TGT"
         cap_gate "expertise" "$EXPERTISE_TGT" "$EXPERTISE_BUF" && flush_one "expertise" "$EXPERTISE_BUF" "$EXPERTISE_TGT"
         synthesis_gate
         ;;
     *)
-        echo "flush.sh: unknown buffer type: $WHICH (expected journal|memory|expertise|all)" >&2
+        echo "flush.sh: unknown buffer type: $WHICH (expected memory|expertise|memory-expertise|all)" >&2
         exit 1
         ;;
 esac

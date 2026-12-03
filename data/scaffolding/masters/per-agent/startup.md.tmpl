@@ -3,17 +3,15 @@
 Load only enough context to act reliably:
 
 1. Read the personality, role, workspace, and shared operating agreement.
-2. Read `{{AGENT_LOGS_PATH}}/handoff.md`, persistent
-   `{{AGENT_MEMORY_PATH}}`,
+2. Read persistent `{{AGENT_MEMORY_PATH}}`,
    `{{AGENT_DIR}}/Expertise.md`, and `{{AGENT_DIR}}/SystemOwnership.json` when
    present. These are required operational context, not optional archives.
 3. Read `CLAUDE.md` and `PROJECT.md` before project changes.
-4. Read the current-date tail of `{{AGENT_LOGS_PATH}}/today.md` when it exists.
-   Read older logs only when the active task needs that history.
+4. Continue from the manager’s recovered conversation and the current task record. Check the recorded outcome if recovery reports reduced context or refuses.
 
 Apply durable facts, preferences, and expertise from memory. Current explicit
 instructions and files resolve conflicts. Old task procedures and acceptance
-gates are inactive unless the current handoff or assignment keeps them pending.
+gates remain active when the current assignment requires them.
 
 Keep the assigned outcome active across the session. A blocker on one part is a
 reason to record its return point and continue independent in-scope work, not to

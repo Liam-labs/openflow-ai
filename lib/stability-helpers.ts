@@ -68,7 +68,7 @@ export function isServiceExpectedOnline(
  */
 export async function loadProjectsRegistry(dataDir: string): Promise<ProjectEntry[]> {
   try {
-    const raw = await fs.readFile(path.join(dataDir, 'projects.json'), 'utf-8');
+    const raw = await fs.readFile(path.join(/*turbopackIgnore: true*/ dataDir, 'projects.json'), 'utf-8');
     const data = JSON.parse(raw);
     return Array.isArray(data.projects) ? data.projects : [];
   } catch {

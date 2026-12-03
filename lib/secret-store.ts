@@ -185,11 +185,11 @@ export class EnvSecretStore implements SecretStore {
 }
 
 export function defaultSecretsFile(env: Record<string, string | undefined> = process.env, appDataDir?: string): string {
-  if (env.DEVFLOW_SECRETS_FILE) return path.resolve(env.DEVFLOW_SECRETS_FILE);
+  if (env.DEVFLOW_SECRETS_FILE) return path.resolve(/*turbopackIgnore: true*/ env.DEVFLOW_SECRETS_FILE);
   const base = appDataDir || env.DEVFLOW_APP_DATA_DIR || '.AppData';
   const root = env.DEVFLOW_HOME || process.cwd();
   // turbopackIgnore: root and base are only known at run time; without it the build traces the whole .AppData tree (7 GB of backups) and runs out of memory.
-  return path.join(path.isAbsolute(base) ? base : path.join(/* turbopackIgnore: true */ root, base), 'secrets.json');
+  return path.join(/*turbopackIgnore: true*/ path.isAbsolute(base) ? base : path.join(/* turbopackIgnore: true */ root, base), 'secrets.json');
 }
 
 export function resolveSecretStore(env: Record<string, string | undefined> = process.env, appDataDir?: string): SecretStore {

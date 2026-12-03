@@ -1,8 +1,6 @@
 #!/bin/bash
 # session-scratch-init.sh — Create per-agent .session-scratch/ layout if missing.
-# Sprint 38 T1b.1 — Token Efficiency Pass. Foundation for the session-journal
-# buffer. Downstream T1b.2 (flush.sh) reads/writes these files; T1b.4 PreCompact
-# hook calls flush; T1b.5 UserPromptSubmit turn-counter is the safety net.
+# The durable buffers drain through flush.sh.
 #
 # Sprint 36 T3 — also reads Claude Code's SessionStart hook stdin JSON and
 # writes:
@@ -13,7 +11,6 @@
 # empty or non-JSON (backward compatible with manual invocation).
 #
 # Layout (per agent):
-#   <AgentDir>/.session-scratch/journal.md           — flushes to logs/today.md
 #   <AgentDir>/.session-scratch/memory-pending.md    — flushes to MEMORY.md
 #   <AgentDir>/.session-scratch/expertise-pending.md — flushes to Expertise.md
 #   <AgentDir>/.session-scratch/flush.lock           — flock target for flush.sh
@@ -56,7 +53,7 @@ mkdir -p "$SCRATCH_DIR"
 # Create each buffer file only if missing — preserve any existing buffer
 # content. These are raw scratch buffers; flush.sh is the only thing that
 # should ever truncate them.
-for name in journal.md memory-pending.md expertise-pending.md flush.lock; do
+for name in memory-pending.md expertise-pending.md flush.lock; do
     target="${SCRATCH_DIR}/${name}"
     if [ ! -e "$target" ]; then
         : > "$target"
@@ -81,7 +78,7 @@ if [ ! -t 0 ]; then
     fi
 fi
 
-# Hermes Sprint T3 — inject any pending synthesis suggestion from the
+# Sprint T3 — inject any pending synthesis suggestion from the
 # previous session's synthesis_gate (flush.sh). Clear after injection
 # so it only fires once.
 SYNTHESIS_PENDING="${SCRATCH_DIR}/synthesis-pending.md"
@@ -95,7 +92,7 @@ if [ -s "$SYNTHESIS_PENDING" ]; then
     : > "$SYNTHESIS_PENDING"
 fi
 
-# Preload handoff/expertise/ownership/today on a fresh start, resume or clear.
+# Preload expertise and ownership on a fresh start, resume or clear.
 # Compaction has its own reinject hook (matcher "compact"); skip it here.
 HOOK_SOURCE=""
 if [ -n "${HOOK_INPUT:-}" ] && command -v jq >/dev/null 2>&1; then

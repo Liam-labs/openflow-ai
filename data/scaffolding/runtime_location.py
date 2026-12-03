@@ -150,6 +150,15 @@ def render_permanent_note(registry: dict) -> str:
         "service is on `localhost` because it used to be: use the column for your machine and",
         "prefer the named environment variable when one is given.",
         "",
+        "**A service's folder can exist on both machines while only one copy runs.** The stale",
+        "copy looks identical to the live one, so reading it gives real evidence and the wrong",
+        "answer. Ask, instead of comparing dates by hand:",
+        "",
+        "- `runtime_location.py copy --dir <service folder>` says whether the copy you are",
+        "  standing in is the one that runs.",
+        "- `runtime_location.py bundle --dir <service folder>` says whether the running process",
+        "  started before its own built bundle, which means a finished change is not being served.",
+        "",
         "| Service | Runs on | From the desktop | From the laptop | Env var |",
         "|---|---|---|---|---|",
     ]
@@ -231,15 +240,136 @@ def render_session_note(registry: dict, location: str | None) -> str:
     return "\n".join(lines)
 
 
+def bundle_age(directory: str, entry: str | None = None, runner=None) -> dict:
+    """Whether the process serving a service started before its own bundle was written.
+
+    A build writes new files but a long-running process keeps the code it loaded
+    at startup, so a finished change can sit on disk unserved with nothing saying
+    so. That is the second half of the 26 Nov trap: the gateway process started at
+    10:22:46 and its bundle finished at 10:52:56, thirty minutes later.
+
+    Only answerable where the process runs: this reads pm2 on this host. When the
+    service is not served from here, say so rather than comparing the wrong files.
+    """
+    import subprocess
+    import time
+    run = runner or (lambda cmd: (lambda r: (r.returncode, r.stdout))(
+        subprocess.run(cmd, capture_output=True, text=True, timeout=15)))
+    bundle = Path(directory) / (entry or "dist/index.js")
+    if not bundle.is_file():
+        return {"bundle": str(bundle), "known": False,
+                "why": "there is no built bundle at this path on this host, so nothing here is served from it"}
+    built = bundle.stat().st_mtime
+    try:
+        rc, out = run(["pm2", "jlist"])
+        apps = json.loads(out) if rc == 0 else None
+    except Exception as error:  # noqa: BLE001 - any failure means "cannot tell", never a guess
+        return {"bundle": str(bundle), "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
+                "known": False, "why": f"pm2 could not be read here ({error.__class__.__name__})"}
+    if not isinstance(apps, list):
+        return {"bundle": str(bundle), "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
+                "known": False, "why": "pm2 could not be read here"}
+    name = Path(directory).name
+    for app in apps:
+        env = app.get("pm2_env") or {}
+        served = (env.get("pm_exec_path") or "")
+        if Path(directory).name not in served and served.rsplit("/", 1)[-1] not in ("index.js", "main.js"):
+            continue
+        if env.get("status") != "online":
+            continue
+        started_ms = env.get("pm_uptime")
+        if not started_ms:
+            continue
+        started = started_ms / 1000
+        stale = started < built
+        return {
+            "bundle": str(bundle),
+            "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
+            "process": app.get("name"),
+            "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)),
+            "known": True,
+            "stale": stale,
+            "why": (f"{app.get('name')} is serving this bundle but started "
+                    f"{int((built - started) // 60)} min before it was written: the change on disk "
+                    f"is NOT served. Restart {app.get('name')} to serve it."
+                    if stale else
+                    f"{app.get('name')} started after this bundle was written, so it is serving it."),
+        }
+    return {"bundle": str(bundle), "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
+            "known": False, "why": "no online pm2 process is serving this bundle on this host"}
+
+
 def load_registry(path: Path = REGISTRY) -> dict:
     return json.loads(path.read_text())
 
 
+# ---- which copy is the one that runs -------------------------------------------------
+#
+# A service's folder can be mirrored to both machines while its process runs on
+# only one of them. The stale copy looks identical to the live one, so an agent
+# auditing from the other machine reads real files, sees real evidence, and reaches
+# the opposite conclusion to an agent on the right host. That happened on 26 Nov
+# 2026: the gateway's dist/index.js on the server was 28 Oct and lacked a shipped
+# feature that was serving live from the desktop.
+#
+# `services[].copy` answers it. A service without the field is one whose folder is
+# not mirrored: the copy on the `runsOn` host is the only one.
+
+def copy_owner(service: dict, registry: dict | None = None) -> str:
+    """Which host's copy of a service's files is the one that runs.
+
+    `copy: "runsOn"` (the default) means the copy on the host that runs it.
+    `copy: "desktop"` / `"server"` names a different host explicitly, for a
+    service whose code is edited on one machine and run from the other.
+    """
+    declared = (service.get("copy") or "runsOn").strip()
+    if declared == "runsOn":
+        return service.get("runsOn", "?")
+    return declared
+
+
+def describe_copy(directory: str, registry: dict, here: str | None = None) -> dict:
+    """Answer, for one service directory, whether this host's copy is the live one.
+
+    `here` is this session's location ("desktop-wsl", "desktop-windows" or
+    "server"); None means it could not be told. The answer never guesses: an
+    unknown location returns `known: False` with no verdict.
+    """
+    name = directory.rstrip("/").rsplit("/", 1)[-1]
+    for svc in active_services(registry):
+        for key in ("paths", "path"):
+            declared = svc.get(key)
+            if not declared:
+                continue
+            declared = declared if isinstance(declared, list) else [declared]
+            if any(d.rstrip("/").rsplit("/", 1)[-1] == name for d in declared):
+                break
+        else:
+            continue
+        owner = copy_owner(svc, registry)
+        if here is None:
+            return {"service": svc.get("name"), "directory": name, "copyOwner": owner,
+                    "known": False, "live": None,
+                    "why": "this session's machine could not be identified"}
+        on = "server" if here == "server" else "desktop"
+        live = on == owner
+        return {"service": svc.get("name"), "directory": name, "copyOwner": owner,
+                "runsOn": svc.get("runsOn"), "here": on, "known": True, "live": live,
+                "why": (f"{svc.get('name')} runs on {svc.get('runsOn')} and the copy that runs is "
+                        f"the one on {owner}. You are on {on}, so this copy "
+                        f"{'is' if live else 'is NOT'} the live one.")}
+    return {"directory": name, "known": False, "live": None, "copyOwner": None,
+            "why": "no service in service-locations.json declares this directory: it is not registered, "
+                   "so nothing here can say whether this copy runs"}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("what", choices=["session-note", "permanent-note", "location"])
+    parser.add_argument("what", choices=["session-note", "permanent-note", "location", "copy", "bundle"])
     parser.add_argument("--registry", type=Path, default=REGISTRY)
     parser.add_argument("--location", choices=LOCATIONS, help="Override detection (testing)")
+    parser.add_argument("--dir", help="Service directory to answer about (copy, bundle)")
+    parser.add_argument("--entry", help="Built entry file inside --dir (bundle; default dist/index.js)")
     args = parser.parse_args(argv)
     try:
         registry = load_registry(args.registry)
@@ -251,6 +381,16 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(render_permanent_note(registry))
     elif args.what == "location":
         print(location or "unknown")
+    elif args.what == "copy":
+        if not args.dir:
+            print("runtime_location: --dir is required for 'copy'", file=sys.stderr)
+            return 2
+        print(json.dumps(describe_copy(args.dir, registry, location), indent=1, sort_keys=True))
+    elif args.what == "bundle":
+        if not args.dir:
+            print("runtime_location: --dir is required for 'bundle'", file=sys.stderr)
+            return 2
+        print(json.dumps(bundle_age(args.dir, args.entry), indent=1, sort_keys=True))
     else:
         sys.stdout.write(render_session_note(registry, location))
     return 0

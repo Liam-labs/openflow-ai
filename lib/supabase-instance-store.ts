@@ -20,7 +20,7 @@ import type {
 
 const STORE_VERSION = '1.0.0';
 
-const INSTANCES_PATH = path.join(DataPaths.appData, 'supabase-instances.json');
+const INSTANCES_PATH = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'supabase-instances.json');
 
 const DEFAULT_FILE: SupabaseInstancesFile = {
   version: STORE_VERSION,
@@ -174,8 +174,8 @@ class JsonSupabaseInstanceStore implements SupabaseInstanceStore {
 async function provisionLocalSafety(instance: SupabaseInstance): Promise<void> {
   if (!instance.projectDirectory) return;
 
-  const scriptsDir = path.join(instance.projectDirectory, 'scripts');
-  const scriptPath = path.join(scriptsDir, 'supabase-safe-reset.sh');
+  const scriptsDir = path.join(/*turbopackIgnore: true*/ instance.projectDirectory, 'scripts');
+  const scriptPath = path.join(/*turbopackIgnore: true*/ scriptsDir, 'supabase-safe-reset.sh');
 
   // Don't overwrite if already exists
   try {

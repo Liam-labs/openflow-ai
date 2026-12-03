@@ -41,14 +41,14 @@ const liveProcesses = new Map<string, { devServer?: ChildProcess; capRun?: Child
 function emulatorExe(): string {
   const sdkPath = process.env.ANDROID_SDK_ROOT ||
     `${getWindowsHome()}/AppData/Local/Android/Sdk`;
-  return path.join(sdkPath, 'emulator', 'emulator.exe');
+  return path.join(/*turbopackIgnore: true*/ sdkPath, 'emulator', 'emulator.exe');
 }
 
 /** Resolve adb path on Windows */
 function adbExe(): string {
   const sdkPath = process.env.ANDROID_SDK_ROOT ||
     `${getWindowsHome()}/AppData/Local/Android/Sdk`;
-  return path.join(sdkPath, 'platform-tools', 'adb.exe');
+  return path.join(/*turbopackIgnore: true*/ sdkPath, 'platform-tools', 'adb.exe');
 }
 
 /** Validate a WSL path exists and is a directory */
@@ -93,7 +93,7 @@ function execWithTimeout(
       } else if (error) {
         reject(new Error(stderr.trim() || error.message));
       } else {
-        resolve({ stdout, stderr });
+        resolve(/*turbopackIgnore: true*/ { stdout, stderr });
       }
     });
   });
@@ -314,7 +314,7 @@ async function handleCreate(
     resolvedProjectPath = await validateDir(body.projectPath, true);
     resolvedAndroidPath = body.androidProjectPath
       ? await validateDir(body.androidProjectPath, true)
-      : path.join(resolvedProjectPath, 'android');
+      : path.join(/*turbopackIgnore: true*/ resolvedProjectPath, 'android');
   } catch (err) {
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : 'Invalid path' },

@@ -50,7 +50,7 @@ export async function whoami(
       'pm2.start', 'pm2.stop', 'pm2.restart',
       'sessions.register', 'sessions.heartbeat', 'sessions.end', 'sessions.spawn', 'sessions.spawn_pty',
       'collab.channels.create', 'collab.join', 'collab.leave', 'collab.message', 'collab.cross_channel_message', 'collab.heartbeat', 'collab.react', 'collab.answer_question',
-      'tasks.create', 'tasks.update', 'tasks.claim', 'tasks.unclaim', 'tasks.complete', 'tasks.cancel', 'tasks.carry', 'tasks.assign', 'tasks.delete',
+      'tasks.create', 'tasks.update', 'tasks.claim', 'tasks.unclaim', 'tasks.complete', 'tasks.completeFromCommit', 'tasks.cancel', 'tasks.carry', 'tasks.assign', 'tasks.delete',
       'loops.submit_input', 'loops.cancel', 'loops.register',
       'docs.create', 'docs.delete',
       'browser.submit', 'browser.cancel',

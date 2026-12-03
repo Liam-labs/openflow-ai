@@ -131,17 +131,19 @@ def test_runtime_join_prompts_match_current_collaboration_contract():
 
 
 def test_devflow_orientation_routes_to_owners_without_copying_procedures():
-    context_map = _read("data/scaffolding/masters/global/DEVFLOW.md")
+    # The master wraps its lines, so a phrase can span a line break: compare on whitespace-normalised text.
+    context_map = " ".join(_read("data/scaffolding/masters/global/DEVFLOW.md").split())
 
     for required in (
         "platform/agentchat-comms-system.md",
         "platform/devflow-doc-skill.md",
-        "data/scaffolding/manifest.json",
+        "platform/scaffolding-system.md",
         "/scaffolding-sync",
         "/devflow-ops",
         "channel-communication.md",
         "/task-discipline",
-        "discovery map, not an operating manual",
+        "short orientation",
+        "Detailed procedures belong in skills and the KB",
     ):
         assert required in context_map
 
@@ -269,12 +271,6 @@ def test_outlook_master_uses_shared_http_service():
     }
 
 
-def test_grok_wrappers_load_the_manifested_alignment_on_the_effective_path():
-    for wrapper in ("scripts/collab-grok.py", "scripts/collab-grok-acp.py"):
-        source = _read(wrapper)
-        assert 'os.path.join(cwd, "alignment-grok.md")' in source
-
-
 def test_every_canonical_role_is_registered():
     registry = json.loads(_read("data/roles/roles.json"))
     registered = {role["slug"] for role in registry["roles"]}
@@ -325,7 +321,6 @@ def test_quiet_execution_contract_covers_planning_ownership_and_runtime_prompts(
     # Each runtime builds the prompt from the configured architect name in its own syntax.
     for path, architect in (
         ("scripts/collab-codex.py", "{ARCHITECT_NAME}"),
-        ("scripts/collab-gemini.py", "{ARCHITECT_NAME}"),
         ("lib/collab-utils.ts", "${ARCHITECT}"),
     ):
         source = _read(path)

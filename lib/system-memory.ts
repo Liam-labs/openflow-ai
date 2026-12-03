@@ -73,6 +73,11 @@ export function wslConfigMemoryMb(raw: string | null | undefined): number | null
   return Number.isFinite(mb) && mb > 0 ? Math.round(mb) : null;
 }
 
+/**
+ * Rule: free memory and stall time (PSI) set the level. Swap use alone never does, because a full swap can
+ * just hold old cold pages from an earlier squeeze while half the RAM is free. Swap raises the level only when
+ * RAM is also getting tight (available under 15 %) or tasks are stalling on memory (PSI avg10 above 2).
+ */
 export function computeOomRisk(
   availableMb: number,
   totalMb: number,
@@ -81,12 +86,12 @@ export function computeOomRisk(
 ): 'low' | 'moderate' | 'high' | 'critical' {
   const availPct = totalMb > 0 ? (availableMb / totalMb) * 100 : 100;
   // Memory pressure: % of time tasks stalled waiting for memory in the last window.
-  // PSI some > 10 means significant stall, so OOM is imminent even if meminfo looks ok.
   const memStall = memPressure?.avg10 ?? 0;
+  const swapMatters = availPct < 15 || memStall > 2;
 
-  if (availPct < 3 || swapPercent > 95 || memStall > 25) return 'critical';
-  if (availPct < 8 || swapPercent > 80 || memStall > 10) return 'high';
-  if (availPct < 15 || swapPercent > 60 || memStall > 2) return 'moderate';
+  if (availPct < 3 || (swapMatters && swapPercent > 95) || memStall > 25) return 'critical';
+  if (availPct < 8 || (swapMatters && swapPercent > 80) || memStall > 10) return 'high';
+  if (availPct < 15 || (swapMatters && swapPercent > 60) || memStall > 2) return 'moderate';
   return 'low';
 }
 
@@ -129,7 +134,7 @@ const MEMINFO_KEYS = new Set(['MemTotal', 'MemFree', 'MemAvailable', 'Buffers', 
 /** The system-wide pressure file first, then the cgroup one (the root cgroup has none on a plain Linux server). */
 async function readPressure(name: 'memory' | 'cpu' | 'io'): Promise<string | undefined> {
   for (const file of [`/proc/pressure/${name}`, `/sys/fs/cgroup/${name}.pressure`]) {
-    try { return (await fs.readFile(file, 'utf-8')).slice(0, 600); } catch { /* try the next */ }
+    try { return (await fs.readFile(/*turbopackIgnore: true*/ file, 'utf-8')).slice(0, 600); } catch { /* try the next */ }
   }
   return undefined;
 }

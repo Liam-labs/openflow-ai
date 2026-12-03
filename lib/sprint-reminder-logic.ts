@@ -5,6 +5,7 @@
  * No I/O, no HTTP, no side effects — safe to unit test directly.
  */
 
+import { participantPresence } from '@/lib/collab-presence';
 import type { CollabSprint, CollabPhase, CollabTask, CollabChannel, CollabParticipant } from '@/lib/types';
 
 /** Reminder fires when sprint has been idle for this long with no board update. */
@@ -78,7 +79,10 @@ export function pickReminderRecipient(
 ): CollabParticipant | null {
   const isOnline = (p: CollabParticipant): boolean => {
     const lastSeenMs = new Date(p.lastSeen).getTime();
-    return !isNaN(lastSeenMs) && now.getTime() - lastSeenMs < HEARTBEAT_ONLINE_MS;
+    if (isNaN(lastSeenMs) || now.getTime() - lastSeenMs >= HEARTBEAT_ONLINE_MS) return false;
+    // A fresh heartbeat is not enough: a seat whose roster entry says stopped or crashed is not there (a manager seat that just crashed still has a
+    // fresh lastSeen for five minutes). The same presence rule as the online dot.
+    return participantPresence(p, channel, now.getTime()) === 'online';
   };
 
   const TEAM_LEAD_ROLE_ID = '04eecdef-cc15-44f6-9d8c-366774c2a466';

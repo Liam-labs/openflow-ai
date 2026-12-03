@@ -96,12 +96,12 @@ async function validateProjectPath(rawPath: string): Promise<string> {
     throw Object.assign(new Error('Invalid projectPath: path traversal not allowed'), { statusCode: 400 });
   }
   const home = process.env.HOME ?? getHomeDir();
-  const resolved = path.resolve(rawPath);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ rawPath);
   if (!resolved.startsWith(home + path.sep) && resolved !== home) {
     throw Object.assign(new Error('Invalid projectPath: must be within $HOME'), { statusCode: 400 });
   }
   // Verify it is actually a Supabase project directory
-  const configPath = path.join(resolved, 'supabase', 'config.toml');
+  const configPath = path.join(/*turbopackIgnore: true*/ resolved, 'supabase', 'config.toml');
   try {
     await fs.access(configPath);
   } catch {
@@ -115,7 +115,7 @@ async function validateProjectPath(rawPath: string): Promise<string> {
 
 /** Scan a local project's supabase/migrations/ directory for .sql filenames */
 async function getLocalMigrationVersions(projectPath: string): Promise<string[]> {
-  const migrationsDir = path.join(projectPath, 'supabase', 'migrations');
+  const migrationsDir = path.join(/*turbopackIgnore: true*/ projectPath, 'supabase', 'migrations');
   try {
     const files = await fs.readdir(migrationsDir);
     return files

@@ -41,8 +41,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
     const statusCode = (error as { statusCode?: number }).statusCode || 500;
+    const { outcome, seatSwitch } = error as { outcome?: string; seatSwitch?: unknown };
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Internal error' },
+      { success: false, error: error instanceof Error ? error.message : 'Internal error', ...(outcome ? { outcome } : {}), ...(seatSwitch ? { seatSwitch } : {}) },
       { status: statusCode >= 400 && statusCode < 600 ? statusCode : 500 },
     );
   }

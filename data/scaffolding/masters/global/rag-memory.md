@@ -27,7 +27,7 @@ right subsystem; old documentation never outranks live code or explicit context.
   document so RAG can index it.
 - Agent-specific durable fact or preference: `MEMORY.md`.
 - Reusable codebase pattern: `Expertise.md`.
-- Current task state or blocker: task record and `logs/handoff.md`.
+- Current task state or blocker: task record and the manager’s durable conversation.
 - Raw command output or temporary debugging state: do not store as memory.
 
 Do not embed volatile vector counts or service inventory in startup rules. Query

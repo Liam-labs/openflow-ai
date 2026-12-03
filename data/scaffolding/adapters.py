@@ -57,6 +57,8 @@ STANDARD_GLOBAL_IMPORTS: list[str] = [
     "@./.claude/rules/DEVFLOW.md",
     "@./.claude/rules/rag-memory.md",
     "@./.claude/rules/approval-protocol.md",
+    "@./.claude/rules/account-records.md",
+    "@./.claude/rules/wsl-storage-policy.md",
     "@./.claude/rules/skill-index.md",
 ]
 
@@ -270,32 +272,13 @@ class DeepSeekAdapter(ScaffoldingAdapter):
         return []
 
 
-class GeminiAdapter(ScaffoldingAdapter):
-    """4 agents — GEMINI.md.tmpl is the entry-point template.
-
-    Audit §2.1: previously, alignment-gemini.md landed on disk but the
-    template never imported it. This adapter's `required_imports()`
-    includes the alignment file so the auto-injector ensures it's
-    present. Fixes the silent-failure bug.
-    """
-    def __init__(self) -> None:
-        super().__init__(
-            family="gemini",
-            matches_conditions=("agentType:gemini",),
-            entry_template_id="gemini-md",
-            settings_managed_by_wrapper=True,
-            hook_coverage_level="full",  # session lifecycle; no per-message hooks by policy
-            alignment_filename="alignment-gemini.md",
-        )
-
-
 class GrokAdapter(ScaffoldingAdapter):
     """4 agents — compact shared globals plus Grok-specific alignment."""
     def __init__(self) -> None:
         super().__init__(
             family="grok",
             matches_conditions=("agentType:grok",),
-            entry_template_id="grok-md",
+            entry_template_id=None,  # Grok does not read GROK.md; scripts/grok_seat.py puts the role in .grok/rules/ before it starts (9 Nov 2026)
             settings_managed_by_wrapper=True,
             hook_coverage_level="full",  # session lifecycle; no per-message hooks by policy
             alignment_filename="alignment-grok.md",
@@ -365,8 +348,7 @@ class GptAdapter(ScaffoldingAdapter):
 #: precedence when an agent has multiple matching conditions (rare but
 #: possible: a Gemini agent that's also tagged agentType:antigravity).
 ADAPTER_REGISTRY: list[ScaffoldingAdapter] = [
-    AntigravityAdapter(),  # agentType beats model — check this first
-    GeminiAdapter(),
+    AntigravityAdapter(),  # agentType beats model — check this first. Gemini CLI was retired on 9 Nov (R27): its adapter is gone.
     GrokAdapter(),
     CodexAdapter(),
     DeepSeekAdapter(),
@@ -380,7 +362,7 @@ def select_adapters_for(agent: dict, agent_matches_condition_fn,
     """Return every adapter that matches the given agent.
 
     An agent typically matches one adapter per model it supports (e.g. a
-    dual-model agent matches both ClaudeAdapter and GeminiAdapter), so the
+    dual-model agent matches both ClaudeAdapter and AntigravityAdapter), so the
     return is a list, not a single adapter.
     """
     return [

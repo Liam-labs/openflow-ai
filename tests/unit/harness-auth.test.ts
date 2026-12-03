@@ -91,6 +91,8 @@ describe('loginAction / needsAttention / isNotInstalled', () => {
   it('offers Sign in for a login that needs it', () => {
     expect(loginAction(credential({ state: 'needs_login' }))).toBe('sign-in');
     expect(loginAction(credential({ state: 'unknown', detail: 'Could not check' }))).toBe('sign-in');
+    expect(loginAction(credential({ harness: 'grok', state: 'needs_login' }))).toBe('sign-in');          // Grok signs in with a grok.com account now (14 Nov 2026)
+    expect(loginAction(credential({ harness: 'grok', state: 'ok' }))).toBe('none');
   });
   it('offers no button when the program is not installed', () => {
     const missing = credential({ state: 'unknown', detail: 'Claude is not installed on this machine' });

@@ -151,8 +151,8 @@ export async function writeAgentMcpConfig(
   }
 
   // Read existing agent settings.local.json if present.
-  const claudeDir = join(agentDir, '.claude');
-  const settingsLocalPath = join(claudeDir, 'settings.local.json');
+  const claudeDir = join(/*turbopackIgnore: true*/ agentDir, '.claude');
+  const settingsLocalPath = join(/*turbopackIgnore: true*/ claudeDir, 'settings.local.json');
   let existingSettingsLocal: Record<string, unknown> | null = null;
   try {
     const raw = await fs.readFile(settingsLocalPath, 'utf-8');
@@ -169,7 +169,7 @@ export async function writeAgentMcpConfig(
 
   // Write per-agent .mcp.json at the agent directory root (Claude Code's
   // native project-level config location).
-  const projectMcpJsonPath = join(agentDir, '.mcp.json');
+  const projectMcpJsonPath = join(/*turbopackIgnore: true*/ agentDir, '.mcp.json');
   await fs.mkdir(dirname(projectMcpJsonPath), { recursive: true });
   await fs.writeFile(
     projectMcpJsonPath,

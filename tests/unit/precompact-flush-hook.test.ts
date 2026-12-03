@@ -1,24 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  rmSync,
-  existsSync,
-  writeFileSync,
-  readFileSync,
-  mkdirSync,
-  statSync,
-} from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
-
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const PRE_COMPACT_WRITE = join(REPO, 'scripts', 'hooks', 'pre-compact-write.sh');
 const INIT = join(REPO, 'scripts', 'hooks', 'session-scratch-init.sh');
 
-describe('PreCompact hook chain end-to-end (sandbox)', () => {
+describe('Retired PreCompact compatibility hook', () => {
   let sandbox: string;
   let agentDir: string;
   let fakeHome: string;
@@ -26,65 +17,56 @@ describe('PreCompact hook chain end-to-end (sandbox)', () => {
   beforeEach(() => {
     sandbox = mkdtempSync(join(tmpdir(), 'precompact-'));
     agentDir = join(sandbox, 'Agent');
-    mkdirSync(agentDir, { recursive: true });
     fakeHome = join(sandbox, 'home');
-    mkdirSync(fakeHome, { recursive: true });
-    execFileSync('bash', [INIT, 'SandboxAgent', agentDir], { stdio: 'ignore' });
+    mkdirSync(agentDir);
+    mkdirSync(fakeHome);
+    execFileSync('bash', [INIT, 'SandboxAgent', agentDir], {
+      env: { ...process.env, HOME: fakeHome },
+      stdio: 'pipe',
+    });
   });
 
   afterEach(() => {
     rmSync(sandbox, { recursive: true, force: true });
   });
 
-  it('pre-compact-write flushes all first, while preserving existing handoff state', () => {
-    // Seed buffer content that simulates mid-session writes
-    const journal = join(agentDir, '.session-scratch', 'journal.md');
-    writeFileSync(journal, '## 12:00 — pre-compaction entry\n- one\n- two\n');
+  function runRetiredHook() {
+    execFileSync('bash', [PRE_COMPACT_WRITE, 'SandboxAgent', agentDir], {
+      env: { ...process.env, HOME: fakeHome },
+      stdio: 'pipe',
+    });
+  }
 
-    const existingHandoff = 'STATUS: implementation in progress\nPENDING: exact resume state\nDO_NOT_REPEAT: stale approach\n';
+  it('preserves archived files and drains durable buffers when an old registration fires', () => {
+    const scratch = join(agentDir, '.session-scratch');
+    const journal = join(scratch, 'journal.md');
+    const handoff = join(agentDir, 'logs', 'handoff.md');
+    const dailyLog = join(agentDir, 'logs', 'today.md');
     mkdirSync(join(agentDir, 'logs'), { recursive: true });
-    writeFileSync(join(agentDir, 'logs', 'handoff.md'), existingHandoff);
+    writeFileSync(journal, 'old scratch entry\n');
+    writeFileSync(handoff, 'old recovery note\n');
+    writeFileSync(dailyLog, 'old log entry\n');
+    writeFileSync(join(scratch, 'memory-pending.md'), 'durable fact\n');
+    writeFileSync(join(scratch, 'expertise-pending.md'), 'technical lesson\n');
 
-    execFileSync('bash', [PRE_COMPACT_WRITE, 'SandboxAgent', agentDir], {
-      env: { ...process.env, HOME: fakeHome },
-      stdio: 'pipe',
-    });
+    runRetiredHook();
 
-    expect(statSync(journal).size).toBe(0);
-    const today = join(agentDir, 'logs', 'today.md');
-    expect(readFileSync(today, 'utf8')).toBe('## 12:00 — pre-compaction entry\n- one\n- two\n');
-
-    const handoff = join(agentDir, 'logs', 'handoff.md');
-    expect(existsSync(handoff)).toBe(true);
-    expect(readFileSync(handoff, 'utf8')).toBe(existingHandoff);
+    expect(readFileSync(journal, 'utf8')).toBe('old scratch entry\n');
+    expect(readFileSync(handoff, 'utf8')).toBe('old recovery note\n');
+    expect(readFileSync(dailyLog, 'utf8')).toBe('old log entry\n');
+    expect(readFileSync(join(scratch, 'memory-pending.md'), 'utf8')).toBe('');
+    expect(readFileSync(join(scratch, 'expertise-pending.md'), 'utf8')).toBe('');
+    const projectKey = agentDir.replaceAll('/', '-');
+    const memory = join(fakeHome, '.claude', 'projects', projectKey, 'memory', 'MEMORY.md');
+    expect(readFileSync(memory, 'utf8')).toBe('durable fact\n');
+    expect(readFileSync(join(agentDir, 'Expertise.md'), 'utf8')).toBe('technical lesson\n');
   });
 
-  it('flush.sh all drains all 3 buffers on pre-compact', () => {
-    writeFileSync(join(agentDir, '.session-scratch', 'journal.md'), 'j\n');
-    writeFileSync(join(agentDir, '.session-scratch', 'memory-pending.md'), 'm\n');
-    writeFileSync(join(agentDir, '.session-scratch', 'expertise-pending.md'), 'e\n');
+  it('leaves retired session files absent when the workspace starts clean', () => {
+    runRetiredHook();
 
-    execFileSync('bash', [PRE_COMPACT_WRITE, 'SandboxAgent', agentDir], {
-      env: { ...process.env, HOME: fakeHome },
-      stdio: 'pipe',
-    });
-
-    expect(statSync(join(agentDir, '.session-scratch', 'journal.md')).size).toBe(0);
-    expect(statSync(join(agentDir, '.session-scratch', 'memory-pending.md')).size).toBe(0);
-    expect(statSync(join(agentDir, '.session-scratch', 'expertise-pending.md')).size).toBe(0);
-    expect(readFileSync(join(agentDir, 'logs', 'today.md'), 'utf8')).toBe('j\n');
-    expect(readFileSync(join(agentDir, 'Expertise.md'), 'utf8')).toBe('e\n');
-  });
-
-  it('empty buffers before pre-compact → hook chain is still safe (no-op flush)', () => {
-    // No content seeded — all 4 scratch files are empty
-    execFileSync('bash', [PRE_COMPACT_WRITE, 'SandboxAgent', agentDir], {
-      env: { ...process.env, HOME: fakeHome },
-      stdio: 'pipe',
-    });
-    // With no agent-owned handoff, the hook creates only its minimal base.
-    const handoff = join(agentDir, 'logs', 'handoff.md');
-    expect(existsSync(handoff)).toBe(true);
-    expect(readFileSync(handoff, 'utf8').trimEnd().split('\n')).toHaveLength(4);
+    expect(existsSync(join(agentDir, '.session-scratch', 'journal.md'))).toBe(false);
+    expect(existsSync(join(agentDir, 'logs', 'handoff.md'))).toBe(false);
+    expect(existsSync(join(agentDir, 'logs', 'today.md'))).toBe(false);
   });
 });

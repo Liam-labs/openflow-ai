@@ -18,7 +18,7 @@ export type FeatureSettings = Record<string, FeatureChoice>;
 export const OFF: FeatureChoice = { enabled: false, model: null };
 
 export function settingsFile(): string {
-  return path.join(path.dirname(DataPaths.dashboardAuth), 'model-features.json');
+  return path.join(/*turbopackIgnore: true*/ path.dirname(DataPaths.dashboardAuth), 'model-features.json');
 }
 
 function text(v: unknown, max = 200): string | null {

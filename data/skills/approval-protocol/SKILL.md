@@ -18,9 +18,8 @@ A clear direct instruction authorizes the normal reversible work required to
 complete it, including builds, deployments, service restarts, cron/config
 updates, and other in-scope operational steps. Proceed without a second gate.
 
-Ask separately only when the next action is materially destructive or hard to
-reverse, has a high blast radius, touches client or third-party live data without
-direct authorization, or materially expands the assignment.
+Ask separately only when the next action falls in one of the owner's categories in
+the generated rule `approval-protocol.md`, or materially expands the assignment.
 
 ## Who Is the Coordinator?
 
@@ -61,7 +60,6 @@ path instead; ordinary task authority does not waive this prohibition.
 
 ### DevFlow / Infrastructure
 - Removing app-registry entries or project registrations
-- Rotating API tokens or credentials
 - Destructive fleet-wide migrations without a tested rollback
 
 ## Decision Procedure
@@ -97,18 +95,15 @@ request duplicate approval.
 
 ## External and Client Live Systems
 
-Do not infer authority for Rightmove, client production systems, DNS, or
-third-party account writes from a general development task. The owner must directly
-authorize the live target in the current conversation. Once they do, carry out
-the ordinary in-scope steps without repeatedly reconfirming each command.
+The deploys and live changes your assignment covers are your call, including client sites, DNS, Rightmove and credential rotation (owner's decision, 9 Nov 2026). Note what you did in the task. A live change to a client-facing or external system that the assignment did not clearly cover is a question card (category `live-system`, naming the system). The full list of what goes to the owner, with examples of what is and is not a card, is in the generated rule `approval-protocol.md`. Protected databases, outside messages and money also have a gate in code.
 
 ## Troubleshooting
 
 **Unsure whether another gate is needed:**
 First check whether the current assignment already authorizes the target and
 outcome. If it does, proceed. If authority is genuinely missing, ask whether the
-action is irreversible, likely to cause data loss, or an external/client-live
-write; request approval only when one of those risks is real.
+action is irreversible and in one of the owner's categories; request approval only
+then.
 
 **Coordinator hasn't responded in 30+ minutes:**
 Escalate to the owner directly. Don't proceed without approval.

@@ -19,16 +19,14 @@ the durable scaffold, not in per-message injections.
   board nudges, logging counters, frontend reminders, or health sampling.
 - Do not add `TaskCompleted` hooks that impose language-specific build gates.
   Task verification is chosen by the owner and sprint risk.
-- Preserve DevFlow's startup memory loading, compaction recovery, handoff, and
-  session-end journal mechanisms.
+- Preserve startup policy and runtime metadata, native compaction capture, and durable memory and expertise drains.
 
 ## Canonical Hooks
 
 | Event | Purpose | Script |
 |-------|---------|--------|
-| `SessionStart` | scratch initialisation and post-compaction recovery | `session-scratch-init.sh`, `post-compact-reinject.sh` |
-| `PreCompact` | preserve concise active state | `pre-compact-write.sh` |
-| `Stop` | finish session log/handoff bookkeeping | `write-session-end.sh` |
+| `SessionStart` | initialise scratch state and reload policy after compaction | `session-scratch-init.sh`, `post-compact-reinject.sh` |
+| `Stop` | drain memory and expertise and run synthesis | `flush.sh memory-expertise` |
 
 One scoped exception: a `PreToolUse` hook for the Outlook email tools
 (`data/email-rules/email-rules-hook.py`, wired in `agent_lifecycle_hooks.py`). It fires only
@@ -63,7 +61,7 @@ sessions fail safely until their settings reload.
 
 - Missing startup context: inspect the scaffold imports and `SessionStart`, not a
   prompt hook.
-- Missing handoff: inspect `PreCompact`/`Stop` execution and the session log path.
+- Recovery problem: read the manager’s outcome and logical session ID. Check that held inputs stay ordered.
 - Stale agent settings: run `scripts/patch-hooks.py` for that agent or fleet.
 - Wrapper still injecting `<system-reminder>`: search the wrapper for a call to a
   prompt-received or before-inject hook and remove the call.

@@ -17,8 +17,8 @@ import { appRoot } from '@/lib/app-paths';
 export const dynamic = 'force-dynamic';
 
 const DEVFLOW_DIR = appRoot();
-const TOOLS_JSON = path.join(DEVFLOW_DIR, 'data', 'tools', 'tools.json');
-const GUIDES_DIR = path.join(DEVFLOW_DIR, 'data', 'central-knowledge-base', 'tools');
+const TOOLS_JSON = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'tools', 'tools.json');
+const GUIDES_DIR = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'central-knowledge-base', 'tools');
 
 const VALID_CATEGORIES = ['infrastructure', 'api', 'design', 'workflow', 'platform', 'media'];
 
@@ -106,7 +106,7 @@ export const POST = tracked('/api/settings/tools', async (request: NextRequest) 
     }
 
     const guidePath = `data/central-knowledge-base/tools/${slug}.md`;
-    const guideAbsPath = path.join(GUIDES_DIR, `${slug}.md`);
+    const guideAbsPath = path.join(/*turbopackIgnore: true*/ GUIDES_DIR, `${slug}.md`);
 
     // Scaffold empty guide file
     await fs.mkdir(GUIDES_DIR, { recursive: true });

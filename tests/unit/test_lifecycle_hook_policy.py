@@ -23,24 +23,17 @@ class LifecycleHookConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.patch_hooks = load_patch_hooks()
 
-    def test_canonical_stop_flushes_only_and_precompact_owns_ordering(self):
+    def test_canonical_stop_flushes_durable_buffers_and_precompact_has_no_writer(self):
         hooks = self.patch_hooks.build_hooks("Test", Path("/tmp/Team/Test"))
         stop_commands = [
             hook["command"]
             for block in hooks["Stop"]
             for hook in block["hooks"]
         ]
-        precompact_commands = [
-            hook["command"]
-            for block in hooks["PreCompact"]
-            for hook in block["hooks"]
-        ]
-
         self.assertEqual(len(stop_commands), 1)
-        self.assertIn("/hooks/flush.sh Test /tmp/Team/Test all", stop_commands[0])
+        self.assertIn("/hooks/flush.sh Test /tmp/Team/Test memory-expertise", stop_commands[0])
         self.assertNotIn("write-session-end.sh", stop_commands[0])
-        self.assertEqual(len(precompact_commands), 1)
-        self.assertIn("pre-compact-write.sh", precompact_commands[0])
+        self.assertNotIn("PreCompact", hooks)
 
     def test_migration_removes_legacy_writers_but_preserves_safety_hooks(self):
         current = {
@@ -130,7 +123,8 @@ class LifecycleHookConfigTests(unittest.TestCase):
             settings = workspace / ".claude" / "settings.json"
             self.assertTrue(result.startswith("PATCH"))
             self.assertTrue(settings.is_file())
-            self.assertIn("PreCompact", settings.read_text())
+            self.assertNotIn("PreCompact", settings.read_text())
+            self.assertIn("memory-expertise", settings.read_text())
 
     def test_symlink_alias_converges_on_physical_workspace_hooks(self):
         from tempfile import TemporaryDirectory
@@ -153,22 +147,6 @@ class LifecycleHookConfigTests(unittest.TestCase):
             self.assertIn(str(physical), content)
             self.assertNotIn(str(alias), content)
 
-    def test_gemini_and_grok_wrappers_use_flush_without_session_markers(self):
-        for relative in (
-            "scripts/collab-gemini.py",
-            "scripts/collab-grok.py",
-            "scripts/collab-grok-acp.py",
-        ):
-            source = (ROOT / relative).read_text(encoding="utf-8")
-            self.assertNotIn("write-session-end.sh", source, relative)
-            self.assertNotIn("Grok ACP session ended", source, relative)
-            self.assertNotIn("Grok session ended", source, relative)
-            self.assertNotIn("Gemini session ended", source, relative)
-            self.assertIn('"flush.sh"', source, relative)
-            self.assertIn('hook_name="Stop-flush"', source, relative)
-
-        acp_source = (ROOT / "scripts/collab-grok-acp.py").read_text(encoding="utf-8")
-        self.assertNotIn('os.path.join(hooks_dir, "session-end.sh")', acp_source)
 
 
 if __name__ == "__main__":

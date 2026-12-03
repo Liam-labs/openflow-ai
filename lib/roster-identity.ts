@@ -5,7 +5,7 @@ const workspaceName = (value: string) => value.toLowerCase().replace(/[^a-z0-9_-
 
 export function assertIdentityWorkspaceAvailable(data: CollabChannelsData, agent: AgentRosterEntry, name: string) {
   const projectBase = (entry: AgentRosterEntry) => {
-    const directory = path.resolve(entry.workingDirectory);
+    const directory = path.resolve(/*turbopackIgnore: true*/ entry.workingDirectory);
     return path.basename(path.dirname(directory)) === 'Team' ? path.dirname(path.dirname(directory)) : directory;
   };
   if (data.channels.some(channel => channel.id !== agent.channelId

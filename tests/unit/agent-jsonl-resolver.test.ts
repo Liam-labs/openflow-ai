@@ -48,7 +48,7 @@ describe('resolveJsonlForDir', () => {
     agentDir = join(sandbox, 'SG-1', 'Team', 'Test');
     mkdirSync(agentDir, { recursive: true });
     mkdirSync(join(agentDir, '.session-scratch'), { recursive: true });
-    const projectKey = agentDir.replace(/\//g, '-');
+    const projectKey = agentDir.replace(/[^a-zA-Z0-9]/g, '-');
     projectsDir = join(fakeHome, '.claude', 'projects', projectKey);
     mkdirSync(projectsDir, { recursive: true });
   });
@@ -351,7 +351,7 @@ describe('resolveAgentJsonlPath', () => {
     agentDir = join(sandbox, 'SG-1', 'Team', 'TestAgent');
     mkdirSync(agentDir, { recursive: true });
     mkdirSync(join(agentDir, '.session-scratch'), { recursive: true });
-    const projectKey = agentDir.replace(/\//g, '-');
+    const projectKey = agentDir.replace(/[^a-zA-Z0-9]/g, '-');
     projectsDir = join(fakeHome, '.claude', 'projects', projectKey);
     mkdirSync(projectsDir, { recursive: true });
   });

@@ -1,6 +1,6 @@
 #!/bin/bash
 # memory-cap-check.sh — Pre-write size gate for MEMORY.md / Expertise.md
-# Hermes Sprint T1: Hard memory caps.
+# Sprint T1: Hard memory caps.
 #
 # Checks whether a pending memory/expertise buffer can be flushed into the
 # target file without exceeding the character cap. Exit codes:

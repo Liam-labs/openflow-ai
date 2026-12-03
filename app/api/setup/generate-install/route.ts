@@ -44,7 +44,7 @@ export const POST = tracked('/api/setup/generate-install', async (request: NextR
 
     // The install command uses the existing install.sh from the host-bridge directory
     const devflowHome = appRoot();
-    const installScript = path.join(devflowHome, 'host-bridge', 'install.sh');
+    const installScript = path.join(/*turbopackIgnore: true*/ devflowHome, 'host-bridge', 'install.sh');
 
     // Check if install script exists
     let scriptExists = false;

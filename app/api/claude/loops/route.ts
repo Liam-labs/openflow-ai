@@ -23,7 +23,7 @@ async function getLoopsConfig(): Promise<LoopsConfig> {
 }
 
 async function readMetricsFile(projectPath: string): Promise<RalphLoop | null> {
-  const metricsPath = path.join(projectPath, METRICS_FILENAME);
+  const metricsPath = path.join(/*turbopackIgnore: true*/ projectPath, METRICS_FILENAME);
   try {
     const data = await fs.readFile(metricsPath, 'utf-8');
     const metrics = JSON.parse(data);
@@ -40,7 +40,7 @@ async function readMetricsFile(projectPath: string): Promise<RalphLoop | null> {
 }
 
 async function isLoopActive(projectPath: string): Promise<boolean> {
-  const statePath = path.join(projectPath, STATE_FILENAME);
+  const statePath = path.join(/*turbopackIgnore: true*/ projectPath, STATE_FILENAME);
   try {
     await fs.access(statePath);
     return true;
@@ -75,7 +75,7 @@ async function scanForLoops(watchPaths: string[], historyLimit: number): Promise
             metrics.completed_at = metrics.last_heartbeat; // Use last heartbeat as end time
             // Persist the correction to the file
             try {
-              const metricsPath = path.join(watchPath, METRICS_FILENAME);
+              const metricsPath = path.join(/*turbopackIgnore: true*/ watchPath, METRICS_FILENAME);
               await fs.writeFile(metricsPath, JSON.stringify(metrics, null, 2));
             } catch {
               // Ignore write errors
@@ -101,7 +101,7 @@ async function scanForLoops(watchPaths: string[], historyLimit: number): Promise
 
 /** Returns true if the resolved path is under an allowed root. */
 function isAllowedProjectPath(projectPath: string): boolean {
-  const resolved = path.resolve(projectPath);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ projectPath);
   const HOME = getHomeDir();
   return resolved.startsWith(HOME + path.sep) || resolved.startsWith(appRoot() + path.sep);
 }
@@ -160,11 +160,11 @@ export const POST = tracked('/api/claude/loops', async (request: NextRequest) =>
       }, { status: 403 });
     }
 
-    const metricsPath = path.join(body.project_path, METRICS_FILENAME);
+    const metricsPath = path.join(/*turbopackIgnore: true*/ body.project_path, METRICS_FILENAME);
 
     if (body.action === 'submit_input') {
       // Write input response file for Ralph to pick up
-      const inputPath = path.join(body.project_path, INPUT_FILENAME);
+      const inputPath = path.join(/*turbopackIgnore: true*/ body.project_path, INPUT_FILENAME);
 
       // Get session_id from metrics
       let sessionId = 'unknown';
@@ -211,7 +211,7 @@ export const POST = tracked('/api/claude/loops', async (request: NextRequest) =>
 
     if (body.action === 'cancel') {
       // Delete the state file to cancel the loop
-      const statePath = path.join(body.project_path, STATE_FILENAME);
+      const statePath = path.join(/*turbopackIgnore: true*/ body.project_path, STATE_FILENAME);
 
       try {
         await fs.unlink(statePath);

@@ -39,6 +39,9 @@ import {
   resolveProviderForModel,
   inferAgentTypeForModel,
   isAgentTypeCompatibleWith,
+  validateModelId,
+  registeredModelApiId,
+  resolveBareModelId,
 } from '@/lib/model-registry';
 
 const dataDir = path.join(process.cwd(), '.AppData');
@@ -451,5 +454,108 @@ describe('isAgentTypeCompatibleWith', () => {
   it('returns false when agentType is empty', () => {
     setFiles({ models: [{ id: 'opus', agentTypes: ['claude'] }] }, {});
     expect(isAgentTypeCompatibleWith('opus', '')).toBe(false);
+  });
+});
+
+describe("validateModelId (task 120fe914)", () => {
+  const models = {
+    models: [
+      { id: "opus", apiId: "claude-opus-5-5", agentTypes: ["claude"] },
+      { id: "deepseek-flash", aliases: ["deepseek-v4-flash"], agentTypes: ["claude"] },
+    ],
+  };
+
+  it("accepts an id, an alias and an apiId", () => {
+    setFiles(models, {});
+    expect(validateModelId("opus")).toEqual({ ok: true });
+    expect(validateModelId("deepseek-v4-flash")).toEqual({ ok: true });
+    expect(validateModelId("claude-opus-5-5")).toEqual({ ok: true });
+  });
+
+  it("rejects opus[1m] and suggests the registered id", () => {
+    setFiles(models, {});
+    const r = validateModelId("opus[1m]");
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.suggestion).toBe("opus");
+      expect(r.error).toContain("unknown model \"opus[1m]\"");
+      expect(r.error).toContain("Did you mean \"opus\"");
+    }
+  });
+
+  it("lists valid ids when nothing is close", () => {
+    setFiles(models, {});
+    const r = validateModelId("zzz");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain("Valid ids: opus, deepseek-flash");
+  });
+
+  it("passes empty input and an unreadable registry", () => {
+    setFiles(models, {});
+    expect(validateModelId("")).toEqual({ ok: true });
+    fileMap = {};
+    expect(validateModelId("opus[1m]")).toEqual({ ok: true });
+  });
+});
+
+
+describe('registeredModelApiId for manager controls', () => {
+  beforeEach(() => { fileMap = {}; });
+  it('accepts a registered id, alias or API id for the right harness', () => {
+    setFiles({ models: [{ id: 'codex-short', apiId: 'gpt-test', aliases: ['codex-alias'], agentTypes: ['codex'] }] }, {});
+    for (const name of ['codex-short', 'codex-alias', 'gpt-test']) expect(registeredModelApiId(name, 'codex')).toBe('gpt-test');
+    expect(registeredModelApiId('codex-short', 'claude')).toBeUndefined();
+    expect(registeredModelApiId('invented', 'codex')).toBeUndefined();
+  });
+  it('fails closed when the registry is missing or empty', () => {
+    expect(registeredModelApiId('gpt-test', 'codex')).toBeUndefined();
+    setFiles({ models: [] }, {});
+    expect(registeredModelApiId('gpt-test', 'codex')).toBeUndefined();
+  });
+});
+
+describe('resolveBareModelId for bare runtime model families', () => {
+  const registry = {
+    models: [
+      { id: 'opus', apiId: 'claude-opus-5-5', aliases: ['opus-5-5'], agentTypes: ['claude', 'claude-terminal'] },
+      { id: 'gemini-4-argon-low', agentTypes: ['antigravity'] },
+      { id: 'gemini-4-argon-medium', agentTypes: ['antigravity'] },
+      { id: 'gemini-4-argon-high', agentTypes: ['antigravity'] },
+      { id: 'gemini-4-hydrogen-low', agentTypes: ['antigravity'] },
+      { id: 'gemini-4-hydrogen-medium', agentTypes: ['antigravity'] },
+      { id: 'gemini-4-hydrogen-high', isDefault: true, agentTypes: ['antigravity'] },
+      { id: 'gemini-4-hydrogen-xhigh', agentTypes: ['antigravity'] },
+      { id: 'claude-opus-5-5-low', agentTypes: ['antigravity'] },
+      { id: 'claude-opus-5-5-medium', agentTypes: ['antigravity'] },
+      { id: 'claude-opus-5-5-high', agentTypes: ['antigravity'] },
+    ],
+  };
+
+  beforeEach(() => { setFiles(registry, {}); });
+
+  it('resolves bare Antigravity family names to requested effort or default/high', () => {
+    expect(resolveBareModelId('gemini-4-hydrogen')).toBe('gemini-4-hydrogen-high');
+    expect(resolveBareModelId('gemini-4-hydrogen', { effort: 'xhigh' })).toBe('gemini-4-hydrogen-xhigh');
+    expect(resolveBareModelId('gemini-4-argon')).toBe('gemini-4-argon-high');
+    expect(resolveBareModelId('gemini-4-argon', { effort: 'low' })).toBe('gemini-4-argon-low');
+    expect(validateModelId('gemini-4-hydrogen')).toEqual({ ok: true });
+    expect(registeredModelApiId('gemini-4-hydrogen', 'antigravity')).toBe('gemini-4-hydrogen-high');
+    expect(isAgentTypeCompatibleWith('gemini-4-hydrogen', 'antigravity')).toBe(true);
+    expect(inferAgentTypeForModel('gemini-4-hydrogen')).toBe('antigravity');
+  });
+
+  it('respects agentType so claude keeps claude-opus-5-5 while antigravity gets claude-opus-5-5-<effort>', () => {
+    expect(resolveBareModelId('claude-opus-5-5', { agentType: 'claude' })).toBeUndefined();
+    expect(resolveBareModelId('claude-opus-5-5', { preferredAgentType: 'claude' })).toBeUndefined();
+    expect(resolveBareModelId('claude-opus-5-5', { agentType: 'antigravity' })).toBe('claude-opus-5-5-high');
+    expect(resolveBareModelId('claude-opus-5-5', { preferredAgentType: 'antigravity', effort: 'medium' })).toBe('claude-opus-5-5-medium');
+  });
+
+  it('still rejects unknown models and bracketed modifiers like opus[1m]', () => {
+    expect(resolveBareModelId('bogus-model-999')).toBeUndefined();
+    expect(validateModelId('bogus-model-999').ok).toBe(false);
+    expect(resolveBareModelId('opus[1m]')).toBeUndefined();
+    expect(validateModelId('opus[1m]').ok).toBe(false);
+    expect(registeredModelApiId('bogus-model-999', 'antigravity')).toBeUndefined();
   });
 });

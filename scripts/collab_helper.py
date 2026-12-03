@@ -38,7 +38,8 @@ PROJECT_PATH = os.getcwd()
 SERVER_AUTO_POST_ROUTING = "server-auto-post"
 ASK_OWNER_QUESTION_KIND = "ask-owner.question"
 ASK_LIAM_QUESTION_KIND = "ask-liam.question"  # the kind before the Ask-Owner rename; the server still accepts it
-ASK_QUESTION_KINDS = (ASK_OWNER_QUESTION_KIND, ASK_LIAM_QUESTION_KIND)
+ASK_OWNER_WITHDRAW_KIND = "ask-owner.withdraw"  # the asker taking its own card back (ask_owner.py --withdraw)
+ASK_QUESTION_KINDS = (ASK_OWNER_QUESTION_KIND, ASK_LIAM_QUESTION_KIND, ASK_OWNER_WITHDRAW_KIND)
 
 # Structured logging for diagnostics
 LOG_FILE = "/tmp/collab-helper.log"
@@ -67,7 +68,7 @@ def _log(level: str, component: str, msg: str, **kwargs):
 # Lead-position unknown flags must hard-fail before any send path runs.
 KNOWN_LEAD_FLAGS = frozenset({
     '--channel', '--file', '--poll', '--help', '-h', '--hidden', '--stdin',
-    '--to', '--broadcast', '--text-only', '--online', '--allow-offline'
+    '--to', '--broadcast', '--text-only', '--online', '--allow-offline', '--resolves', '--no-reply'
 })
 
 
@@ -620,7 +621,7 @@ class CollabSession:
                         _log("ERROR", "post", f"Retry after rejoin failed", error=str(e2))
                         return False, f"Retry failed: {e2}"
                 return False, f"HTTP 404: Participant not found in channel '{self.channel_id}' — auto-rejoin failed"
-            return False, f"HTTP {e.code}: {e.reason}"
+            return False, f"HTTP {e.code}: {_server_error_text(e) or e.reason}"
         except Exception as e:
             _log("ERROR", "post", f"Unexpected error posting message", channel=self.channel_id, error=str(e), type=type(e).__name__)
             return False, str(e)
@@ -629,7 +630,8 @@ class CollabSession:
                            mentions: list = None, file_paths: list = None,
                            is_hidden: bool = False,
                            allow_offline: bool = False,
-                           images: list = None) -> Tuple[bool, str]:
+                           images: list = None,
+                           expects_reply: bool = True) -> Tuple[bool, str]:
         """Send to another channel without joining it or borrowing an identity.
 
         ``--channel`` used to mutate ``self.channel_id`` and call the local
@@ -649,8 +651,9 @@ class CollabSession:
         target_channel_id = (target_channel_id or '').strip()
         if not target_channel_id:
             return False, "Target channel ID is required."
+        reply_metadata = {"client": {"expectsReply": False}} if not expects_reply else None
         if target_channel_id == self.channel_id:
-            return self.post(content, mentions, is_hidden=is_hidden)
+            return self.post(content, mentions, is_hidden=is_hidden, metadata=reply_metadata)
 
         content = content.replace('\r\n', '\n').replace('\r', '\n')
         msg_data = {
@@ -669,6 +672,8 @@ class CollabSession:
             msg_data["isHidden"] = True
         if allow_offline:
             msg_data["allowOffline"] = True
+        if reply_metadata:
+            msg_data["metadata"] = reply_metadata
 
         try:
             result = _agent_api_call(msg_data, timeout=120 if images else 10)
@@ -780,7 +785,19 @@ def _api_call(endpoint: str, method: str = "GET", data: dict = None) -> dict:
         except Exception:
             pass
         _log("ERROR", "api", f"HTTP {e.code} from API", method=method, url=url, action=action, status=e.code, body=body)
+        e.devflow_body = body     # the callers' own `except HTTPError` can then say what the server said, not just the status
         raise
+
+
+def _server_error_text(err) -> str:
+    """What the server said in an HTTP error body ({"error": "..."}), or "" when it said nothing readable."""
+    body = getattr(err, "devflow_body", "") or ""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return ""
+    text = data.get("error") if isinstance(data, dict) else ""
+    return text.strip() if isinstance(text, str) else ""
 
 
 MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
@@ -866,6 +883,18 @@ def _agent_api_call(data: dict, timeout: int = 10) -> dict:
         os.environ.get('DEVFLOW_API_TOKEN', '').strip()
         or os.environ.get('DEVFLOW_FULL_ACCESS_TOKEN', '').strip()
     )
+    if not token:
+        secrets_path = os.path.expanduser("~/.secrets")
+        if os.path.isfile(secrets_path):
+            try:
+                with open(secrets_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        m = re.match(r'^\s*(?:export\s+)?DEVFLOW_API_TOKEN=["\']?([^"\'\s]+)["\']?', line)
+                        if m:
+                            token = m.group(1)
+                            break
+            except Exception:
+                pass
     if not token:
         raise RuntimeError(
             "DEVFLOW_API_TOKEN is unavailable; refusing an unsafe local-channel "
@@ -1189,7 +1218,7 @@ if __name__ == "__main__":
     _action, _code, _detail = validate_lead_args(args)
     if _action == 'exit':
         if _detail == 'usage':
-            print("Usage: collab_helper.py (--to <Name> | --broadcast) [--channel <id> [--allow-offline]] [--file <path>] <message>", file=sys.stderr)
+            print("Usage: collab_helper.py (--to <Name> | --broadcast) [--channel <id> [--allow-offline]] [--file <path>] [--no-reply] <message>", file=sys.stderr)
             print("       collab_helper.py --online <channelId>   # who is online there, before a cross-channel send", file=sys.stderr)
             print("       collab_helper.py [--channel <id>] [--file <path>] --stdin", file=sys.stderr)
             print("       collab_helper.py --poll [--all]", file=sys.stderr)
@@ -1221,6 +1250,8 @@ if __name__ == "__main__":
         to_names = []
         broadcast = False
         allow_offline = False
+        expects_reply = True
+        resolves = []
         filtered_args = []
         i = 0
         while i < len(args):
@@ -1249,6 +1280,13 @@ if __name__ == "__main__":
             elif args[i] == '--allow-offline':
                 allow_offline = True
                 i += 1
+            elif args[i] == '--no-reply':
+                expects_reply = False
+                i += 1
+            elif args[i] == '--resolves' and i + 1 < len(args):
+                # This message settles an open question card you asked (ask_owner.py printed its id): the server withdraws it.
+                resolves.extend(n.strip() for n in args[i + 1].split(',') if n.strip())
+                i += 2
             else:
                 filtered_args.append(args[i])
                 i += 1
@@ -1292,11 +1330,15 @@ if __name__ == "__main__":
             success, result = session.post_cross_channel(
                 channel_override, message or '', mentions if mentions else None,
                 file_paths=file_paths, is_hidden=is_hidden,
-                allow_offline=allow_offline, images=images or [])
+                allow_offline=allow_offline, images=images or [], expects_reply=expects_reply)
         else:
+            metadata = {'resolves': list(dict.fromkeys(resolves))[:10]} if resolves else {}
+            if not expects_reply:
+                metadata['client'] = {'expectsReply': False}
             success, result = session.post(
                 message or '', mentions if mentions else None, images=images,
-                is_hidden=is_hidden, voice_reply=not text_only)
+                is_hidden=is_hidden, voice_reply=not text_only,
+                metadata=metadata or None)
         if success:
             if result.startswith('[rejoin]'):
                 print(f"Warning: HTTP 404 Participant not found — auto-rejoined channel '{session.channel_id}'. Sent.", file=sys.stderr)
