@@ -3,6 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { ConnectionsSection } from '@/components/systems/ConnectionsSection';
+vi.mock('@/lib/contexts/EventStreamContext',()=>({useEventStreamContext:()=>({subscribe:()=>()=>{}})}));
 vi.mock('@/components/connectors/ConnectorsPanel',()=>({ConnectorsPanel:()=>createElement('div',null,'Connector catalogue')}));
 vi.mock('@/components/wizards/SignInWizard',()=>({SignInWizard:()=>null}));
 vi.mock('@/components/wizards/TailscaleWizard',()=>({TailscaleWizard:()=>null}));
