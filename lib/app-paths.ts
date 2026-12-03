@@ -33,7 +33,7 @@ export function appPath(...segments: string[]): string {
 export const APP_CWD = appRoot();
 
 /** The runtime data directory (.AppData). Cached at module load. */
-export const APP_DATA_DIR = path.join(
+export const APP_DATA_DIR = path.resolve(
   /* turbopackIgnore: true */ APP_CWD,
   process.env.DEVFLOW_APP_DATA_DIR || process.env.DEVFLOW_DATA_DIR || '.AppData',
 );

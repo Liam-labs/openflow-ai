@@ -67,7 +67,7 @@ export async function readProjectDoc(
   const host = filesHostFor(agent);
   if (!host) {
     try {
-      const file = path.join(projectPath, 'PROJECT.md');
+      const file = path.join(/*turbopackIgnore: true*/ projectPath, 'PROJECT.md');
       const content = await deps.readFile(file);
       return { projectPath, content, exists: true, mtime: (await deps.mtimeSeconds(file)) ?? undefined, status: 'ok' };
     } catch (error) {
@@ -128,7 +128,7 @@ export async function writeProjectDoc(
   const host = filesHostFor(agent);
   if (!host) {
     try {
-      const file = path.join(projectPath, 'PROJECT.md');
+      const file = path.join(/*turbopackIgnore: true*/ projectPath, 'PROJECT.md');
       const current = await deps.mtimeSeconds(file);
       if (current !== null && expectedMtime !== null && current !== expectedMtime) {
         return { ok: false, conflict: true, content: await deps.readFile(file), mtime: current };

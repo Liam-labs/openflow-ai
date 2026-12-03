@@ -52,9 +52,9 @@ export function parseVaultKey(text: string): Buffer | null {
 }
 
 export function defaultVaultKeyFile(env: Record<string, string | undefined> = process.env): string {
-  if (env.DEVFLOW_SECRETS_KEY_FILE) return path.resolve(env.DEVFLOW_SECRETS_KEY_FILE);
-  const config = env.XDG_CONFIG_HOME || path.join(env.HOME || os.homedir(), '.config');
-  return path.join(config, 'devflow', 'secrets.key');
+  if (env.DEVFLOW_SECRETS_KEY_FILE) return path.resolve(/*turbopackIgnore: true*/ env.DEVFLOW_SECRETS_KEY_FILE);
+  const config = env.XDG_CONFIG_HOME || path.join(/*turbopackIgnore: true*/ env.HOME || os.homedir(), '.config');
+  return path.join(/*turbopackIgnore: true*/ config, 'devflow', 'secrets.key');
 }
 
 export interface ResolveOptions {
@@ -65,7 +65,7 @@ export interface ResolveOptions {
 }
 
 const inside = (child: string, parent: string): boolean => {
-  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  const rel = path.relative(path.resolve(/*turbopackIgnore: true*/ parent), path.resolve(/*turbopackIgnore: true*/ child));
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 };
 
@@ -83,7 +83,7 @@ export function resolveVaultKey(env: Record<string, string | undefined> = proces
   }
   let text: string | null = null;
   try {
-    text = fs.readFileSync(file, 'utf8');
+    text = fs.readFileSync(/*turbopackIgnore: true*/ file, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new SecretVaultError(`cannot read the encryption key file: ${(error as NodeJS.ErrnoException).code || 'error'}`);
   }

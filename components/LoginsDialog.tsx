@@ -10,9 +10,13 @@ import { credentialTitle, formatResetTime, loginAction, type HarnessCredential }
 
 const ACTION_LABEL = { 'sign-in': 'Sign in', continue: 'Continue sign-in', details: 'Details', none: '' } as const;
 
+/** Grok works on either a grok.com sign-in or an API key; only the key is described as a key. */
+function isApiKey(credential: HarnessCredential): boolean { return credential.harness === 'grok' && credential.plan === 'API key'; }
+
 function StateChip({ credential }: { credential: HarnessCredential }) {
-  if (credential.state === 'ok') return <span className="inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" /> Signed in</span>;
-  if (credential.state === 'needs_login') return <span className="inline-flex items-center gap-1 text-red-300"><AlertTriangle className="h-3.5 w-3.5" /> Needs sign-in</span>;
+  const key = isApiKey(credential);   // Grok on its API key, not on a grok.com sign-in
+  if (credential.state === 'ok') return <span className="inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" /> {key ? 'Key works' : 'Signed in'}</span>;
+  if (credential.state === 'needs_login') return <span className="inline-flex items-center gap-1 text-red-300"><AlertTriangle className="h-3.5 w-3.5" /> {key ? 'Key problem' : 'Needs sign-in'}</span>;
   if (credential.state === 'limit_reached') return <span className="inline-flex items-center gap-1 text-amber-300"><AlertTriangle className="h-3.5 w-3.5" /> Limit reached</span>;
   return <span className="inline-flex items-center gap-1 text-white/55"><HelpCircle className="h-3.5 w-3.5" /> Unknown</span>;
 }
@@ -20,7 +24,7 @@ function StateChip({ credential }: { credential: HarnessCredential }) {
 function usageText(credential: HarnessCredential): string {
   const parts: string[] = [];
   if (credential.state === 'ok' && credential.account) parts.push(credential.account);
-  if (credential.plan) parts.push(credential.plan);
+  if (credential.plan && !isApiKey(credential)) parts.push(credential.plan);
   if (credential.usage) {
     const at = formatResetTime(credential.usage.resetsAt);
     parts.push(`${Math.round(credential.usage.percent)}% of ${credential.usage.window} limit${at ? `, resets ${at}` : ''}`);
@@ -63,8 +67,8 @@ export function LoginsDialog({ onClose }: { onClose: () => void }) {
                     <span className="flex-shrink-0 rounded border border-white/15 px-1 text-[9px] uppercase tracking-wider text-white/45">{credential.host === 'server' ? 'Remote' : 'Desktop'}</span>
                   </div>
                   <div className="mt-0.5 text-xs"><StateChip credential={credential} /></div>
-                  {(credential.state !== 'ok' || usage) && (
-                    <p className="mt-0.5 truncate text-xs text-white/50" title={credential.detail}>{[credential.state !== 'ok' ? credential.detail : '', usage].filter(Boolean).join(' · ')}</p>
+                  {(credential.state !== 'ok' || usage || isApiKey(credential)) && (
+                    <p className={`mt-0.5 text-xs text-white/50${isApiKey(credential) ? '' : ' truncate'}`} title={credential.detail} data-a="login-detail">{[credential.state !== 'ok' || isApiKey(credential) ? credential.detail : '', usage].filter(Boolean).join(' · ')}</p>
                   )}
                   {credential.state !== 'ok' && <LoginHints credential={credential} compact />}
                   {credential.state === 'ok' && !usage && running > 0 && <p className="mt-0.5 text-xs text-white/40">{running} agent{running === 1 ? '' : 's'} using it</p>}

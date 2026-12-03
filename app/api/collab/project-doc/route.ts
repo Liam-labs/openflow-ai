@@ -24,7 +24,7 @@ import { getHomeDir } from '@/lib/home-dir';
 const HOME = getHomeDir();
 
 function isAllowedProjectPath(p: string): boolean {
-  const resolved = path.resolve(p);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ p);
   return resolved.startsWith(HOME + path.sep) || resolved.startsWith(appRoot() + path.sep);
 }
 

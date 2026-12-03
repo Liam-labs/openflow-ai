@@ -49,6 +49,39 @@ export const CAPABILITY_SLUGS = [
 export type CapabilitySlug = (typeof CAPABILITY_SLUGS)[number];
 
 // ---------------------------------------------------------------------------
+// Proof-based ratings (plan 5j, 9 Nov 2026). `python3 -m agentd.parity --runtime X` runs real checks on a throwaway seat and writes
+// data/runtime-parity/X.json. For a runtime with that file, a capability it covers is rated from those results and never from wrapper
+// text: every covered check passed -> 'full', any failed -> 'none', anything not run -> fall back to the wrapper detection below.
+// `feed` (message delivery) has no CLI proof yet, so it stays wrapper-derived for every runtime.
+// ---------------------------------------------------------------------------
+
+const PARITY_RUNTIME: Record<string, string> = { claude: 'claude', 'claude-terminal': 'claude', grok: 'grok' };
+const PARITY_CHECKS: Partial<Record<CapabilitySlug, string[]>> = {
+  hooks: ['hook'],
+  harness: ['stop_hook'],
+  scaffolding: ['role', 'role_import', 'project_note'],   // role_import: the role behind an @path line, as real seats have it (Grok needed scripts/grok_seat.py)
+  skills: ['skill'],
+  mcp: ['mcp'],
+  memory: ['resume'],
+  telemetry: ['usage'],
+};
+
+function parityLevel(agentType: string, slug: CapabilitySlug): CapabilityLevel | undefined {
+  const runtime = PARITY_RUNTIME[agentType.toLowerCase()];
+  const wanted = PARITY_CHECKS[slug];
+  if (!runtime || !wanted) return undefined;
+  let results: Record<string, { result?: string }>;
+  try {
+    results = JSON.parse(readFileSync(path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'data', 'runtime-parity', `${runtime}.json`), 'utf-8')).checks ?? {};
+  } catch {
+    return undefined;
+  }
+  const seen = wanted.map((c) => results[c]?.result);
+  if (seen.includes('fail')) return 'none';
+  return seen.every((r) => r === 'pass') ? 'full' : undefined;
+}
+
+// ---------------------------------------------------------------------------
 // interfaceType mapping (Sam's plan §1.3). Open string — but these are the
 // canonical labels the detector emits today. New wrappers add a new label.
 // ---------------------------------------------------------------------------
@@ -58,9 +91,6 @@ const AGENT_TYPE_TO_INTERFACE: Record<string, string> = {
   'claude-terminal': 'claude-code',
   codex: 'codex',
   antigravity: 'antigravity',
-  gemini: 'gemini-cli',
-  'gemini-terminal': 'gemini-cli',
-  'gemini-powershell': 'gemini-cli',
   grok: 'grok-cli',
   ollama: 'ollama',
   'ollama-terminal': 'ollama',
@@ -87,7 +117,7 @@ function getAdapterRegistry(): AdapterInfo[] {
   try {
     const out = execFileSync(
       'python3',
-      [path.join(DEVFLOW_HOME, 'data', 'scaffolding', 'sync.py'), '--adapters', '--json'],
+      [path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'data', 'scaffolding', 'sync.py'), '--adapters', '--json'],
       { encoding: 'utf-8', timeout: 10_000 },
     );
     const parsed = JSON.parse(out) as { adapters: AdapterInfo[] };
@@ -169,8 +199,8 @@ function getAgentDirsForType(agentType: string): string[] {
     }
   };
 
-  const appDataCollab = path.join(DEVFLOW_HOME, '.AppData', 'collab-channels.json');
-  const legacyCollab = path.join(DEVFLOW_HOME, 'data', 'collab-channels.json');
+  const appDataCollab = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, '.AppData', 'collab-channels.json');
+  const legacyCollab = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'data', 'collab-channels.json');
   let collabRaw = '';
   try {
     if (fileExists(appDataCollab)) {
@@ -202,7 +232,7 @@ function getAgentDirsForType(agentType: string): string[] {
     }
   }
 
-  const agentsJsonPath = path.join(DEVFLOW_HOME, '.AppData', 'scaffolding', 'agents.json');
+  const agentsJsonPath = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, '.AppData', 'scaffolding', 'agents.json');
   let agentsRaw = '';
   try {
     if (fileExists(agentsJsonPath)) {
@@ -218,7 +248,7 @@ function getAgentDirsForType(agentType: string): string[] {
       if (data && Array.isArray(data.agents)) {
         for (const agent of data.agents) {
           if (agent.agentType && agent.agentType.toLowerCase() === at && agent.name) {
-            const dir = path.join(DEVFLOW_HOME, 'Team', agent.name);
+            const dir = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'Team', agent.name);
             if (isDir(dir)) dirs.add(dir);
           }
         }
@@ -229,12 +259,12 @@ function getAgentDirsForType(agentType: string): string[] {
   }
 
   if (dirs.size === 0) {
-    const teamDir = path.join(DEVFLOW_HOME, 'Team');
+    const teamDir = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'Team');
     try {
       const entries = readdirSync(teamDir, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.isDirectory() && entry.name !== '.' && entry.name !== '..') {
-          const dir = path.join(teamDir, entry.name);
+          const dir = path.join(/*turbopackIgnore: true*/ teamDir, entry.name);
           dirs.add(dir);
         }
       }
@@ -249,7 +279,7 @@ function getAgentDirsForType(agentType: string): string[] {
 function readManifest(): { files?: Array<{ condition?: string; category?: string }> } {
   try {
     return JSON.parse(
-      readFileSync(path.join(DEVFLOW_HOME, 'data', 'scaffolding', 'manifest.json'), 'utf-8'),
+      readFileSync(path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'data', 'scaffolding', 'manifest.json'), 'utf-8'),
     );
   } catch {
     return { files: [] };
@@ -302,7 +332,7 @@ function detectScaffolding(agentType: string): CapabilityLevel {
  * (no DevFlow-owned process).
  */
 function detectHarness(agentType: string): CapabilityLevel {
-  const wrapper = path.join(DEVFLOW_HOME, 'scripts', `collab-${agentType.toLowerCase()}.py`);
+  const wrapper = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'scripts', `collab-${agentType.toLowerCase()}.py`);
   return fileExists(wrapper) ? 'full' : 'none';
 }
 
@@ -321,7 +351,7 @@ function detectFeed(agentType: string): CapabilityLevel {
   try {
     const src = readFileSync(
       path.join(
-        DEVFLOW_HOME,
+        /*turbopackIgnore: true*/ DEVFLOW_HOME,
         'app',
         'api',
         'collab',
@@ -358,7 +388,7 @@ function detectSkills(agentType: string): CapabilityLevel {
   const at = agentType.toLowerCase();
   if (at === 'claude' || at === 'claude-terminal') return 'full';
 
-  const wrapperPath = path.join(DEVFLOW_HOME, 'scripts', `collab-${at}.py`);
+  const wrapperPath = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'scripts', `collab-${at}.py`);
   try {
     const src = readFileSync(wrapperPath, 'utf-8');
     // Skill index injection: skill-index.md or skill_index references (S2.3-S2.6)
@@ -377,7 +407,6 @@ function detectSkills(agentType: string): CapabilityLevel {
  * Signals per runtime:
  *   - Claude: native MCP, configured globally per user → full.
  *   - Codex: native MCP (built into Codex CLI) → full.
- *   - Gemini: `~/.gemini/settings.json` contains `"mcpServers"` key → full.
  *   - Antigravity: wrapper contains `mcp` references → full.
  *   - Grok: API-native wrapper, no MCP bridge → none.
  *   - All others: none.
@@ -392,19 +421,6 @@ function detectMcp(agentType: string): CapabilityLevel {
   // Codex: native MCP support built into Codex CLI
   if (at === 'codex') return 'full';
 
-  // Gemini: check .gemini/settings.json for mcpServers key
-  if (at === 'gemini' || at === 'gemini-terminal' || at === 'gemini-powershell') {
-    const home = getHomeDir();
-    try {
-      const settings = JSON.parse(
-        readFileSync(path.join(home, '.gemini', 'settings.json'), 'utf-8'),
-      );
-      return settings.mcpServers ? 'full' : 'none';
-    } catch {
-      return 'none';
-    }
-  }
-
   // Antigravity: agy loads MCP schemas from ~/.gemini/antigravity-cli/mcp/
   // (agy-generated per-server subdirectories containing .json tool schemas).
   // Each subdirectory = one live MCP server. If at least one schema dir
@@ -418,7 +434,7 @@ function detectMcp(agentType: string): CapabilityLevel {
     } else {
       // DevFlow runs on the same machine as agy: read the local folder.
       const home = getHomeDir();
-      const mcpDir = path.join(home, '.gemini', 'antigravity-cli', 'mcp');
+      const mcpDir = path.join(/*turbopackIgnore: true*/ home, '.gemini', 'antigravity-cli', 'mcp');
       try {
         const entries = readdirSync(mcpDir, { withFileTypes: true });
         const schemaDirs = entries.filter(
@@ -427,7 +443,7 @@ function detectMcp(agentType: string): CapabilityLevel {
         if (schemaDirs.length > 0) {
           // Check at least one schema dir contains .json tool schemas
           for (const dir of schemaDirs) {
-            const files = readdirSync(path.join(mcpDir, dir.name));
+            const files = readdirSync(path.join(/*turbopackIgnore: true*/ mcpDir, dir.name));
             if (files.some((f) => f.endsWith('.json'))) {
               globalMcpValid = true;
               break;
@@ -450,7 +466,7 @@ function detectMcp(agentType: string): CapabilityLevel {
 
     let agentMcpValid = false;
     for (const dir of agentDirs) {
-      const mcpJsonPath = path.join(dir, '.mcp.json');
+      const mcpJsonPath = path.join(/*turbopackIgnore: true*/ dir, '.mcp.json');
       if (fileExists(mcpJsonPath)) {
         try {
           const mcpContent = JSON.parse(readFileSync(mcpJsonPath, 'utf-8'));
@@ -493,7 +509,7 @@ function detectMemory(agentType: string): CapabilityLevel {
   const at = agentType.toLowerCase();
   if (at === 'claude' || at === 'claude-terminal') return 'full';
 
-  const wrapperPath = path.join(DEVFLOW_HOME, 'scripts', `collab-${at}.py`);
+  const wrapperPath = path.join(/*turbopackIgnore: true*/ DEVFLOW_HOME, 'scripts', `collab-${at}.py`);
   let src: string;
   try {
     src = readFileSync(wrapperPath, 'utf-8');
@@ -615,16 +631,9 @@ const INTERFACE_TYPE_META: Record<string, { label: string; description: string; 
     label: 'Antigravity (Gemini)',
     description: "Google's Antigravity CLI wrapping Gemini (4 Argon, 3.8 Flash) with native MCP + skill support.",
   },
-  'gemini-cli': {
-    label: 'Gemini CLI',
-    description: "Google's Gemini CLI with full hook lifecycle coverage; the app wraps via collab-gemini.py.",
-    // Retired 2026-10-02: Google ended Gemini CLI for individual accounts
-    // ("migrate to Antigravity"). Gemini models run through Antigravity.
-    retired: true,
-  },
   'grok-cli': {
     label: 'Grok CLI',
-    description: "xAI's Grok CLI with full hook lifecycle coverage; the app wraps via collab-grok.py.",
+    description: "xAI's Grok CLI with full hook lifecycle coverage; the session manager runs it (the old collab-grok wrappers are retired).",
   },
   ollama: {
     label: 'Ollama',
@@ -680,15 +689,16 @@ export function detectIntegrationForModel(
   // one canonical type (claude, codex, ...) plus variants (claude-terminal).
   // The first one in the array is the canonical per models.json convention.
   const primary = agentTypes[0] ?? '';
+  const rate = (slug: CapabilitySlug, fromWrapper: () => CapabilityLevel): CapabilityLevel => parityLevel(primary, slug) ?? fromWrapper();
   const capabilities: Record<CapabilitySlug, CapabilityLevel> = {
-    hooks: detectHooks(primary),
-    scaffolding: detectScaffolding(primary),
-    harness: detectHarness(primary),
+    hooks: rate('hooks', () => detectHooks(primary)),
+    scaffolding: rate('scaffolding', () => detectScaffolding(primary)),
+    harness: rate('harness', () => detectHarness(primary)),
     feed: detectFeed(primary),
-    skills: detectSkills(primary),
-    mcp: detectMcp(primary),
-    memory: detectMemory(primary),
-    telemetry: detectTelemetry(primary),
+    skills: rate('skills', () => detectSkills(primary)),
+    mcp: rate('mcp', () => detectMcp(primary)),
+    memory: rate('memory', () => detectMemory(primary)),
+    telemetry: rate('telemetry', () => detectTelemetry(primary)),
   };
   return {
     status: aggregateStatus(capabilities),

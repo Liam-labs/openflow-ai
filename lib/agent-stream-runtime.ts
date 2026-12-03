@@ -12,7 +12,8 @@ import { localStreamFs, type StreamFs } from '@/lib/agent-stream-fs';
 import type { AgentRosterEntry } from '@/lib/types';
 
 import { getHomeDir } from '@/lib/home-dir';
-export type AgentRuntime = NonNullable<AgentRosterEntry['agentType']>;
+/** The runtimes a stream can be read for. 'gemini' is HISTORY only (the retired Gemini CLI, R27+): no seat can have it as its agentType any more, but old Gemini conversations stay openable. */
+export type AgentRuntime = NonNullable<AgentRosterEntry['agentType']> | 'gemini';
 
 export interface ResolvedAgentStream {
   path: string;
@@ -40,7 +41,7 @@ async function homeFor(options: RuntimeResolverOptions | undefined, fsx: StreamF
 const REMOTE_CODEX_PROBES = 40;
 
 function sameDirectory(a: string, b: string): boolean {
-  return resolve(a) === resolve(b);
+  return resolve(/*turbopackIgnore: true*/ a) === resolve(/*turbopackIgnore: true*/ b);
 }
 
 function newestPath(files: Array<{ path: string; mtimeMs: number }>): string | null {
@@ -71,7 +72,7 @@ async function resolveCodex(
   cwd: string,
   home: string,
 ): Promise<ResolvedAgentStream | null> {
-  const root = join(home, '.codex', 'sessions');
+  const root = join(/*turbopackIgnore: true*/ home, '.codex', 'sessions');
   const candidates = await fsx.findFiles(root, { prefix: 'rollout-', suffix: '.jsonl', maxDepth: 4 });
   const ordered = [...candidates].sort((a, b) => b.mtimeMs - a.mtimeMs);
   const limited = fsx.remote ? ordered.slice(0, REMOTE_CODEX_PROBES) : ordered;
@@ -99,21 +100,21 @@ async function resolveGemini(
   cwd: string,
   home: string,
 ): Promise<ResolvedAgentStream | null> {
-  const tmpRoot = join(home, '.gemini', 'tmp');
+  const tmpRoot = join(/*turbopackIgnore: true*/ home, '.gemini', 'tmp');
   const projectDirs = await fsx.readdir(tmpRoot);
   if (!projectDirs) return null;
 
   const candidates: Array<{ path: string; mtimeMs: number }> = [];
   for (const entry of projectDirs) {
     if (!entry.isDir) continue;
-    const projectDir = join(tmpRoot, entry.name);
+    const projectDir = join(/*turbopackIgnore: true*/ tmpRoot, entry.name);
     // Ignore stale/incomplete Gemini temp projects.
-    const projectRoot = (await fsx.readText(join(projectDir, '.project_root')))?.trim();
+    const projectRoot = (await fsx.readText(join(/*turbopackIgnore: true*/ projectDir, '.project_root')))?.trim();
     if (!projectRoot || !sameDirectory(projectRoot, cwd)) continue;
-    const chats = await fsx.readdir(join(projectDir, 'chats'));
+    const chats = await fsx.readdir(join(/*turbopackIgnore: true*/ projectDir, 'chats'));
     for (const chat of chats ?? []) {
       if (chat.isFile && chat.name.startsWith('session-') && chat.name.endsWith('.jsonl')) {
-        candidates.push({ path: join(projectDir, 'chats', chat.name), mtimeMs: chat.mtimeMs });
+        candidates.push({ path: join(/*turbopackIgnore: true*/ projectDir, 'chats', chat.name), mtimeMs: chat.mtimeMs });
       }
     }
   }
@@ -129,7 +130,7 @@ async function resolveGrok(
   cwd: string,
   home: string,
 ): Promise<ResolvedAgentStream> {
-  const wrapperPath = join(cwd, '.grok-stream.jsonl');
+  const wrapperPath = join(/*turbopackIgnore: true*/ cwd, '.grok-stream.jsonl');
   if (await fsx.stat(wrapperPath)) {
     return {
       path: wrapperPath,
@@ -138,7 +139,7 @@ async function resolveGrok(
     };
   }
 
-  const nativeRoot = join(home, '.grok', 'sessions', encodeURIComponent(cwd));
+  const nativeRoot = join(/*turbopackIgnore: true*/ home, '.grok', 'sessions', encodeURIComponent(cwd));
   const candidates = await fsx.findFiles(nativeRoot, { name: 'chat_history.jsonl', maxDepth: 2 });
   const nativePath = newestPath(candidates);
   if (nativePath) {
@@ -188,7 +189,7 @@ export async function resolveAgentStreamSource(
       return resolveGrok(fsx, cwd, home);
     case 'antigravity':
       return {
-        path: join(cwd, '.antigravity-stream.jsonl'),
+        path: join(/*turbopackIgnore: true*/ cwd, '.antigravity-stream.jsonl'),
         runtime,
         resolvedVia: 'antigravity-decoder',
       };

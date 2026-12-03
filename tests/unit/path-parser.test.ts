@@ -207,8 +207,8 @@ describe('parsePathsInText — false positives', () => {
     expect(paths('Visit https://example.com/home/tester')).toEqual([]);
   });
 
-  it('rejects file:// URLs', () => {
-    expect(paths('Open file:///home/tester/DevFlow')).toEqual([]);
+  it('converts bare file:// URLs into Linux paths', () => {
+    expect(paths('Open file:///home/tester/DevFlow')).toEqual(['/home/tester/DevFlow']);
   });
 
   it('rejects paths preceded by a word char (not a boundary)', () => {

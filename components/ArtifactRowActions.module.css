@@ -1,0 +1,15 @@
+.row { min-width:0; touch-action:pan-y; }
+.main { display:flex; align-items:center; min-width:0; gap:4px; }
+.main > :first-child { flex:1; min-width:0; }
+.more { flex:none; width:34px; min-height:36px; display:grid; place-items:center; color:var(--d-artifact-secondary); border-radius:7px; cursor:pointer; }
+.more[aria-expanded=true] { color:var(--d-artifact-action); background:var(--d-artifact-selected); }
+.actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:6px; padding:0 2px 7px; animation:reveal .15s ease-out both; }
+.actions button { font:inherit; font-weight:600; color:var(--d-artifact-fg); min-height:32px; padding:4px 12px; border:1px solid var(--d-artifact-border); border-radius:7px; background:var(--d-artifact-card-bg); cursor:pointer; }
+.actions button[data-danger=true] { color:var(--d-artifact-fg); border-color:var(--danger, #c0392b); }
+.actions button:disabled { opacity:.5; cursor:not-allowed; }
+@keyframes reveal { from { opacity:0; transform:translateX(8px); } to { opacity:1; transform:none; } }
+@media (pointer:coarse), (max-width:767px) {
+ .more { width:44px; min-height:44px; }
+ .actions button { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) { .actions { animation:none; } }

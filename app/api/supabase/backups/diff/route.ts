@@ -31,12 +31,12 @@ import { DataPaths } from '@/lib/data-paths';
 import { isSafeBackupFilename, sanitizeBackupInstanceName } from '@/lib/supabase-backup-security';
 import { diffSqlDumps } from '@/lib/supabase-backup-diff';
 
-const BACKUPS_DIR = path.join(DataPaths.appData, 'supabase-backups');
+const BACKUPS_DIR = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'supabase-backups');
 
 async function canonicalizeInsideBackups(filename: string): Promise<string | null> {
   try {
     const canonicalBackupsDir = await realpath(BACKUPS_DIR);
-    const canonical = await realpath(path.join(BACKUPS_DIR, filename));
+    const canonical = await realpath(path.join(/*turbopackIgnore: true*/ BACKUPS_DIR, filename));
     const dirWithSep = canonicalBackupsDir.endsWith(path.sep)
       ? canonicalBackupsDir
       : canonicalBackupsDir + path.sep;
@@ -96,7 +96,7 @@ export const GET = tracked('/api/supabase/backups/diff', async (request: NextReq
     return NextResponse.json({ error: 'One or both backup files not found' }, { status: 404 });
   }
   try {
-    const [sA, sB] = await Promise.all([stat(canonA), stat(canonB)]);
+    const [sA, sB] = await Promise.all([stat(/*turbopackIgnore: true*/ canonA), stat(/*turbopackIgnore: true*/ canonB)]);
     if (!sA.isFile() || !sB.isFile()) {
       return NextResponse.json({ error: 'Backup target is not a regular file' }, { status: 400 });
     }
@@ -108,8 +108,8 @@ export const GET = tracked('/api/supabase/backups/diff', async (request: NextReq
   // we see in practice (local dumps typically <100MB). If this grows, swap
   // to line-streaming; not worth the complexity yet.
   const [sqlA, sqlB] = await Promise.all([
-    readFile(canonA, 'utf-8'),
-    readFile(canonB, 'utf-8'),
+    readFile(/*turbopackIgnore: true*/ canonA, 'utf-8'),
+    readFile(/*turbopackIgnore: true*/ canonB, 'utf-8'),
   ]);
 
   const diff = diffSqlDumps(sqlA, sqlB);

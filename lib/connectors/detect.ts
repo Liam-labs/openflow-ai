@@ -35,9 +35,9 @@ export interface Facts {
 
 export function extraBinDirs(home: string = getHomeDir()): string[] {
   return [
-    path.join(home, '.local', 'bin'),
-    path.join(home, '.npm-global', 'bin'),
-    path.join(home, '.bun', 'bin'),
+    path.join(/*turbopackIgnore: true*/ home, '.local', 'bin'),
+    path.join(/*turbopackIgnore: true*/ home, '.npm-global', 'bin'),
+    path.join(/*turbopackIgnore: true*/ home, '.bun', 'bin'),
     '/usr/local/bin',
     '/opt/homebrew/bin',
     '/snap/bin',
@@ -46,9 +46,9 @@ export function extraBinDirs(home: string = getHomeDir()): string[] {
 
 async function nvmBinDirs(home: string): Promise<string[]> {
   try {
-    const root = path.join(home, '.nvm', 'versions', 'node');
+    const root = path.join(/*turbopackIgnore: true*/ home, '.nvm', 'versions', 'node');
     const versions = (await fs.readdir(root)).sort().reverse();
-    return versions.map((v) => path.join(root, v, 'bin'));
+    return versions.map((v) => path.join(/*turbopackIgnore: true*/ root, v, 'bin'));
   } catch {
     return [];
   }
@@ -62,7 +62,7 @@ export async function searchDirs(home: string = getHomeDir(), pathEnv: string = 
 export async function binaryOnDisk(name: string, dirs: string[]): Promise<boolean> {
   for (const dir of dirs) {
     try {
-      await fs.access(path.join(dir, name), fsConstants.X_OK);
+      await fs.access(path.join(/*turbopackIgnore: true*/ dir, name), fsConstants.X_OK);
       return true;
     } catch { /* try the next folder */ }
   }
@@ -72,7 +72,7 @@ export async function binaryOnDisk(name: string, dirs: string[]): Promise<boolea
 export function tcpOpen(port: number, host = '127.0.0.1', timeoutMs = 600): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = net.connect({ port, host });
-    const done = (ok: boolean) => { socket.destroy(); resolve(ok); };
+    const done = (ok: boolean) => { socket.destroy(); resolve(/*turbopackIgnore: true*/ ok); };
     socket.setTimeout(timeoutMs, () => done(false));
     socket.once('connect', () => done(true));
     socket.once('error', () => done(false));
@@ -82,14 +82,14 @@ export function tcpOpen(port: number, host = '127.0.0.1', timeoutMs = 600): Prom
 /** Names of MCP servers set up for the user's own agents: Claude's user list, the shared list, and Codex's config. */
 export async function configuredMcpNames(home: string = getHomeDir()): Promise<Set<string>> {
   const names = new Set<string>();
-  for (const file of [path.join(home, '.claude.json'), path.join(home, '.mcp.json')]) {
+  for (const file of [path.join(/*turbopackIgnore: true*/ home, '.claude.json'), path.join(/*turbopackIgnore: true*/ home, '.mcp.json')]) {
     try {
-      const json = JSON.parse(await fs.readFile(file, 'utf-8')) as { mcpServers?: Record<string, unknown> };
+      const json = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ file, 'utf-8')) as { mcpServers?: Record<string, unknown> };
       for (const n of Object.keys(json.mcpServers ?? {})) names.add(n);
     } catch { /* missing or unreadable: nothing to add */ }
   }
   try {
-    const toml = await fs.readFile(path.join(home, '.codex', 'config.toml'), 'utf-8');
+    const toml = await fs.readFile(path.join(/*turbopackIgnore: true*/ home, '.codex', 'config.toml'), 'utf-8');
     for (const m of toml.matchAll(/^\[mcp_servers\.([A-Za-z0-9_-]+)\]/gm)) names.add(m[1]);
   } catch { /* no Codex config */ }
   return names;
@@ -98,7 +98,7 @@ export async function configuredMcpNames(home: string = getHomeDir()): Promise<S
 export function runAuthCheck(argv: string[], dirs: string[], home: string = getHomeDir()): Promise<boolean> {
   return new Promise((resolve) => {
     const env = { ...process.env, HOME: home, PATH: [...dirs, process.env.PATH ?? ''].join(path.delimiter), GH_PROMPT_DISABLED: '1', NO_COLOR: '1' };
-    execFile(argv[0], argv.slice(1), { timeout: 6000, env, windowsHide: true }, (err) => resolve(!err));
+    execFile(argv[0], argv.slice(1), { timeout: 6000, env, windowsHide: true }, (err) => resolve(/*turbopackIgnore: true*/ !err));
   });
 }
 

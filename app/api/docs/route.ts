@@ -116,8 +116,8 @@ export const PUT = tracked('/api/docs', async (request: NextRequest) => {
       .replace(/^-|-$/g, '')
       + '.md';
 
-    const categoryDir = path.join(DOCS_DIR, category);
-    const filePath = path.join(categoryDir, filename);
+    const categoryDir = path.join(/*turbopackIgnore: true*/ DOCS_DIR, category);
+    const filePath = path.join(/*turbopackIgnore: true*/ categoryDir, filename);
 
     // Ensure category directory exists
     await fs.mkdir(categoryDir, { recursive: true });
@@ -196,7 +196,7 @@ export const DELETE = tracked('/api/docs', async (request: NextRequest) => {
       );
     }
 
-    const filePath = path.join(DOCS_DIR, category, `${filename}.md`);
+    const filePath = path.join(/*turbopackIgnore: true*/ DOCS_DIR, category, `${filename}.md`);
 
     const docExists = await fs.access(filePath).then(() => true).catch(() => false);
     if (!docExists) {

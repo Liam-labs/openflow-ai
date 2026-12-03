@@ -46,7 +46,7 @@ export async function read(body: AgentApiRequest, _auth: AgentAuthContext) {
   if (!agent) throw Object.assign(new Error(`Agent ${agentId} not found in roster`), { statusCode: 404 });
 
   const workingDirectory = agent.effectiveWorkingDirectory || agent.workingDirectory;
-  const rulesDir = path.join(workingDirectory, '.claude', 'rules');
+  const rulesDir = path.join(/*turbopackIgnore: true*/ workingDirectory, '.claude', 'rules');
 
   // Read the three directive files
   const fileMap = {
@@ -58,7 +58,7 @@ export async function read(body: AgentApiRequest, _auth: AgentAuthContext) {
   const result: Record<string, string> = {};
 
   for (const [key, filename] of Object.entries(fileMap)) {
-    const filePath = path.join(rulesDir, filename);
+    const filePath = path.join(/*turbopackIgnore: true*/ rulesDir, filename);
     try {
       const content = await fs.readFile(filePath, 'utf-8');
       result[key] = content;
@@ -122,8 +122,8 @@ export async function write(body: AgentApiRequest, _auth: AgentAuthContext) {
   if (!agent) throw Object.assign(new Error(`Agent ${agentId} not found in roster`), { statusCode: 404 });
 
   const workingDirectory = agent.effectiveWorkingDirectory || agent.workingDirectory;
-  const rulesDir = path.join(workingDirectory, '.claude', 'rules');
-  const filePath = path.join(rulesDir, filename);
+  const rulesDir = path.join(/*turbopackIgnore: true*/ workingDirectory, '.claude', 'rules');
+  const filePath = path.join(/*turbopackIgnore: true*/ rulesDir, filename);
 
   // Ensure the directory exists
   await fs.mkdir(rulesDir, { recursive: true });

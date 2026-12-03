@@ -27,11 +27,11 @@ export const GET = tracked('/api/claude/loops/screenshot', async (request: NextR
     );
   }
 
-  const fullPath = path.join(projectPath, normalizedScreenshotPath);
+  const fullPath = path.join(/*turbopackIgnore: true*/ projectPath, normalizedScreenshotPath);
 
   // Additional security: Ensure resolved path is within project directory
-  const resolvedPath = path.resolve(fullPath);
-  const resolvedProjectPath = path.resolve(projectPath);
+  const resolvedPath = path.resolve(/*turbopackIgnore: true*/ fullPath);
+  const resolvedProjectPath = path.resolve(/*turbopackIgnore: true*/ projectPath);
   if (!resolvedPath.startsWith(resolvedProjectPath)) {
     return NextResponse.json(
       { error: 'Path traversal not allowed' },

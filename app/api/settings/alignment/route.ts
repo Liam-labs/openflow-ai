@@ -45,12 +45,12 @@ export const GET = tracked('/api/settings/alignment', async (request: NextReques
       // Only include lowercase alphanumeric model names — prevents traversal
       if (!/^[a-z0-9-]+$/.test(model)) continue;
 
-      const modelDir = path.join(MASTERS_DIR, model);
+      const modelDir = path.join(/*turbopackIgnore: true*/ MASTERS_DIR, model);
       const stat = await fs.stat(modelDir).catch(() => null);
       if (!stat?.isDirectory()) continue;
 
       const alignmentFile = `alignment-${model}.md`;
-      const filePath = path.join(modelDir, alignmentFile);
+      const filePath = path.join(/*turbopackIgnore: true*/ modelDir, alignmentFile);
       const fileStat = await fs.stat(filePath).catch(() => null);
       if (!fileStat?.isFile()) continue;
 

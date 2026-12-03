@@ -232,7 +232,7 @@ export function createCodexDesktopDeliveryInspector(options: DeliveryInspectorOp
         }, 1_000);
         killTimer.unref?.();
         if (error) reject(error);
-        else resolve(result ?? { state: 'unknown' });
+        else resolve(/*turbopackIgnore: true*/ result ?? { state: 'unknown' });
       };
 
       const timeout = setTimeout(() => finish(new CodexDesktopTurnError(
@@ -491,7 +491,7 @@ export function createCodexDesktopTurnRunner(options: TurnRunnerOptions = {}) {
         settled = true;
         clearTimeout(timeout);
         shutdown();
-        resolve({ threadId: input.threadId, turnId, status, content: finalContent, turnStarted: true });
+        resolve(/*turbopackIgnore: true*/ { threadId: input.threadId, turnId, status, content: finalContent, turnStarted: true });
       };
 
       const resetTimeout = (milliseconds: number) => {

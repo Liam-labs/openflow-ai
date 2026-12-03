@@ -30,15 +30,15 @@ import { shouldLog, getLoggingConfig } from './log-config';
 const gzip = promisify(zlib.gzip);
 
 export const LOG_BASE = path.join(/* turbopackIgnore: true */ APP_CWD, 'logs', 'event-logs');
-export const CURRENT_LOG = path.join(LOG_BASE, 'current.jsonl');
-const INDEX_DIR = path.join(LOG_BASE, 'index');
+export const CURRENT_LOG = path.join(/*turbopackIgnore: true*/ LOG_BASE, 'current.jsonl');
+const INDEX_DIR = path.join(/*turbopackIgnore: true*/ LOG_BASE, 'index');
 
 // Per-tool consecutive failure counters for auto-escalation
 const consecutiveToolFailures = new Map<string, number>();
 
 // Rotation constants
 export const ROTATE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-const ROTATE_LOCK = path.join(LOG_BASE, 'rotation.lock');
+const ROTATE_LOCK = path.join(/*turbopackIgnore: true*/ LOG_BASE, 'rotation.lock');
 // In-process guard: prevents overlapping rotation attempts within the same process
 let _rotationInProgress = false;
 
@@ -236,11 +236,11 @@ export async function rotateEventLogs(targetDate?: Date): Promise<void> {
 
     try {
       // Find a non-conflicting archive name (handles multiple size-based rotations per day)
-      let archivePath = path.join(LOG_BASE, `${dateStr}.jsonl`);
+      let archivePath = path.join(/*turbopackIgnore: true*/ LOG_BASE, `${dateStr}.jsonl`);
       let suffix = 1;
       while (true) {
         try { await fs.access(archivePath); } catch { break; } // doesn't exist — use it
-        archivePath = path.join(LOG_BASE, `${dateStr}-${++suffix}.jsonl`);
+        archivePath = path.join(/*turbopackIgnore: true*/ LOG_BASE, `${dateStr}-${++suffix}.jsonl`);
       }
 
       // Rename + fresh file inside CURRENT_LOG in-process lock to block concurrent Node writes
@@ -285,8 +285,8 @@ export async function compressOldLogs(): Promise<number> {
       const dateStr = file.replace('.jsonl', '');
       if (dateStr >= today) continue; // Don't compress today's or future files
 
-      const jsonlPath = path.join(LOG_BASE, file);
-      const gzPath = path.join(LOG_BASE, `${dateStr}.jsonl.gz`);
+      const jsonlPath = path.join(/*turbopackIgnore: true*/ LOG_BASE, file);
+      const gzPath = path.join(/*turbopackIgnore: true*/ LOG_BASE, `${dateStr}.jsonl.gz`);
 
       // Skip if already compressed
       try { await fs.access(gzPath); continue; } catch { /* expected — no .gz yet */ }
@@ -355,6 +355,6 @@ async function generateDayIndex(logPath: string, dateStr: string): Promise<void>
     }
 
     const index = { date: dateStr, totalEntries: lines.length, counts, bySeverity, firstTimestamp: firstTs, lastTimestamp: lastTs };
-    await fs.writeFile(path.join(INDEX_DIR, `${dateStr}.json`), JSON.stringify(index, null, 2));
+    await fs.writeFile(path.join(/*turbopackIgnore: true*/ INDEX_DIR, `${dateStr}.json`), JSON.stringify(index, null, 2));
   } catch { /* index failure is non-fatal */ }
 }

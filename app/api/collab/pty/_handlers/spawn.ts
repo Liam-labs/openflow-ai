@@ -52,7 +52,7 @@ export async function handleSpawn(
   const agentName = body.agentName || 'PTY Agent';
 
   const agentSessionId = `pty-agent-${Date.now()}`;
-  const agentWorkDir = path.join('/tmp', 'collab-agents', agentSessionId);
+  const agentWorkDir = path.join(/*turbopackIgnore: true*/ '/tmp', 'collab-agents', agentSessionId);
   await fs.mkdir(agentWorkDir, { recursive: true });
 
   const { session, participant } = await spawnCollabPtySession({

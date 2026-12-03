@@ -58,7 +58,7 @@ describe('resolveAgentStreamSource', () => {
       home,
       '.claude',
       'projects',
-      agentDir.replace(/\//g, '-'),
+      agentDir.replace(/[^a-zA-Z0-9]/g, '-'),
     );
     mkdirSync(projectDir, { recursive: true });
     const transcript = join(projectDir, 'claude-session.jsonl');
