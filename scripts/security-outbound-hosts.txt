@@ -73,3 +73,5 @@ download.docker.com  # install.sh --server: Docker's signed package source and i
 dl.cloudsmith.io  # install.sh --server: Caddy's signed package source and its key, on the server being installed
 deb.nodesource.com  # install.sh on Ubuntu/Debian/WSL: Node 22's signed package source, after the user answers yes
 brew.sh  # install.sh on a Mac without Homebrew: the page the user is told to open to install it
+code.claude.com  # test fixture URL in scripts/agentd/fake_agent.py (never contacted at runtime)
+x.y  # placeholder test URL in scripts/agentd/test_artlinks.py (never contacted at runtime)
