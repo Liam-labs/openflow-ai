@@ -9,7 +9,7 @@ Post a card only for one of these, and say which one with its evidence:
 - **destructive** (Target): deleting or overwriting data, accounts, repos, channels or backups that cannot be recovered (Target is the exact path or record id); wiping a protected database; a migration with no rollback.
 - **external-send** (Recipient, Draft): contact with anyone outside the team (email, WhatsApp, posts, a client), or sending client data to an outside service (Draft is the exact words), unless it is inside a thread or mandate {{OWNER_NAME}} already approved.
 - **live-system** (System): a live change to a client-facing or external system that your assignment did not clearly cover (System is the named site or service).
-- **credentials** (Device, Step): a sign-in, unlock, biometric or physical step only {{OWNER_NAME}} can do on his own devices (Step is the exact thing he must do, and the card carries its guide, below). Creating, rotating or using a stored credential through 1Password and the gateway is yours.
+- **credentials** (Device, Step): a sign-in, unlock, biometric or physical step only {{OWNER_NAME}} can do on his own devices (Step is the exact thing he must do, and the card carries its guide, below). Creating, rotating or using a stored credential through 1Password and the gateway is yours. So is changing a setting, a permission or a config file, or any step you can do with your own tools, the session manager, 1Password or computer use, even when it looks like a sign-in.
 - **product-choice** (Recommended: none): a real taste or product choice where you have no recommended option. A card with an option marked recommended is refused.
 - **court-cases** (Matter): anything that touches {{OWNER_NAME}}'s court or legal cases.
 
