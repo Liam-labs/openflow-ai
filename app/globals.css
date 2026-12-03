@@ -261,11 +261,17 @@ body {
   }
 }
 
-/* Glassmorphic Card - Black/Blue Theme */
+/* Shared card blur. Skip the flat message blur while its viewport-level reaction dismiss layer is open. */
+.glass-card,
+:where(html[data-theme="light"][data-chat-style="flat"] .collab-messages-scroll) .collab-message[data-mentions-owner="true"]:not(:has(.collab-reaction-popover)),
+:where(html[data-theme="light"][data-chat-style="bubbles"] .collab-messages-scroll) .collab-message-bubble,
+:where(html[data-theme="light"] .collab-messages-scroll) .collab-system-message {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
 .glass-card {
   background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--card-border);
   border-radius: 16px;
   box-shadow:
@@ -2460,11 +2466,9 @@ body {
   height: calc(52px + env(safe-area-inset-top, 0px));
 }
 
-/* Mobile composing: hide the channel top bar while the keyboard is up
-   (toggled by ColabInput); it returns on send or when the box loses focus. */
+/* Keep the dock and its tap targets fixed when focus leaves the mobile composer. */
 @media (max-width: 767px) {
-  body.collab-composing .collab-header-fixed,
-  body.collab-composing .collab-header-spacer {
+  body.collab-composing .collab-panel:not([data-has-docks]) :is(.collab-header-fixed, .collab-header-spacer) {
     display: none;
   }
 }
@@ -3488,6 +3492,7 @@ body {
 .tm-bulk .mg-btn { min-width: 0; padding-inline: 8px; }
 .tm-bulk .mg-btn:disabled { cursor: wait; opacity: 0.7; }
 .tm-list { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-height: 0; overflow-y: auto; padding: 6px var(--space-2) var(--space-4); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; container-type: inline-size; }
+.tm-list > .mg-agent { padding-block: 6px; }
 /* Owner, 20 Oct 2026: the Team panel was a little big, so its content is drawn at 65% on desktop (about 35% smaller). The scale is
    applied to the content blocks only, so the modals, the live-feed drawer and the pop-up menus keep their normal size. */
 @media (min-width: 768px) {
@@ -4076,7 +4081,13 @@ body {
 ul.collab-md-list { list-style: disc; }
 ol.collab-md-list { list-style: decimal; }
 .collab-md-list li { margin: 0.1em 0; }
+.collab-md-list .collab-md-list { margin: 0.1em 0; }
+ul.collab-md-list ul.collab-md-list { list-style: circle; }
 .collab-md-p { white-space: pre-wrap; }
+.collab-md-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.4em 0; }
+.collab-md-table { border-collapse: collapse; font-size: 0.92em; }
+.collab-md-table th, .collab-md-table td { border: 1px solid var(--line, rgba(128,128,128,.35)); padding: 4px 10px; text-align: left; vertical-align: top; }
+.collab-md-table th { font-weight: 700; background: var(--hover, rgba(128,128,128,.12)); }
 .collab-md-p + .collab-md-p { margin-top: 0.5em; }
 
 /* ─── PathChip — clickable file/folder pill ──────────────────────────────── */
@@ -4097,7 +4108,7 @@ ol.collab-md-list { list-style: decimal; }
   transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
   vertical-align: baseline;
   white-space: nowrap;
-  max-width: 280px;
+  max-width: min(280px, 100%);
 }
 
 .path-chip:hover {
@@ -4207,6 +4218,394 @@ ol.collab-md-list { list-style: decimal; }
 .collab-system-message:hover {
   background: linear-gradient(135deg, rgba(var(--ink-ch), 0.08) 0%, rgba(var(--ink-ch), 0.05) 100%);
   color: rgba(var(--ink-ch), 0.8);
+}
+
+/* System message kind pills (SG-1-PSS7M-0218): reminder, error, notification. */
+.collab-sys-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+.collab-sys-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 11px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(20, 29, 48, 0.86);
+  color: rgba(226, 232, 240, 0.92);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.collab-sys-pill:hover,
+.collab-sys-pill:focus-visible {
+  background: rgba(28, 40, 65, 0.96);
+  outline: none;
+}
+.collab-sys-pill:focus-visible {
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.7);
+}
+.collab-sys-pill__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.collab-sys-pill__summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.collab-sys-pill__time {
+  flex: none;
+  font-size: 0.6875rem;
+  color: rgba(148, 163, 184, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+.collab-sys-pill__chev {
+  flex: none;
+  color: rgba(148, 163, 184, 0.85);
+  transition: transform 150ms ease;
+}
+.collab-sys-pill[aria-expanded="true"] .collab-sys-pill__chev {
+  transform: rotate(180deg);
+}
+.collab-sys-pill[data-system-kind="reminder"] {
+  border-color: rgba(96, 165, 250, 0.30);
+}
+.collab-sys-pill[data-system-kind="reminder"] .collab-sys-pill__badge {
+  background: rgba(96, 165, 250, 0.14);
+  color: #93c5fd;
+}
+.collab-sys-pill[data-system-kind="notification"] {
+  border-color: rgba(148, 163, 184, 0.24);
+}
+.collab-sys-pill[data-system-kind="notification"] .collab-sys-pill__badge {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+/* Errors stay visually louder than routine reminders and notifications. */
+.collab-sys-pill[data-system-kind="error"] {
+  border-color: rgba(248, 113, 113, 0.52);
+  background: rgba(69, 18, 26, 0.88);
+  color: #fee2e2;
+  box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.14), 0 6px 18px -6px rgba(220, 38, 38, 0.45);
+}
+.collab-sys-pill[data-system-kind="error"]:hover,
+.collab-sys-pill[data-system-kind="error"]:focus-visible {
+  background: rgba(88, 22, 32, 0.96);
+  border-color: rgba(248, 113, 113, 0.72);
+}
+.collab-sys-pill[data-system-kind="error"] .collab-sys-pill__badge {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fecaca;
+}
+.collab-sys-hover-pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: min(460px, 84vw);
+  max-height: 240px;
+  overflow: hidden;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(15, 22, 38, 0.97);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.72);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 30;
+}
+.collab-sys-hover-pop__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+.collab-sys-hover-pop__body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (hover: hover) {
+  .collab-sys-pill-wrap:not(.is-open):hover .collab-sys-hover-pop,
+  .collab-sys-pill-wrap:not(.is-open):focus-within .collab-sys-hover-pop {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+.collab-sys-drawer {
+  width: min(640px, 100%);
+  margin-top: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(15, 22, 38, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  color: #e2e8f0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  text-align: left;
+}
+.collab-sys-drawer[data-system-kind="error"] {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+.collab-sys-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+.collab-sys-drawer__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.collab-sys-drawer__actions {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}
+.collab-sys-drawer__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: transparent;
+  color: inherit;
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.collab-sys-drawer__body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Consecutive system pill stack (task 2ea09d10). */
+.collab-sys-stack-wrap {
+  width: 100%;
+}
+.collab-sys-stack-deck {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+.collab-sys-stack-deck:not(.is-open)[data-stack-depth="pair"] {
+  margin-bottom: 5px;
+}
+.collab-sys-stack-deck:not(.is-open)[data-stack-depth="deep"] {
+  margin-bottom: 10px;
+}
+.collab-sys-stack-trigger {
+  position: relative;
+  z-index: 2;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 160ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1));
+}
+.collab-sys-stack-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  background: rgba(20, 29, 48, 0.78);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+  transition: transform 160ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)), opacity 160ms ease;
+}
+.collab-sys-stack-layer[data-system-kind="reminder"] {
+  border-color: rgba(96, 165, 250, 0.24);
+}
+.collab-sys-stack-layer[data-system-kind="error"] {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(69, 18, 26, 0.78);
+}
+.collab-sys-stack-layer--1 {
+  z-index: 1;
+  transform: translateY(5px) scaleX(0.965);
+  opacity: 0.80;
+}
+.collab-sys-stack-layer--2 {
+  z-index: 0;
+  transform: translateY(10px) scaleX(0.93);
+  opacity: 0.52;
+}
+@media (hover: hover) {
+  .collab-sys-stack-deck:not(.is-open):hover .collab-sys-stack-trigger {
+    transform: translateY(-1px);
+  }
+  .collab-sys-stack-deck:not(.is-open):hover .collab-sys-stack-layer--1 {
+    transform: translateY(6px) scaleX(0.97);
+    opacity: 0.88;
+  }
+  .collab-sys-stack-deck:not(.is-open):hover .collab-sys-stack-layer--2 {
+    transform: translateY(12px) scaleX(0.94);
+    opacity: 0.62;
+  }
+}
+.collab-sys-stack-count {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: rgba(148, 163, 184, 0.16);
+  color: rgba(226, 232, 240, 0.92);
+}
+.collab-sys-stack-count[data-system-kind="reminder"] {
+  background: rgba(96, 165, 250, 0.18);
+  color: #bfdbfe;
+}
+.collab-sys-stack-count[data-system-kind="error"] {
+  background: rgba(239, 68, 68, 0.30);
+  color: #fecaca;
+}
+.collab-sys-stack-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.collab-sys-stack-secondary[data-system-kind="notification"] {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+.collab-sys-stack-secondary[data-system-kind="reminder"] {
+  background: rgba(96, 165, 250, 0.14);
+  color: #93c5fd;
+}
+.collab-sys-stack-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  white-space: normal;
+}
+.collab-sys-stack-preview__more {
+  font-size: 0.6875rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+.collab-sys-stack-preview__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.collab-sys-stack-preview__kind {
+  flex: none;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #93c5fd;
+}
+.collab-sys-stack-preview__text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collab-sys-stack-preview__time {
+  flex: none;
+  font-size: 0.6875rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes collab-sys-stack-open {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.collab-sys-stack-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(680px, 100%);
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 1px dashed rgba(148, 163, 184, 0.22);
+  background: rgba(15, 22, 38, 0.34);
+  animation: collab-sys-stack-open 180ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)) both;
+}
+.collab-sys-stack-item {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .collab-sys-pill {
+    min-height: 44px;
+    padding: 6px 12px 6px 8px;
+  }
+  .collab-sys-stack-trigger {
+    gap: 5px;
+  }
+  .collab-sys-stack-time-start {
+    display: none;
+  }
+  .collab-sys-hover-pop {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collab-sys-pill,
+  .collab-sys-pill__chev,
+  .collab-sys-hover-pop,
+  .collab-sys-stack-trigger,
+  .collab-sys-stack-layer {
+    transition: none;
+  }
+  .collab-sys-stack-list {
+    animation: none;
+  }
 }
 
 /* ─── Expert Enforced Badge (Sprint 68 T2.1 + T2.2) ─────────────────────── */
@@ -4907,6 +5306,22 @@ ol.collab-md-list { list-style: decimal; }
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
 }
+/* Agent Configuration model rows use a single foreground on the blue highlight. */
+[data-a="model-options"] [data-model-id] {
+  color: var(--d-text-secondary, var(--df-text-secondary));
+}
+[data-a="model-options"] [data-model-id]:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--d-markup-accent);
+  color: var(--d-markup-on-accent);
+}
+[data-a="model-options"] [data-model-id]:is(:hover, :focus-visible, [aria-pressed="true"]) :is(svg, [data-a="model-price"], [data-a="model-reasoning"]) {
+  color: inherit;
+}
+[data-a="model-options"] [data-model-id]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
 .sheet-enter {
   animation: sheet-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -24434,8 +24849,10 @@ ol.collab-md-list { list-style: decimal; }
 /* Question card (AskOwnerCard) in Midnight Glass. Tokens come from .mg-scope on the card. */
 .mg-ask{margin-top:4px;max-width:36rem;padding:16px;border:1px solid var(--line);border-radius:var(--radius-panel);font-family:var(--font-sans);color:var(--text);font-size:13.5px;line-height:20px;font-weight:500;
   background:linear-gradient(180deg,rgba(var(--glow-ch), .10),rgba(var(--deep-ch), .66) 55%);-webkit-backdrop-filter:blur(var(--blur-menu)) saturate(150%);backdrop-filter:blur(var(--blur-menu)) saturate(150%);box-shadow:var(--shadow-panel)}
+.mg-ask--guide{max-width:44rem;padding:20px 22px}
 .mg-ask--done{padding:12px 14px;border-radius:var(--radius-xl);background:rgba(var(--ink-ch), .03);box-shadow:none}
 .mg-ask__head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.mg-ask__head-acts{display:flex;align-items:center;gap:4px;flex:none}
 .mg-ask__tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:0}
 .mg-ask__icon{flex:none;color:var(--accent-soft)}
 .mg-ask__tag{padding:2px 8px;border:1px solid var(--accent-edge);border-radius:var(--radius-pill);background:var(--accent-tint);color:var(--accent-glint);font-size:10.5px;line-height:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
@@ -24465,6 +24882,9 @@ ol.collab-md-list { list-style: decimal; }
 .mg-ask__btn--primary:hover{background:linear-gradient(90deg,rgba(var(--glow-ch), .34),var(--selected))}
 .mg-ask__btn:disabled{opacity:.4;cursor:not-allowed}
 .mg-ask__submit{width:100%;margin-top:12px}
+.mg-ask__notneeded{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--faint);font:600 12px/16px var(--font-sans);cursor:pointer}
+.mg-ask__notneeded:hover:not(:disabled){color:var(--text);text-decoration:underline}
+.mg-ask__notneeded:disabled{cursor:default}
 .mg-ask__row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mg-ask__doneq{display:flex;min-width:0;align-items:center;gap:8px;color:var(--muted);font-size:12.5px}
 .mg-ask__doneq span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

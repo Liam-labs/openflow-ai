@@ -15,7 +15,7 @@ const LOCAL_FILE = 'ralph-loop.local.md';
 
 async function loadLoopMetrics(projectPath: string): Promise<RalphLoop | null> {
   try {
-    const metricsPath = path.join(projectPath, '.claude', METRICS_FILE);
+    const metricsPath = path.join(/*turbopackIgnore: true*/ projectPath, '.claude', METRICS_FILE);
     const content = await fs.readFile(metricsPath, 'utf-8');
     return JSON.parse(content);
   } catch {
@@ -25,7 +25,7 @@ async function loadLoopMetrics(projectPath: string): Promise<RalphLoop | null> {
 
 async function isLoopActive(projectPath: string): Promise<boolean> {
   try {
-    const localPath = path.join(projectPath, '.claude', LOCAL_FILE);
+    const localPath = path.join(/*turbopackIgnore: true*/ projectPath, '.claude', LOCAL_FILE);
     await fs.access(localPath);
     return true;
   } catch {
@@ -131,7 +131,7 @@ export async function submitInput(
   }
 
   // Write input file
-  const inputPath = path.join(projectPath, '.claude', INPUT_FILE);
+  const inputPath = path.join(/*turbopackIgnore: true*/ projectPath, '.claude', INPUT_FILE);
   const inputData = {
     timestamp: new Date().toISOString(),
     response: typeof response === 'string' ? response : undefined,
@@ -168,14 +168,14 @@ export async function cancel(
 
   // Remove the local file to signal cancellation
   try {
-    const localPath = path.join(projectPath, '.claude', LOCAL_FILE);
+    const localPath = path.join(/*turbopackIgnore: true*/ projectPath, '.claude', LOCAL_FILE);
     await fs.unlink(localPath);
   } catch {
     // File might not exist
   }
 
   // Update metrics to cancelled status
-  const metricsPath = path.join(projectPath, '.claude', METRICS_FILE);
+  const metricsPath = path.join(/*turbopackIgnore: true*/ projectPath, '.claude', METRICS_FILE);
   loop.final_status = 'cancelled';
   loop.completed_at = new Date().toISOString();
   await fs.writeFile(metricsPath, JSON.stringify(loop, null, 2));

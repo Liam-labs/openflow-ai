@@ -37,7 +37,7 @@ export const POST = tracked('/api/docs/import', async (request: NextRequest) => 
 
     // Resolve relative paths
     if (!path.isAbsolute(resolvedPath)) {
-      resolvedPath = path.resolve(appRoot(), resolvedPath);
+      resolvedPath = path.resolve(/*turbopackIgnore: true*/ appRoot(), resolvedPath);
     }
 
     // Security: decide on the real path (symlinks and ".." followed), so a visible-looking path cannot reach a hidden folder.
@@ -52,7 +52,7 @@ export const POST = tracked('/api/docs/import', async (request: NextRequest) => 
       realPath = await fs.promises.realpath(resolvedPath);
     } catch {
       // Missing file: refuse a forbidden location the same way as an existing one, so the answer does not reveal what exists there.
-      return importPathAllowed(path.resolve(resolvedPath), roots)
+      return importPathAllowed(path.resolve(/*turbopackIgnore: true*/ resolvedPath), roots)
         ? NextResponse.json({ error: 'File not found' }, { status: 404 })
         : NextResponse.json({ error: 'Access to this path is not allowed' }, { status: 403 });
     }

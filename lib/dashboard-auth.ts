@@ -70,7 +70,7 @@ function emptyStore(): DashboardAuthStore {
 
 function scryptAsync(password: string, salt: Buffer, n: number, r: number, p: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scryptCb(password.normalize('NFKC'), salt, KEY_LENGTH, { N: n, r, p, maxmem: 128 * n * r * 2 }, (error, key) => (error ? reject(error) : resolve(key)));
+    scryptCb(password.normalize('NFKC'), salt, KEY_LENGTH, { N: n, r, p, maxmem: 128 * n * r * 2 }, (error, key) => (error ? reject(error) : resolve(/*turbopackIgnore: true*/ key)));
   });
 }
 
@@ -358,7 +358,7 @@ export async function claimSetupCode(code: unknown, password: unknown, ip: strin
     if (store.password) return { ok: false, reason: 'already_configured' };
     const gate = loginThrottle(store, ip, now);
     if (!gate.allowed) return { ok: false, reason: 'throttled', retryAfterSeconds: gate.retryAfterSeconds };
-    const issued = await readJsonFileStrict<{ hash?: string; expiresAt?: number }>(path.join(path.dirname(DataPaths.dashboardAuth), 'setup-code.json'), {});
+    const issued = await readJsonFileStrict<{ hash?: string; expiresAt?: number }>(path.join(/*turbopackIgnore: true*/ path.dirname(DataPaths.dashboardAuth), 'setup-code.json'), {});
     const supplied = typeof code === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(code) ? sessionKey(code) : '';
     const valid = supplied && supplied !== store.setupCodeConsumed && typeof issued.hash === 'string' && /^[a-f0-9]{64}$/.test(issued.hash)
       && typeof issued.expiresAt === 'number' && now < issued.expiresAt

@@ -52,7 +52,7 @@ def load_gate():
     return module
 
 
-def plan_view(wanted, registry, point_of, state_of, home=None):
+def plan_view(wanted, registry, point_of, state_of, home=None, read_only_of=None):
     """[(id, desktop path, mount point)] for the requested folders, shallowest first so a deeper folder is laid over a shallower one.
     Raises ViewError naming the first folder that is unknown, unsafe to overlay, or not mounted and answering."""
     home = os.path.realpath(home or os.path.expanduser("~"))
@@ -71,7 +71,23 @@ def plan_view(wanted, registry, point_of, state_of, home=None):
         if state != "mounted":
             raise ViewError("%s (%s) is not available: %s" % (rid, clean, state))
         plan.append((rid, clean, point_of(rid)))
-    return sorted(plan, key=lambda item: (len(item[1]), item[0]))
+    # Two registered roots can cover the same desktop folder (a general read-only one and one made for an agent, writable). The one laid last
+    # wins, so a read-only root must go first: sorted by id alone, "sg1" (read-only) covered "agent-dixon-..." (writable) and Dixon could not
+    # start ("cannot be written from here", 17 Nov 2026).
+    ro = read_only_of or (lambda point: False)
+    return sorted(plan, key=lambda item: (len(item[1]), 0 if ro(item[2]) else 1, item[0]))
+
+
+def mount_is_read_only(point, mounts_path="/proc/self/mounts"):
+    """Whether the folder mounted at `point` is mounted read-only (the mount options include "ro")."""
+    try:
+        for line in open(mounts_path):
+            fields = line.split()
+            if len(fields) >= 4 and fields[1].replace("\\040", " ") == point:
+                return "ro" in fields[3].split(",")
+    except OSError:
+        pass
+    return False
 
 
 def library_links(registry, point_of, state_of, read_manifest, env=None):
@@ -155,7 +171,7 @@ def main(argv=None):
         if args.chdir is not None and not args.chdir.startswith("/"):
             raise ViewError("--chdir must be an absolute path")
         registry = gate.load_roots()
-        plan = plan_view(wanted, registry, gate.mount_point, gate.mount_state)
+        plan = plan_view(wanted, registry, gate.mount_point, gate.mount_state, read_only_of=mount_is_read_only)
         links, library_point = ([], None) if args.no_library else library_links(
             registry, gate.mount_point, gate.mount_state, lambda point: json.load(open(os.path.join(point, ".library.json"))))
         if args.check:

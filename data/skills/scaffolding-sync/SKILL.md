@@ -36,7 +36,7 @@ hatch, not a normal deploy mode.
 - `manifest.json` declares static masters, targets, overwrite policy and
   `agentType:<harness>`/channel conditions.
 - `masters/global/` contains common compact policy/context.
-- `masters/per-agent/` contains rendered workspace/startup/handoff seeds.
+- `masters/per-agent/` contains the managed workspace and startup templates. The legacy handoff seed is an archive.
 - `masters/per-model/` is named historically; its entries are harness overlays.
 - `adapters.py` owns entrypoint imports, hook capability and harness alignment.
 - `.AppData/scaffolding/agents.json` is the baseline deploy roster.

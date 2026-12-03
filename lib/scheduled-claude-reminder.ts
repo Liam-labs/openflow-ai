@@ -27,8 +27,8 @@ export async function sendScheduledClaudeReminder(
   // This is an idempotency receipt, not another delivery queue. Keep the claim
   // independently of rotating channel/inbox history. An ambiguous handoff is
   // never automatically retried, including after a server restart.
-  const directory = path.join(DataPaths.cronLogs, 'scheduled-reminder-receipts');
-  const receiptPath = path.join(directory, `${digest(message.id)}.json`);
+  const directory = path.join(/*turbopackIgnore: true*/ DataPaths.cronLogs, 'scheduled-reminder-receipts');
+  const receiptPath = path.join(/*turbopackIgnore: true*/ directory, `${digest(message.id)}.json`);
   const requestHash = digest(JSON.stringify([
     message.channelId, message.recipients, message.content, message.metadata?.client?.jobId,
   ]));

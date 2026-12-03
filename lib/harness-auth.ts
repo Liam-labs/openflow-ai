@@ -10,7 +10,7 @@ export function announceLoginsChanged(): void {
 /** What the UI calls the laptop that runs agents remotely. */
 export const REMOTE_SERVER_NAME = 'Remote server';
 
-const HARNESS_TITLE: Record<string, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' };
+const HARNESS_TITLE: Record<string, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity', grok: 'Grok' };
 
 /** Row and dialog title for a login, e.g. "Claude on the Remote server". */
 export function credentialTitle(credential: Pick<HarnessCredential, 'harness' | 'host' | 'label'>): string {
@@ -35,7 +35,7 @@ export interface SignInSession {
 
 export interface HarnessCredential {
   id: string;
-  harness: 'claude' | 'codex' | 'antigravity';
+  harness: 'claude' | 'codex' | 'antigravity' | 'grok';
   host: 'desktop' | 'server';
   label: string;
   state: CredentialState;

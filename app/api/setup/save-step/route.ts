@@ -219,7 +219,7 @@ async function saveStep5(data: Step5Data): Promise<void> {
 
   // Store in .UserData/ as part of user's config
   const bridgeConfigPath = path.join(
-    path.dirname(DataPaths.user.profile),
+    /*turbopackIgnore: true*/ path.dirname(DataPaths.user.profile),
     'bridge-config.json'
   );
   await writeJsonFile(bridgeConfigPath, bridgeConfig);

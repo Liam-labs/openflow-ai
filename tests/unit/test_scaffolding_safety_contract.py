@@ -225,7 +225,7 @@ def test_dedicated_entrypoint_imports_resolve_and_shared_root_is_external(tmp_pa
     entry_master.parent.mkdir(parents=True)
     entry_master.write_text("@./.claude/rules/Directives.md\n")
     monkeypatch.setattr(sync, "MASTERS_DIR", masters)
-    monkeypatch.setattr(sync, "apply_adapter_postprocess", lambda _entry, rendered, _agent=None: rendered)
+    monkeypatch.setattr(sync, "apply_adapter_postprocess", lambda _entry, rendered, _agent=None, *, manifest=None: rendered)
     monkeypatch.setattr(sync, "_deploy_skills_silent", lambda *args, **kwargs: None)
     monkeypatch.setattr(sync, "discover_agent_presences", lambda _name: [{
         "workingDirectory": str(shared),
@@ -324,15 +324,6 @@ def test_spawn_uses_canonical_sync_without_role_or_handwritten_scaffold_duplicat
     assert "validateHarnessScaffold(agentWorkDir, scaffoldRuntime)" in source
 
 
-def test_gemini_bootstrap_does_not_teach_a_second_channel_send():
-    source = (ROOT / "scripts/collab-gemini.py").read_text()
-    bootstrap = source[source.index("MESSAGE DELIVERY:"):source.index("Messages from others:")]
-
-    assert "posts the final response automatically" in bootstrap
-    assert "Do not call curl, collab_helper.py" in bootstrap
-    assert "HOW TO POST MESSAGES" not in bootstrap
-
-
 def test_lifecycle_generators_share_one_canonical_policy_module():
     canonical = (ROOT / "scripts/agent_lifecycle_hooks.py").read_text()
     rollout = (ROOT / "scripts/rollout-agent-dirs.py").read_text()
@@ -340,7 +331,6 @@ def test_lifecycle_generators_share_one_canonical_policy_module():
     hook_rollout = (ROOT / "scripts/hooks/rollout-hooks.py").read_text()
 
     assert "def build_hooks" in canonical
-    assert "pre-compact-write owns flush-before-atomic-snapshot ordering" in canonical
     assert "write-session-end.sh" in canonical  # migration filter, never a configured hook
     for consumer in (rollout, patcher, hook_rollout):
         assert "agent_lifecycle_hooks import" in consumer

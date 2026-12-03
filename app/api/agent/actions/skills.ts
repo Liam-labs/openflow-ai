@@ -49,7 +49,7 @@ async function scanCommands(dir: string): Promise<SlashItem[]> {
     for (const file of files) {
       if (!file.endsWith('.md')) continue;
       try {
-        const content = await fs.readFile(path.join(dir, file), 'utf-8');
+        const content = await fs.readFile(path.join(/*turbopackIgnore: true*/ dir, file), 'utf-8');
         const fm = parseFrontmatter(content);
         items.push({
           name: file.replace('.md', ''),
@@ -72,7 +72,7 @@ async function scanSkills(dir: string): Promise<SlashItem[]> {
     const entries = await fs.readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      const skillFile = path.join(dir, entry.name, 'SKILL.md');
+      const skillFile = path.join(/*turbopackIgnore: true*/ dir, entry.name, 'SKILL.md');
       try {
         const content = await fs.readFile(skillFile, 'utf-8');
         const fm = parseFrontmatter(content);
@@ -97,10 +97,10 @@ export async function list(body: AgentApiRequest, _auth: AgentAuthContext) {
 
   // Scan all locations in parallel
   const [globalCommands, projectCommands, globalSkills, projectSkills] = await Promise.all([
-    scanCommands(path.join(homeDir, '.claude', 'commands')),
-    scanCommands(path.join(projectDir, '.claude', 'commands')),
-    scanSkills(path.join(homeDir, '.claude', 'skills')),
-    scanSkills(path.join(projectDir, '.claude', 'skills')),
+    scanCommands(path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'commands')),
+    scanCommands(path.join(/*turbopackIgnore: true*/ projectDir, '.claude', 'commands')),
+    scanSkills(path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'skills')),
+    scanSkills(path.join(/*turbopackIgnore: true*/ projectDir, '.claude', 'skills')),
   ]);
 
   // Merge, deduplicating by name+type (project overrides global)

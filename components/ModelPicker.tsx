@@ -157,7 +157,7 @@ export function ModelPicker({
     async function load() {
       try {
         const [modelsRes, ifaceRes] = await Promise.all([
-          fetch('/api/models?includeIntegration=true', { cache: 'no-store' }),
+          fetch(`/api/models?includeIntegration=true${value ? `&current=${encodeURIComponent(value)}` : ''}`, { cache: 'no-store' }),
           showAgentType || interfaceFilter
             ? fetch('/api/models/interface-types', { cache: 'no-store' })
             : Promise.resolve(null),

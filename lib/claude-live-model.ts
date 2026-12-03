@@ -21,7 +21,7 @@ import path from 'path';
 import { composerVisible, inputHasText } from '@/lib/tui-input';
 
 const execFileAsync = promisify(execFile);
-const SETTINGS = path.join(os.homedir(), '.claude', 'settings.json');
+const SETTINGS = path.join(/*turbopackIgnore: true*/ os.homedir(), '.claude', 'settings.json');
 const WAIT_FOR_EMPTY_MS = 10 * 60_000;
 const CONFIRM_WINDOW_MS = 15_000;
 

@@ -285,25 +285,3 @@ def op_transcript_mtimes(args, home, allowed):
             continue
         out[d] = transcript_mtime(home, d, item.get("sessionId") or None)
     return {"mtimes": out}
-
-
-# -- restart grace (app/api/collab/pty/_handlers/message-inject.ts): did the agent save its notes? -------------------------------------
-
-SAVE_FILES = ("logs/today.md", "logs/handoff.md", "handoff.md", "MEMORY.md", "Expertise.md", ".session-scratch/journal.md")
-
-
-def op_save_mtimes(args, home, allowed):
-    """{dir} -> {mtimes: {path: ms}} for the few files an agent writes when it saves its notes before a restart (0 when missing).
-    Only these fixed names in an agent folder, plus the agent's own auto-memory MEMORY.md; nothing else can be asked for."""
-    d = str(args.get("dir", ""))
-    if not os.path.isabs(d) or "\0" in d or not allowed(d):
-        raise ValueError("folder not allowed")
-    paths = [os.path.join(d, name) for name in SAVE_FILES]
-    paths.append(os.path.join(projects_root(home), d.replace("/", "-"), "memory", "MEMORY.md"))
-    out = {}
-    for path in paths:
-        try:
-            out[path] = os.stat(path).st_mtime * 1000
-        except OSError:
-            out[path] = 0
-    return {"mtimes": out}

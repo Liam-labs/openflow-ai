@@ -81,7 +81,7 @@ async function validatePath(raw: string, mustExist = true): Promise<string> {
   }
 
   try {
-    const resolved = await fs.realpath(translated);
+    const resolved = await fs.realpath(/*turbopackIgnore: true*/ translated);
     // Double-check the resolved path doesn't contain .. after normalization
     if (resolved.includes('..')) {
       throw new Error('Path traversal detected in resolved path');
@@ -99,7 +99,7 @@ async function validatePath(raw: string, mustExist = true): Promise<string> {
     if (!mustExist && (err as NodeJS.ErrnoException).code === 'ENOENT') {
       try {
         await fs.mkdir(translated, { recursive: true });
-        const resolved = await fs.realpath(translated);
+        const resolved = await fs.realpath(/*turbopackIgnore: true*/ translated);
         return resolved;
       } catch (mkErr) {
         throw new Error(`Cannot create destination directory: ${raw} → ${translated}`);

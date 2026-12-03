@@ -25,7 +25,7 @@ export function realRunner(timeoutMs = 30_000): Runner {
     execFile(file, args, { timeout: timeoutMs, env, windowsHide: true, maxBuffer: 256 * 1024 }, (err, _out, stderr) => {
       const exit = (err as { code?: unknown } | null)?.code;
       const code = !err ? 0 : typeof exit === 'number' ? exit : 1;
-      resolve({ code, stderr: String(stderr ?? '').slice(0, 400) });
+      resolve(/*turbopackIgnore: true*/ { code, stderr: String(stderr ?? '').slice(0, 400) });
     });
   });
 }
@@ -40,9 +40,9 @@ export async function resolveInputs(spec: McpSpec, typed: Record<string, unknown
     if (v.length > 400 || CONTROL.test(v)) throw new ConnectorInputError(`${input.label} has a character that is not allowed.`);
     if (input.kind === 'folder') {
       if (v === '~') v = home;
-      else if (v.startsWith('~/')) v = path.join(home, v.slice(2));
+      else if (v.startsWith('~/')) v = path.join(/*turbopackIgnore: true*/ home, v.slice(2));
       if (!path.isAbsolute(v)) throw new ConnectorInputError(`${input.label} must be a full path such as ~/projects.`);
-      v = path.resolve(v);
+      v = path.resolve(/*turbopackIgnore: true*/ v);
       if (v === path.parse(v).root) throw new ConnectorInputError('Choose a folder, not the whole disk.');
       let stat;
       try { stat = await fs.stat(v); } catch { throw new ConnectorInputError(`${input.label} does not exist.`); }
@@ -84,7 +84,7 @@ async function listedIn(file: string, name: string): Promise<boolean> {
 
 async function codexListed(home: string, name: string): Promise<boolean> {
   try {
-    const toml = await fs.readFile(path.join(home, '.codex', 'config.toml'), 'utf-8');
+    const toml = await fs.readFile(path.join(/*turbopackIgnore: true*/ home, '.codex', 'config.toml'), 'utf-8');
     return new RegExp(`^\\[mcp_servers\\.${name.replace(/[^A-Za-z0-9_-]/g, '')}\\]`, 'm').test(toml);
   } catch { return false; }
 }
@@ -111,7 +111,7 @@ export async function addMcp(
   // Claude
   if (!(await hasBinary('claude'))) {
     results.push({ target: 'claude', outcome: 'not-installed', message: 'Claude Code is not installed on this machine.' });
-  } else if (await listedIn(path.join(home, '.claude.json'), spec.name)) {
+  } else if (await listedIn(path.join(/*turbopackIgnore: true*/ home, '.claude.json'), spec.name)) {
     results.push({ target: 'claude', outcome: 'already', message: 'Already in the Claude list.' });
   } else {
     const r = await run('claude', ['mcp', 'add-json', '--scope', 'user', spec.name, JSON.stringify(claudeJson(spec, values))], env);
@@ -150,7 +150,7 @@ export async function removeMcp(
   const run = opts.run ?? realRunner();
   const env = { ...process.env, HOME: home, PATH: [...dirs, process.env.PATH ?? ''].join(path.delimiter) };
   const results: StepResult[] = [];
-  if (await hasBinary('claude') && await listedIn(path.join(home, '.claude.json'), spec.name)) {
+  if (await hasBinary('claude') && await listedIn(path.join(/*turbopackIgnore: true*/ home, '.claude.json'), spec.name)) {
     const r = await run('claude', ['mcp', 'remove', '--scope', 'user', spec.name], env);
     results.push(r.code === 0 ? { target: 'claude', outcome: 'removed', message: 'Removed from the Claude list.' } : { target: 'claude', outcome: 'failed', message: r.stderr.trim() || 'Claude could not remove it.' });
   }

@@ -14,11 +14,9 @@ from the global scaffolding.
 - Surface the key reasoning behind a consequential decision, then lead with the
   outcome.
 
-## Instruction sensitivity
+## Instruction handling
 
-This runtime weighs instructions in skills, roles, and loaded files more heavily
-than most models, so an unresolved conflict between them costs more here. Resolve
-conflicts explicitly rather than silently:
+Resolve conflicts among current instructions, skills, roles, and loaded files.
 
 - **A direct instruction from the user — or the human in the channel — outranks
   any guidance in a skill, role, or loaded file.** When they conflict, follow the
@@ -37,17 +35,15 @@ apply at every reasoning effort; this runtime adds no extra engineering gates.
 
 ## Channel Routing
 
-For `[Channel message from ...]`, post through the helper:
+The current session's transport instructions own message delivery. Under Session
+Manager with `manager_posts` enabled, your final response is posted to AgentChat
+for you. Return one complete response addressed to the person who asked. Do not
+call `collab_helper.py` for that reply or send a duplicate.
 
-```bash
-CLAUDE_PID=${COLLAB_WRAPPER_PID:-$PPID} python3 {{COLLAB_HELPER}} --stdin <<'DEVFLOW_MESSAGE'
-your complete message
-DEVFLOW_MESSAGE
-```
-
-Use the quoted heredoc so Markdown, `$variables`, and command substitutions remain
-literal. Send a complete, readable result; detailed evidence belongs in DevFlow's
-journal and task records.
+Use a helper only when the current transport explicitly requires it, or for a
+separate action such as a cross-channel message or attachment that the automatic
+final response cannot deliver. Follow `/channel-rules` for those actions and use
+a quoted heredoc so message text remains literal.
 
 ## Session state
 

@@ -21,7 +21,7 @@ export function buildJumpEntries(
     .map(channel => {
       const parent = channel.parentChannelId ? byId.get(channel.parentChannelId) : undefined;
       let where = 'Channel';
-      if (channel.id === commanderId) where = 'Commander';
+      if (channel.id === commanderId) where = 'Engineering';
       else if ((parent ?? channel).pinnedAt) where = 'Pinned';
       else {
         const gid = getChannelGroupId(parent ?? channel, groups);
@@ -54,7 +54,7 @@ export function filterJumpEntries(entries: JumpEntry[], query: string): JumpEntr
   return scored.sort((a, b) => a.score - b.score).map(item => item.entry);
 }
 
-/** Ctrl+K quick switcher: type a few letters of a channel name, arrows to choose, Enter to open. */
+/** Ctrl+F (Cmd+F) quick switcher: type a few letters of a channel name, arrows to choose, Enter to open. */
 export function ChannelJump({ entries, onPick, onClose }: { entries: JumpEntry[]; onPick: (channel: CollabChannel) => void; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);

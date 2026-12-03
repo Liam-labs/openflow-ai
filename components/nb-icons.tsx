@@ -3,6 +3,7 @@
 import React from 'react';
 
 const PATHS = {
+  stack: "<path d=\"M8 2 14 5 8 8 2 5z\"/><path d=\"M2 8l6 3 6-3M2 11l6 3 6-3\"/>",
   hash: "<path d=\"M6 2.5 4.8 13.5M11.2 2.5 10 13.5M2.5 6h11M2.5 10h11\"/>",
   gear: "<circle cx=\"8\" cy=\"8\" r=\"2.2\"/><path d=\"M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1\"/>",
   sliders: "<path d=\"M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6\"/><circle cx=\"10\" cy=\"5\" r=\"1.5\"/><circle cx=\"6\" cy=\"11\" r=\"1.5\"/>",

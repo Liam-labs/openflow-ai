@@ -19,6 +19,7 @@ import { tracked } from '@/lib/api-tracking';
 import {
   inferAgentTypeForModel,
   isAgentTypeCompatibleWith,
+  validateModelId,
 } from '@/lib/model-registry';
 import type { CollabChannelsData, AgentRosterEntry } from '@/lib/types';
 import { requireAuthOrLocal } from '@/lib/api-auth';
@@ -119,6 +120,10 @@ export const POST = tracked('/api/models/configured', async (request: NextReques
         const model = body.model as string;
         if (!agentName || !model) {
           return NextResponse.json({ success: false, error: 'agentName and model are required' }, { status: 400 });
+        }
+        const modelCheck = validateModelId(model);
+        if (!modelCheck.ok) {
+          return NextResponse.json({ success: false, error: modelCheck.error }, { status: 400 });
         }
 
         let previous: ModelOverride | null = null;

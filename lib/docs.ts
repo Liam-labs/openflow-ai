@@ -26,17 +26,17 @@ export async function loadDocs(): Promise<Doc[]> {
   const categories = ['snippets', 'guides'];
 
   for (const category of categories) {
-    const categoryPath = path.join(DOCS_DIR, category);
+    const categoryPath = path.join(/*turbopackIgnore: true*/ DOCS_DIR, category);
 
-    if (!fs.existsSync(categoryPath)) {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ categoryPath)) {
       continue;
     }
 
-    const files = fs.readdirSync(categoryPath).filter(f => f.endsWith('.md'));
+    const files = fs.readdirSync(categoryPath).filter(/*turbopackIgnore: true*/ f => f.endsWith('.md'));
 
     for (const file of files) {
-      const filePath = path.join(categoryPath, file);
-      const fileContent = fs.readFileSync(filePath, 'utf-8');
+      const filePath = path.join(/*turbopackIgnore: true*/ categoryPath, file);
+      const fileContent = fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf-8');
       const { data, content } = matter(fileContent);
 
       const id = `${category}/${file.replace('.md', '')}`;
