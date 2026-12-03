@@ -38,17 +38,17 @@ function runSync(args: string[]): Promise<{ stdout: string; stderr: string; exit
 
     const timer = setTimeout(() => {
       proc.kill('SIGTERM');
-      resolve({ stdout, stderr: stderr + '\n[TIMEOUT] sync.py exceeded 60s', exitCode: 124 });
+      resolve(/*turbopackIgnore: true*/ { stdout, stderr: stderr + '\n[TIMEOUT] sync.py exceeded 60s', exitCode: 124 });
     }, SYNC_TIMEOUT_MS);
 
     proc.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ stdout, stderr, exitCode: code ?? 1 });
+      resolve(/*turbopackIgnore: true*/ { stdout, stderr, exitCode: code ?? 1 });
     });
 
     proc.on('error', (err) => {
       clearTimeout(timer);
-      resolve({ stdout, stderr: err.message, exitCode: 1 });
+      resolve(/*turbopackIgnore: true*/ { stdout, stderr: err.message, exitCode: 1 });
     });
   });
 }

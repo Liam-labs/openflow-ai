@@ -35,7 +35,7 @@ function encodeProjectKey(projectPath: string): string {
 
 function readScratchFileSync(agentDir: string, filename: string): string | null {
   try {
-    const raw = readFileSync(join(agentDir, '.session-scratch', filename), 'utf-8');
+    const raw = readFileSync(join(/*turbopackIgnore: true*/ agentDir, '.session-scratch', filename), 'utf-8');
     const trimmed = raw.trim();
     return trimmed.length > 0 ? trimmed : null;
   } catch {
@@ -57,7 +57,7 @@ function newestJsonlMtimeMs(projectsDir: string): number | null {
   let latest: number | null = null;
   for (const name of jsonlNames) {
     try {
-      const st = statSync(join(projectsDir, name));
+      const st = statSync(join(/*turbopackIgnore: true*/ projectsDir, name));
       if (latest === null || st.mtimeMs > latest) latest = st.mtimeMs;
     } catch {
       // Skip unreadable
@@ -90,13 +90,13 @@ export function resolveJsonlMtimeMs(projectPath: string, sessionId?: string): nu
 function resolveLocalJsonlMtimeMs(projectPath: string, sessionId?: string): number | null {
   const home = getHomeDir();
   const projectKey = encodeProjectKey(projectPath);
-  const projectsDir = join(home, '.claude', 'projects', projectKey);
+  const projectsDir = join(/*turbopackIgnore: true*/ home, '.claude', 'projects', projectKey);
 
   // Tier 1 — absolute transcript-path from SessionStart hook
   const transcriptPath = readScratchFileSync(projectPath, 'transcript-path');
-  if (transcriptPath && existsSync(transcriptPath)) {
+  if (transcriptPath && existsSync(/*turbopackIgnore: true*/ transcriptPath)) {
     try {
-      return statSync(transcriptPath).mtimeMs;
+      return statSync(/*turbopackIgnore: true*/ transcriptPath).mtimeMs;
     } catch {
       // Fall through
     }
@@ -105,7 +105,7 @@ function resolveLocalJsonlMtimeMs(projectPath: string, sessionId?: string): numb
   // Tier 2 — session-id + project-key join
   const sid = sessionId ?? readScratchFileSync(projectPath, 'session-id');
   if (sid) {
-    const candidate = join(projectsDir, `${sid}.jsonl`);
+    const candidate = join(/*turbopackIgnore: true*/ projectsDir, `${sid}.jsonl`);
     if (existsSync(candidate)) {
       try {
         return statSync(candidate).mtimeMs;

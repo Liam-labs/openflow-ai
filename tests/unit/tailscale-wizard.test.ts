@@ -3,6 +3,13 @@ import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 
+// The wizard refuses to run inside a container; the tests must not depend on whether the machine running them is one.
+vi.mock('fs', async (orig) => {
+  const real = await orig<typeof import('fs')>();
+  const existsSync = (p: Parameters<typeof real.existsSync>[0]) => (p === '/.dockerenv' || p === '/run/.containerenv' ? false : real.existsSync(p));
+  return { ...real, existsSync, default: { ...real, existsSync } };
+});
+
 let dir: string;
 vi.mock('@/lib/data-paths', async () => ({
   DataPaths: {

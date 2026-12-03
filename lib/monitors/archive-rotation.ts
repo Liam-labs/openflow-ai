@@ -26,7 +26,7 @@ async function cleanupCollabImages(): Promise<{ deleted: number; freedBytes: num
     const now = Date.now();
     const withStats = (await Promise.all(
       files.map(async (f) => {
-        const p = path.join(DataPaths.collabImages, f);
+        const p = path.join(/*turbopackIgnore: true*/ DataPaths.collabImages, f);
         try { const s = await fs.stat(p); return { p, mtime: s.mtimeMs, size: s.size }; }
         catch { return null; }
       })
@@ -61,7 +61,7 @@ async function cleanupCrashLogs(): Promise<{ deleted: number }> {
     const jsonNames = files.filter(f => f.endsWith('.json'));
     const jsonWithStats = (await Promise.all(
       jsonNames.map(async (f) => {
-        const p = path.join(DataPaths.crashLogs, f);
+        const p = path.join(/*turbopackIgnore: true*/ DataPaths.crashLogs, f);
         try { const s = await fs.stat(p); return { p, mtime: s.mtimeMs }; }
         catch { return null; }
       })
@@ -82,7 +82,7 @@ async function cleanupCrashLogs(): Promise<{ deleted: number }> {
 
     // Pipe-pane log files (*.log): delete if idle > 24h — agent is dead or stale
     for (const f of files.filter(n => n.endsWith('.log'))) {
-      const p = path.join(DataPaths.crashLogs, f);
+      const p = path.join(/*turbopackIgnore: true*/ DataPaths.crashLogs, f);
       try {
         const s = await fs.stat(p);
         if (now - s.mtimeMs > PIPE_LOG_IDLE_MS) {

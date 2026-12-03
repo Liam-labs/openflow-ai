@@ -27,7 +27,7 @@ import { supabaseInstanceStore } from '@/lib/supabase-instance-store';
 import { DataPaths } from '@/lib/data-paths';
 import { isSafeBackupFilename, sanitizeBackupInstanceName } from '@/lib/supabase-backup-security';
 
-const BACKUPS_DIR = path.join(DataPaths.appData, 'supabase-backups');
+const BACKUPS_DIR = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'supabase-backups');
 
 export const GET = tracked('/api/supabase/backups/download', async (request: NextRequest) => {
   const authDenied = await requireAuthOrLocal(request, 'read');
@@ -70,7 +70,7 @@ export const GET = tracked('/api/supabase/backups/download', async (request: Nex
     );
   }
 
-  const requestedPath = path.join(BACKUPS_DIR, filename);
+  const requestedPath = path.join(/*turbopackIgnore: true*/ BACKUPS_DIR, filename);
 
   // Canonical-path containment check (belt-and-braces against symlinks).
   // BACKUPS_DIR itself should exist — realpath it so trailing slashes and

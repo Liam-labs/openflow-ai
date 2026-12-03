@@ -54,6 +54,7 @@ export function TaskBoard({ channelId, participantId, participants, compact = fa
   const [editingTask, setEditingTask] = useState<CollabTask | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
   const [editPriority, setEditPriority] = useState<CollabTaskPriority>('normal');
 
   const [collapsed, setCollapsed] = useState(false);
@@ -142,6 +143,9 @@ export function TaskBoard({ channelId, participantId, participants, compact = fa
           title: editTitle.trim(),
           description: editDescription.trim(),
           priority: editPriority,
+          // the text this form was opened on: the server refuses the save if the task changed since (lib/task-edit-guard.ts)
+          baseTitle: editingTask.title,
+          baseDescription: editingTask.description ?? '',
         }),
       });
 
@@ -150,7 +154,10 @@ export function TaskBoard({ channelId, participantId, participants, compact = fa
         if (data.task) {
           setTasks(prev => prev.map(t => t.id === editingTask.id ? data.task : t));
         }
+        setEditError(null);
         setEditingTask(null);
+      } else if (res.status === 409) {
+        setEditError('This task was changed by someone else while you were editing, so your edit was not saved. Cancel, reopen the task and apply your edit again.');
       }
     } catch (err) {
       console.error('Failed to update task:', err);
@@ -159,6 +166,7 @@ export function TaskBoard({ channelId, participantId, participants, compact = fa
 
   // Open Edit Modal
   const openEditModal = (task: CollabTask) => {
+    setEditError(null);
     setEditingTask(task);
     setEditTitle(task.title);
     setEditDescription(task.description || '');
@@ -665,6 +673,7 @@ export function TaskBoard({ channelId, participantId, participants, compact = fa
               </button>
             </div>
             <div className="p-4 space-y-4">
+              {editError && <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">{editError}</div>}
               <div>
                 <label htmlFor="task-edit-title" className="text-xs text-muted uppercase mb-1 block">Title</label>
                 <input

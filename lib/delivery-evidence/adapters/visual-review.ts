@@ -47,7 +47,7 @@ const RENDERED_READINESS_PROFILES: Record<
   string,
   NonNullable<HeadlessReviewCaptureOptions['renderedReadiness']>
 > = {
-  'devflow-dashboard-v1': { selector: 'header' },
+  'devflow-dashboard-v1': { selector: '[data-agentchat-ready="true"]' },
 };
 
 interface VisualReviewStore {
@@ -113,7 +113,7 @@ export async function computeVisualReviewSourceFingerprint(
   const canonicalRoot = await fs.realpath(projectPath);
   const entries: Array<{ path: string; sha256: string }> = [];
   for (const relativePath of [...changedPaths].sort()) {
-    const candidate = path.resolve(canonicalRoot, relativePath);
+    const candidate = path.resolve(/*turbopackIgnore: true*/ canonicalRoot, relativePath);
     if (!isPathInside(canonicalRoot, candidate)) {
       throw new Error('changed path escapes project root');
     }
@@ -235,12 +235,19 @@ function mapStoreError(error: DeliveryEvidenceStoreError): VisualReviewRunRespon
 
 function mapExecutionError(error: unknown): VisualReviewRunResponse {
   if (error instanceof DeliveryEvidenceStoreError) return mapStoreError(error);
+  if (error instanceof ComputerUseError && error.code === 'COMPUTER_USE_HEADLESS_RENDERED_NOT_READY') {
+    return {
+      success: false,
+      code: 'DELIVERY_EVIDENCE_RUNNER_FAILED',
+      error: 'Visual Review route did not reach its registered rendered-ready state',
+      retryable: true,
+    };
+  }
   if (
     error instanceof ComputerUseError
     && (error.code === 'COMPUTER_USE_PLAYWRIGHT_MISSING'
       || error.code === 'COMPUTER_USE_HEADLESS_LAUNCH_FAILED'
-      || error.code === 'COMPUTER_USE_HEADLESS_AT_CAPACITY'
-      || error.code === 'COMPUTER_USE_HEADLESS_RENDERED_NOT_READY')
+      || error.code === 'COMPUTER_USE_HEADLESS_AT_CAPACITY')
   ) {
     return {
       success: false,

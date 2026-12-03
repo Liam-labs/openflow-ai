@@ -684,7 +684,8 @@ export async function sequence(body: AgentApiRequest, auth: AgentAuthContext): P
     const res = await bridgeFetch(`${bridgeUrl}/actions/sequence`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actions }),
+      // `secret` is only a note for the audit log (lib/computer-use.ts redactSecretAction); the bridge never needs it.
+      body: JSON.stringify({ actions: actions.map(({ secret: _secret, ...step }) => step) }),
       timeoutMs: SEQUENCE_TIMEOUT_MS,
     });
 
@@ -2131,7 +2132,7 @@ async function syncTaskFromOutput(task: ComputerUseTask): Promise<ComputerUseTas
   if (task.status !== 'running') return task;
 
   try {
-    const outPath = path.join(TASK_OUTPUT_DIR, `${task.id}.out`);
+    const outPath = path.join(/*turbopackIgnore: true*/ TASK_OUTPUT_DIR, `${task.id}.out`);
     const raw = await fs.readFile(outPath, 'utf-8');
     const out = JSON.parse(raw) as {
       status?: string;

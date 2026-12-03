@@ -25,7 +25,7 @@ if [ ! -d "${AGENT_DIR}/.session-scratch" ]; then
 fi
 
 if [ -x "$FLUSH_SCRIPT" ]; then
-    exec "$FLUSH_SCRIPT" "$AGENT" "$AGENT_DIR" all
+    exec "$FLUSH_SCRIPT" "$AGENT" "$AGENT_DIR" memory-expertise
 fi
 
 exit 0

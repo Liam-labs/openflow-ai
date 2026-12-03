@@ -26,7 +26,7 @@ import { getHomeDir } from '@/lib/home-dir';
 
 /** Guard: workingDirectory must resolve within HOME or process.cwd() */
 function isAllowedWorkingDirectory(dir: string): boolean {
-  const resolved = path.resolve(dir);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ dir);
   const home = getHomeDir();
   const cwd = appRoot();
   return resolved.startsWith(home + path.sep) || resolved === home ||

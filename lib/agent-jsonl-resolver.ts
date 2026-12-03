@@ -113,7 +113,7 @@ export async function findAgentByName(
 }
 
 async function readScratchFile(fsx: StreamFs, agentDir: string, name: string): Promise<string | null> {
-  const raw = await fsx.readText(join(agentDir, '.session-scratch', name));
+  const raw = await fsx.readText(join(/*turbopackIgnore: true*/ agentDir, '.session-scratch', name));
   const trimmed = raw?.trim() ?? '';
   return trimmed.length > 0 ? trimmed : null;
 }
@@ -127,7 +127,7 @@ async function findNewestJsonl(fsx: StreamFs, projectsDir: string): Promise<stri
     if (!entry.name.endsWith('.jsonl') || !entry.isFile) continue;
     if (entry.mtimeMs > latestMtime) {
       latestMtime = entry.mtimeMs;
-      latestPath = join(projectsDir, entry.name);
+      latestPath = join(/*turbopackIgnore: true*/ projectsDir, entry.name);
     }
   }
   return latestPath;
@@ -144,7 +144,7 @@ export async function resolveJsonlForDir(
   const fsx = opts?.fsx ?? localStreamFs();
   const home = await resolveHome(opts, fsx);
   const projectKey = deriveAgentProjectKey(agentDir);
-  const projectsDir = join(home, '.claude', 'projects', projectKey);
+  const projectsDir = join(/*turbopackIgnore: true*/ home, '.claude', 'projects', projectKey);
 
   // Primary A: absolute transcript-path (an agent's Phase 3 hook, cleanest path)
   const transcriptPath = await readScratchFile(fsx, agentDir, 'transcript-path');
@@ -155,7 +155,7 @@ export async function resolveJsonlForDir(
   // Primary B: session-id + derived project-key join
   const sessionId = await readScratchFile(fsx, agentDir, 'session-id');
   if (sessionId) {
-    const candidate = join(projectsDir, `${sessionId}.jsonl`);
+    const candidate = join(/*turbopackIgnore: true*/ projectsDir, `${sessionId}.jsonl`);
     if (await fsx.stat(candidate)) {
       return { path: candidate, resolvedVia: 'scratch' };
     }

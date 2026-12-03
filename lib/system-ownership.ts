@@ -70,7 +70,7 @@ export function normalizeSystemOwnership(raw: unknown): SystemOwnership {
  * Graceful-empty: missing file or malformed JSON resolves to `{ systems: [] }`.
  */
 export async function readSystemOwnership(workingDirectory: string): Promise<SystemOwnership> {
-  const filePath = path.join(workingDirectory, SYSTEM_OWNERSHIP_FILENAME);
+  const filePath = path.join(/*turbopackIgnore: true*/ workingDirectory, SYSTEM_OWNERSHIP_FILENAME);
   try {
     const raw = await fs.readFile(filePath, 'utf-8');
     return normalizeSystemOwnership(JSON.parse(raw));
@@ -105,7 +105,7 @@ export async function writeSystemOwnership(
     throw new Error('writeSystemOwnership: workingDirectory must be a non-empty string');
   }
   const normalized = normalizeSystemOwnership(raw);
-  const filePath = path.join(workingDirectory, SYSTEM_OWNERSHIP_FILENAME);
+  const filePath = path.join(/*turbopackIgnore: true*/ workingDirectory, SYSTEM_OWNERSHIP_FILENAME);
   await withFileLock(filePath, () => writeJsonFile(filePath, normalized));
   return normalized;
 }

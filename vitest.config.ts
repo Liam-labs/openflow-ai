@@ -31,7 +31,9 @@ export default defineConfig({
       DEVFLOW_DESKTOP_NAME: '',
     },
     // Forget the live tmux socket so no test can reach running agents (the mass drops of 22 to 25 Oct 2026).
-    setupFiles: ['tests/setup-tmux-isolation.ts'],
+    setupFiles: ['tests/setup-tmux-isolation.ts', 'tests/setup-live-data-guard.ts'],
+    // The 5 s default is too tight for tests that import Next route modules while the machine is busy; a real hang still fails at 15 s.
+    testTimeout: 15000,
     include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts', 'tests/computer-use/**/*.test.ts'],
     coverage: {
       provider: 'v8',

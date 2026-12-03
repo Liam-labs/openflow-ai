@@ -155,12 +155,12 @@ function GaugePanel({ machine }: { machine: MachineEntry }) {
             <div className="wmg-stat">
               <span className="wmg-stat-label">
                 Swap
-                {data.swapPercent > 80 && <span className="wmg-warn-dot" />}
+                {data.swapPercent > 80 && data.oomRisk !== 'low' && <span className="wmg-warn-dot" />}
               </span>
-              <span className="wmg-stat-value" style={{ color: data.swapPercent > 80 ? '#f97316' : 'rgba(var(--ink-ch), 0.7)' }}>
+              <span className="wmg-stat-value" style={{ color: data.swapPercent > 80 && data.oomRisk !== 'low' ? '#f97316' : 'rgba(var(--ink-ch), 0.7)' }}>
                 {fmtGb(data.swapUsedMb)} / {fmtGb(data.swapTotalMb)}
               </span>
-              <span className="wmg-stat-sub">{data.swapPercent}% used</span>
+              <span className="wmg-stat-sub">{data.swapPercent}% used{data.swapPercent > 80 && data.oomRisk === 'low' ? ' (idle pages, RAM is fine)' : ''}</span>
             </div>
           )}
         </div>

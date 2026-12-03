@@ -154,6 +154,7 @@ export function SystemsOverview({ onNavigate }: SystemsOverviewProps) {
 
   // ── Agent sessions ──────────────────────────────────────────────────────────
   const [agentSessions, setAgentSessions] = useState<AgentSessionsData | null>(null);
+  const [toolFigures, setToolFigures] = useState<Record<string, { calls: number; failed: number }>>({});
 
   // ── SSE data layer ───────────────────────────────────────────────────────────
   // CPU/Memory rolling buffer — updated via pm2:status SSE (~5s interval)
@@ -297,6 +298,16 @@ export function SystemsOverview({ onNavigate }: SystemsOverviewProps) {
         if (!res.ok) return;
         const d: AgentSessionsData = await res.json();
         setAgentSessions(d);
+        // Tool-use figures from the session manager (one row per seat and tool), added up per agent. Only manager seats have any.
+        try {
+          const tr = await fetch('/api/agentd/tool-stats');
+          if (tr.ok) {
+            const body = await tr.json() as { rows?: Array<{ agent: string; calls: number; failed: number }> };
+            const sum: Record<string, { calls: number; failed: number }> = {};
+            for (const r of body.rows ?? []) { const t = sum[r.agent] ??= { calls: 0, failed: 0 }; t.calls += r.calls; t.failed += r.failed; }
+            setToolFigures(sum);
+          }
+        } catch { /* the row just stays off */ }
       } catch { /* non-fatal */ }
     };
     fetchAgentSessions();
@@ -433,7 +444,7 @@ export function SystemsOverview({ onNavigate }: SystemsOverviewProps) {
             </div>
           )}
         </div>
-        {agentSessions && <AgentSessionsWidget data={agentSessions} />}
+        {agentSessions && <AgentSessionsWidget data={agentSessions} tools={toolFigures} />}
       </motion.div>
 
       {/* Row 3: memory on both machines */}
@@ -869,7 +880,7 @@ function formatSessionUptime(seconds: number | null): string {
   return '<1m';
 }
 
-function AgentSessionsWidget({ data }: { data: AgentSessionsData }) {
+function AgentSessionsWidget({ data, tools = {} }: { data: AgentSessionsData; tools?: Record<string, { calls: number; failed: number }> }) {
   const [expandedChannels, setExpandedChannels] = useState<Set<string>>(new Set());
 
   const toggleChannel = (chName: string) => {
@@ -931,6 +942,11 @@ function AgentSessionsWidget({ data }: { data: AgentSessionsData }) {
                         >
                           {badge.label}
                         </span>
+                        {tools[s.name] && (
+                          <span className="asw-agent-uptime" data-a="agent-tool-use" title="Tool calls by this agent's session-manager seats, from the manager's own log">
+                            {tools[s.name].calls} tool calls{tools[s.name].failed > 0 ? `, ${tools[s.name].failed} failed` : ''}
+                          </span>
+                        )}
                         <span className="asw-agent-uptime">{formatSessionUptime(s.uptimeSeconds)}</span>
                       </div>
                     );

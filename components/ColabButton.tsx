@@ -285,8 +285,6 @@ export function ColabButton({
         return <Terminal className="w-3 h-3" />;
       case 'claude-browser':
         return <Globe className="w-3 h-3" />;
-      case 'gemini':
-        return <Sparkles className="w-3 h-3" />;
       default:
         return <Users className="w-3 h-3" />;
     }

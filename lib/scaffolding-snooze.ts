@@ -32,7 +32,7 @@ import path from 'path';
 import { DataPaths } from '@/lib/data-paths';
 import { readJsonFile, writeJsonFile, withFileLock } from '@/lib/data-io';
 
-const SNOOZE_PATH = path.join(DataPaths.appData, 'scaffolding-snoozes.json');
+const SNOOZE_PATH = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'scaffolding-snoozes.json');
 
 /** Special key for fleet-wide snoozes. */
 export const FLEET_SNOOZE_KEY = '__fleet__';

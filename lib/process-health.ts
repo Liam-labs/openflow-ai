@@ -190,7 +190,7 @@ async function getForkErrors1hr(): Promise<number> {
     for (const file of files) {
       if (!file.endsWith('.log')) continue;
       try {
-        const filePath = path.join(logDir, file);
+        const filePath = path.join(/*turbopackIgnore: true*/ logDir, file);
         const stat = await fs.stat(filePath);
         if (stat.mtimeMs < cutoff) continue;
         const { stdout } = await execAsync(

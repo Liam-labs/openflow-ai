@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/memory-caps.ts — Hermes Sprint T1.
+ * Unit tests for lib/memory-caps.ts — Sprint T1.
  *
  * Covers:
  *   - Capacity check: under limit, at limit, over limit

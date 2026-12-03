@@ -15,7 +15,7 @@ import { requireAuthOrLocal } from '@/lib/api-auth';
 export const dynamic = 'force-dynamic';
 
 const DEVFLOW_DIR = appRoot();
-const ANCHOR_JSON = path.join(DEVFLOW_DIR, 'data', 'scaffolding', 'behavioral-anchor.json');
+const ANCHOR_JSON = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'scaffolding', 'behavioral-anchor.json');
 
 interface AnchorRule {
   id: number;
@@ -44,7 +44,7 @@ export const GET = tracked('/api/settings/anchor', async (request: NextRequest) 
   try {
     const data = await loadAnchor();
 
-    // Also compute preview output (what check-rotate.sh will emit)
+    // Preview the enabled rules shown in settings.
     const preview = data.rules
       .filter(r => r.enabled)
       .map(r => `${r.id}. ${r.text}`)

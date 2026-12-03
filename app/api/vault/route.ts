@@ -54,7 +54,7 @@ async function rotateVaultBackup(filePath: string): Promise<void> {
     .sort()
     .reverse();
   const toDelete = backups.slice(VAULT_BACKUP_RETAIN);
-  await Promise.all(toDelete.map(name => fs.unlink(path.join(dir, name)).catch(() => {})));
+  await Promise.all(toDelete.map(name => fs.unlink(path.join(/*turbopackIgnore: true*/ dir, name)).catch(() => {})));
 }
 
 // ============================================================================

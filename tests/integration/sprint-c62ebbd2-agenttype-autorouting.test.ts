@@ -195,7 +195,7 @@ describe('B2: setOverride auto-routes agentType when incompatible', () => {
     expect(stored.overrides.Teyla.agentType).toBeUndefined();
   });
 
-  it('does NOT stamp agentType for an unknown model (inferAgentTypeForModel returns null)', async () => {
+  it('rejects an unknown model with a 400 and stores nothing (task 120fe914)', async () => {
     const { POST } = await import('@/app/api/models/configured/route');
     const req = new NextRequest('http://localhost/api/models/configured', {
       method: 'POST',
@@ -205,10 +205,12 @@ describe('B2: setOverride auto-routes agentType when incompatible', () => {
         model: 'unknown-model-xyz',
       }),
     });
-    await POST(req);
-    const stored = JSON.parse(fileMap[CONFIG_PATH]);
-    expect(stored.overrides.Teyla.model).toBe('unknown-model-xyz');
-    expect(stored.overrides.Teyla.agentType).toBeUndefined();
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toContain('unknown model "unknown-model-xyz"');
+    const stored = fileMap[CONFIG_PATH] ? JSON.parse(fileMap[CONFIG_PATH]) : { overrides: {} };
+    expect(stored.overrides?.Teyla).toBeUndefined();
   });
 
   it('stamps inferred agentType even when the agent is not in any roster', async () => {

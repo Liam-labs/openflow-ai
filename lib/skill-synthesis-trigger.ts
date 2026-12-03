@@ -1,5 +1,5 @@
 /**
- * Post-execution skill synthesis trigger — Hermes Sprint T3.
+ * Post-execution skill synthesis trigger — Sprint T3.
  *
  * Inspects a session transcript (JSONL) at session end and decides whether
  * the agent should be prompted to synthesize a reusable skill from its

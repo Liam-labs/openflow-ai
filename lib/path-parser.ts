@@ -14,7 +14,7 @@
  * converted to their Linux equivalents at parse time via windowsToLinux().
  */
 
-import { windowsToLinux } from '@/lib/path-windows';
+import { fileUrlToLinuxPath, windowsToLinux } from '@/lib/path-windows';
 
 export interface PathMatch {
   /** Start offset in the original text */
@@ -73,6 +73,11 @@ const WSL_URL_RE =
  */
 const WIN_DRIVE_RE =
   /(?<![:\w])[A-Za-z]:\\([^\s()`"'<>]+\\(?:[^\s()`"'<>]+\\)*[^\s()`"'<>\\]+)/g;
+
+/**
+ * Bare file:// URLs (e.g. file:///home/user/foo.md, file:///M:/dir/file.md).
+ */
+const FILE_URL_RE = /(?<![:\w])file:\/\/\/?[^\s()`"'<>]+/gi;
 
 // ─── Relative path detection (Sprint 69 T1.1) ────────────────────────────────
 
@@ -221,6 +226,26 @@ export function parsePathsInText(text: string): PathMatch[] {
         path: linuxPath,
       });
     }
+  }
+
+  // Step 2.6: bare file:// URL pass. Converts file:///home/... and file:///M:/...
+  // into Linux paths so they render as clickable PathChips rather than raw text.
+  FILE_URL_RE.lastIndex = 0;
+  let fileMatch: RegExpExecArray | null;
+  while ((fileMatch = FILE_URL_RE.exec(text)) !== null) {
+    const start = fileMatch.index;
+    let raw = fileMatch[0];
+    if (isInExcludedRange(start, excluded)) continue;
+    raw = stripTrailingMarkdown(raw);
+    raw = stripTrailingPunct(raw);
+    if (GLOB_CHARS.test(raw)) continue;
+    const linuxPath = fileUrlToLinuxPath(raw);
+    if (!linuxPath || isBareRoot(linuxPath)) continue;
+    results.push({
+      start,
+      end: start + raw.length,
+      path: linuxPath,
+    });
   }
 
   // Step 3: relative-path pass (Sprint 69 T1.1). Three regex branches:

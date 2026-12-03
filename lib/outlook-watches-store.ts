@@ -89,18 +89,18 @@ export const SCHEMA_VERSION = 1 as const;
 function resolveAppDataBase(): string {
   if (process.env.DEVFLOW_APP_DATA_DIR) {
     const v = process.env.DEVFLOW_APP_DATA_DIR;
-    return path.isAbsolute(v) ? v : path.join(homedir(), 'DevFlow', v);
+    return path.isAbsolute(v) ? v : path.join(/*turbopackIgnore: true*/ homedir(), 'DevFlow', v);
   }
   if (process.env.DEVFLOW_DATA_DIR) {
     const v = process.env.DEVFLOW_DATA_DIR;
-    return path.isAbsolute(v) ? v : path.join(homedir(), 'DevFlow', v);
+    return path.isAbsolute(v) ? v : path.join(/*turbopackIgnore: true*/ homedir(), 'DevFlow', v);
   }
-  return path.join(homedir(), 'DevFlow', '.AppData');
+  return path.join(/*turbopackIgnore: true*/ homedir(), 'DevFlow', '.AppData');
 }
 
 export function getStorePath(): string {
   if (process.env.OUTLOOK_WATCHER_STORE) return process.env.OUTLOOK_WATCHER_STORE;
-  return path.join(resolveAppDataBase(), 'outlook-watches.json');
+  return path.join(/*turbopackIgnore: true*/ resolveAppDataBase(), 'outlook-watches.json');
 }
 
 // ---------- Cross-process advisory lock (O_EXCL) ----------
@@ -154,7 +154,7 @@ export function emptyStore(): WatchStore {
 export async function readWatchStore(): Promise<WatchStore> {
   const target = getStorePath();
   try {
-    const raw = await fs.readFile(target, 'utf8');
+    const raw = await fs.readFile(/*turbopackIgnore: true*/ target, 'utf8');
     const parsed = JSON.parse(raw) as Partial<WatchStore>;
     return normalize(parsed);
   } catch (err) {
