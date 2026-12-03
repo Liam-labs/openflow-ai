@@ -8,6 +8,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 - **Server terminal install, one-click setup link:** when `install.sh --server` runs in an interactive terminal, the final `Next:` line now includes `#code=<setupCode>` so clicking it fills in the setup code automatically and asks only for a password (OpenFlow Desktop still keeps the code out of its log viewer and opens `#code=` itself).
 
+### Fixed
+
+- **Update banner, no sign after the press:** in v0.1.4 the banner on a server kept showing the **Update** button after you pressed it, although the update ran. The banner now changes to "Updating" at once and stays there until the update ends.
+
 ## [0.1.4] - 2026-12-01
 
 Fifth tester release. A server can now update OpenFlow from its own dashboard, and OpenFlow Desktop shows a loading screen while a server starts.
@@ -41,7 +45,9 @@ Since v0.1.3 we ran the Windows download from start to finish on a Windows 11 co
   - The Windows download is about 1.2 GB and the Mac download is about 760 MB, because OpenFlow is inside them.
   - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
 - **Your own server:**
-  - **Update from the dashboard** is new. We tested the update and the going-back with Docker on a test computer, against the real v0.1.3 release. We have not yet run it on a rented server.
+  - **Update from the dashboard** is new. On 3 December we ran it on a rented server with a browser test. The install command prepared the server. The browser showed the banner, and one press of **Update** moved the server to the real v0.1.4 release in 25 seconds. The page then offered the reload. A second run with a broken release went back to the old release, and the banner said so. The owner account and a test file in the data folder were still there at the end.
+  - That test has three limits. It started from a test copy marked 0.1.3, because v0.1.3 itself has no banner. It ran as a second OpenFlow beside a live one on the same server. That server already held the v0.1.4 files, so the test did not measure the download. An earlier test on a test computer downloaded v0.1.4 in about two and a half minutes.
+  - **A fault in v0.1.4:** after you press **Update**, the banner keeps showing the **Update** button and does not change to "Updating". The update still runs. Press once, wait about a minute for **New version ready**, then reload the page. The fault is fixed for the next release.
   - Going back restores the program and not your data. No release changes stored data today.
   - The **Update** button replaces OpenFlow inside its container. It does not change the install files on the server. When a release changes those files, its notes will say to run the install command again.
   - On 1 December our free-name service lost its records. A server installed before 01:30 UTC that day lost its free web address. Run the install command again on that server, and it gets a new address. A server installed after that time is not affected.
