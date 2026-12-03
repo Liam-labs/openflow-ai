@@ -76,8 +76,11 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
         run: |
           WARN=--warn-only; [ "$(date -u +%F)" \< "2026-11-11" ] || WARN=
+          # Export branches cannot edit openflow-only kb/*.md files (check-ownership forbids it).
+          case "$BRANCH" in export/*) WARN=--warn-only;; esac
           if [ "$EVENT" = "pull_request" ]; then python3 -I scripts/check-kb.py $WARN --changed "$BASE" HEAD; else python3 -I scripts/check-kb.py $WARN; fi
       - name: Web addresses in style sheets, HTML and JSON
         run: python3 -I scripts/check-outbound-assets.py
