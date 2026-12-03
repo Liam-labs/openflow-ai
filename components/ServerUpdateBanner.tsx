@@ -22,7 +22,7 @@ export type BannerView =
 
 export function shouldClearTriggering(status: UpdateStatus | null, requestedAt: string | null): boolean {
   if (!status || status.state === 'running') return false;
-  if (!requestedAt) return true;
+  if (!requestedAt) return false;
   const statusTs = Date.parse(status.at);
   const reqTs = Date.parse(requestedAt);
   if (Number.isNaN(statusTs) || Number.isNaN(reqTs)) return status.at >= requestedAt;
@@ -101,6 +101,7 @@ export function ServerUpdateBanner() {
 
   const handleUpdate = async () => {
     setError(null);
+    requestedAtRef.current = new Date().toISOString();
     setTriggering(true);
     try {
       const res = await fetch('/api/system/update', { method: 'POST' });
@@ -111,7 +112,7 @@ export function ServerUpdateBanner() {
         setError(body.error || 'Could not start the update.');
         return;
       }
-      requestedAtRef.current = body.requestedAt ?? new Date().toISOString();
+      requestedAtRef.current = body.requestedAt ?? requestedAtRef.current;
     } catch {
       requestedAtRef.current = null;
       setTriggering(false);
