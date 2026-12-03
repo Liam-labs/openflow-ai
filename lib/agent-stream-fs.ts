@@ -49,7 +49,7 @@ async function collectLocal(root: string, filter: FindFilesFilter): Promise<Stre
     let entries;
     try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
     await Promise.all(entries.map(async (entry) => {
-      const path = join(dir, entry.name);
+      const path = join(/*turbopackIgnore: true*/ dir, entry.name);
       if (entry.isDirectory()) { await visit(path, depth + 1); return; }
       if (!entry.isFile()) return;
       if (filter.name && entry.name !== filter.name) return;
@@ -89,7 +89,7 @@ export function localStreamFs(homeDir?: string): StreamFs {
       try { names = await fs.readdir(path); } catch { return null; }
       const entries = await Promise.all(names.map(async (name) => {
         try {
-          const st = await fs.stat(join(path, name));
+          const st = await fs.stat(join(/*turbopackIgnore: true*/ path, name));
           return { name, size: st.size, mtimeMs: st.mtimeMs, isFile: st.isFile(), isDir: st.isDirectory() };
         } catch { return null; }
       }));

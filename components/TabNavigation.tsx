@@ -38,7 +38,7 @@ export function TabNavigation({
   };
 
   return (
-    <nav className="tab-nav">
+    <nav className="tab-nav" aria-label="Operations sections">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const count = getCounts(tab.id);
@@ -47,14 +47,16 @@ export function TabNavigation({
         return (
           <button
             key={tab.id}
+            type="button"
             onClick={() => onTabChange(tab.id)}
+            aria-current={isActive ? 'page' : undefined}
             className={`tab-item ${isActive ? 'active' : ''}`}
           >
             <span className="flex items-center gap-2">
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
               {count > 0 && (
-                <span className="text-xs opacity-60">({count})</span>
+                <span className="tab-item__count">{count}</span>
               )}
             </span>
           </button>

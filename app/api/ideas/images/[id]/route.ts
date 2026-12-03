@@ -24,7 +24,7 @@ export const GET = tracked('/api/ideas/images/:id', async (
       return NextResponse.json({ success: false, error: 'Invalid image ID' }, { status: 400 });
     }
 
-    const filePath = path.join(IMAGES_DIR, safeId);
+    const filePath = path.join(/*turbopackIgnore: true*/ IMAGES_DIR, safeId);
 
     // Check file exists
     try {

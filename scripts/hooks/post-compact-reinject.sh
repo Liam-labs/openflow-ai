@@ -101,15 +101,4 @@ if [ -f "$CHANNEL_COMMS" ]; then
     echo ""
 fi
 
-# 4. Existing handoff state (kept agent-owned by PreCompact)
-HANDOFF="${AGENT_DIR}/logs/handoff.md"
-if [ -f "$HANDOFF" ]; then
-    echo "## Resume State"
-    echo ""
-    head -80 "$HANDOFF"
-    echo ""
-    echo "---"
-    echo ""
-fi
-
-echo "Resume the assigned outcome from the state above. Read extra context only when the task needs it; update the handoff only for meaningful new resume state."
+echo "Resume the current assignment from the recovered conversation and task record. Read extra context when the work calls for it."

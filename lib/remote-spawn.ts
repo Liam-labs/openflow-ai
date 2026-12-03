@@ -5,8 +5,8 @@ import { hostCall } from './host-executor';
 export interface LauncherSpec { launcher: string; args: string[]; env: Record<string, string> }
 
 const LAUNCHERS = new Set([
-  'collab-claude', 'collab-claude-headless', 'collab-claude-headless.py', 'collab-codex', 'collab-grok', 'collab-antigravity',
-  'collab-codex.py', 'collab-grok.py', 'collab-grok-acp.py', 'collab-agent.py', 'agy-launch.sh',
+  'collab-claude', 'collab-claude-headless', 'collab-claude-headless.py', 'collab-codex', 'collab-antigravity',
+  'collab-codex.py', 'collab-agent.py', 'agy-launch.sh',
 ]);
 
 export function shellSplit(cmd: string): string[] {

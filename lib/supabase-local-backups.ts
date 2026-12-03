@@ -130,7 +130,7 @@ export async function listRunningSupabaseContainers(): Promise<RunningSupabaseCo
       { timeout: 10_000, maxBuffer: 1024 * 1024 },
       (error, stdout) => {
         if (error) {
-          resolve({
+          resolve(/*turbopackIgnore: true*/ {
             containers: new Set(),
             apiPortSlugs: new Map(),
             available: false,
@@ -152,7 +152,7 @@ export async function listRunningSupabaseContainers(): Promise<RunningSupabaseCo
             if (portMatch) apiPortSlugs.set(Number(portMatch[1]), name.slice('supabase_kong_'.length));
           }
         }
-        resolve({ containers, apiPortSlugs, available: true, error: null });
+        resolve(/*turbopackIgnore: true*/ { containers, apiPortSlugs, available: true, error: null });
       },
     );
   });
@@ -171,8 +171,8 @@ export async function resolveCustomBackupFile(
     throw httpError('Invalid backup filename for selected project', 400);
   }
 
-  const rootPath = path.resolve(backupsRoot);
-  const filePath = path.resolve(rootPath, projectSlug, parsed.tier, filename);
+  const rootPath = path.resolve(/*turbopackIgnore: true*/ backupsRoot);
+  const filePath = path.resolve(/*turbopackIgnore: true*/ rootPath, projectSlug, parsed.tier, filename);
   if (!filePath.startsWith(`${rootPath}${path.sep}`)) {
     throw httpError('Backup path escapes the configured backup directory', 400);
   }
@@ -189,7 +189,7 @@ export async function resolveCustomBackupFile(
 
   const [canonicalRoot, canonicalFile] = await Promise.all([
     realpath(rootPath),
-    realpath(filePath),
+    realpath(/*turbopackIgnore: true*/ filePath),
   ]);
   if (!canonicalFile.startsWith(`${canonicalRoot}${path.sep}`)) {
     throw httpError('Backup path escapes the configured backup directory', 400);
@@ -244,14 +244,14 @@ export async function scanLocalSupabaseBackups(options: {
   for (const slug of projectSlugs) {
     const backups: LocalSupabaseBackup[] = [];
     for (const tier of ['daily', 'hourly'] as const) {
-      const tierDir = path.join(backupsRoot, slug, tier);
+      const tierDir = path.join(/*turbopackIgnore: true*/ backupsRoot, slug, tier);
       let fileEntries: Dirent[];
       try {
         const tierInfo = await lstat(tierDir);
         if (!tierInfo.isDirectory() || tierInfo.isSymbolicLink()) continue;
-        const canonicalTier = await realpath(tierDir);
+        const canonicalTier = await realpath(/*turbopackIgnore: true*/ tierDir);
         if (!canonicalRoot || !canonicalTier.startsWith(`${canonicalRoot}${path.sep}`)) continue;
-        fileEntries = await readdir(tierDir, { withFileTypes: true });
+        fileEntries = await readdir(/*turbopackIgnore: true*/ tierDir, { withFileTypes: true });
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw error;
@@ -262,7 +262,7 @@ export async function scanLocalSupabaseBackups(options: {
         const filename = fileEntry.name;
         if (parseCustomBackupFilename(slug, filename)?.tier !== tier) continue;
         try {
-          const info = await stat(path.join(tierDir, filename));
+          const info = await stat(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ tierDir, filename));
           // The backup schedulers delete dumps below this floor because they
           // indicate a truncated/failed pg_dump. Never let one advertise false
           // freshness or inflate the visible inventory before cleanup wins.

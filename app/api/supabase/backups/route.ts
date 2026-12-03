@@ -37,7 +37,7 @@ import {
 } from '@/lib/supabase-custom-restore';
 
 const MGMT_BASE = 'https://api.supabase.com/v1';
-const BACKUPS_DIR = path.join(DataPaths.appData, 'supabase-backups');
+const BACKUPS_DIR = path.join(/*turbopackIgnore: true*/ DataPaths.appData, 'supabase-backups');
 
 function getAccessToken(): string {
   const token = process.env.SUPABASE_ACCESS_TOKEN;
@@ -126,7 +126,7 @@ async function listLocalBackups(instanceName: string): Promise<Array<{
 
   const backups = await Promise.all(
     sqlFiles.map(async (filename) => {
-      const filePath = path.join(BACKUPS_DIR, filename);
+      const filePath = path.join(/*turbopackIgnore: true*/ BACKUPS_DIR, filename);
       const info = await stat(filePath);
       return {
         filename,
@@ -348,7 +348,7 @@ export const POST = tracked('/api/supabase/backups', async (request: NextRequest
           );
         }
         const results = await Promise.allSettled(
-          filenames.map(fn => unlink(path.join(BACKUPS_DIR, fn)))
+          filenames.map(fn => unlink(path.join(/*turbopackIgnore: true*/ BACKUPS_DIR, fn)))
         );
         const deleted = results.filter(r => r.status === 'fulfilled').length;
         return NextResponse.json({ success: true, deleted });

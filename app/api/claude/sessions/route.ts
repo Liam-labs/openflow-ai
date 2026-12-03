@@ -31,11 +31,11 @@ import { getHomeDir, getWindowsHome } from '@/lib/home-dir';
 const execAsync = promisify(exec);
 
 const SESSIONS_PATH = DataPaths.sessions;
-const HISTORY_PATH = path.join(process.env.HOME || '', '.claude', 'history.jsonl');
+const HISTORY_PATH = path.join(/*turbopackIgnore: true*/ process.env.HOME || '', '.claude', 'history.jsonl');
 
 /** Guard: projectPath must resolve within HOME or process.cwd() */
 function isAllowedProjectPath(p: string): boolean {
-  const resolved = path.resolve(p);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ p);
   const home = getHomeDir();
   const cwd = appRoot();
   return resolved.startsWith(home + path.sep) || resolved === home ||
@@ -182,7 +182,7 @@ async function detectClaudeProcesses(): Promise<DetectedProcess[]> {
   // 0.5. Detect PowerShell agents via bridge directory (ready-*.json files)
   try {
     const psNames = (await fs.readdir(PS_BRIDGE_PATH).catch(() => [] as string[])).filter((n) => /^ready-.*\.json$/.test(n));
-    for (const file of psNames.map((n) => path.join(PS_BRIDGE_PATH, n))) {
+    for (const file of psNames.map((n) => path.join(/*turbopackIgnore: true*/ PS_BRIDGE_PATH, n))) {
       try {
         const content = await fs.readFile(file, 'utf-8');
         const data = JSON.parse(content);
@@ -302,8 +302,8 @@ async function getRecentSessionsFromHistory(): Promise<Map<string, HistoryEntry>
 // Check for heartbeat file in a project
 async function checkHeartbeat(projectPath: string): Promise<{ status: SessionStatus; currentTask?: string } | null> {
   // Path traversal guard: heartbeat must resolve within the project directory
-  const heartbeatPath = path.resolve(projectPath, HEARTBEAT_FILENAME);
-  const resolvedProject = path.resolve(projectPath);
+  const heartbeatPath = path.resolve(/*turbopackIgnore: true*/ projectPath, HEARTBEAT_FILENAME);
+  const resolvedProject = path.resolve(/*turbopackIgnore: true*/ projectPath);
   if (!heartbeatPath.startsWith(resolvedProject + path.sep)) {
     return null;
   }
@@ -754,7 +754,7 @@ export const POST = tracked('/api/claude/sessions', async (request: NextRequest)
         contextContent += `Introduce yourself to the channel and ask how you can help!\n`;
 
         // Write context file
-        await fs.writeFile(path.join(collabDir, 'CLAUDE.md'), contextContent);
+        await fs.writeFile(path.join(/*turbopackIgnore: true*/ collabDir, 'CLAUDE.md'), contextContent);
 
         // Open in Windows Terminal with Ubuntu profile, cd to collab dir
         const terminalCmd = `cmd.exe /c start wt.exe -p "Ubuntu" --title "Claude - ${safeName}" -- wsl.exe -e bash -ic "cd ${collabDir} && claude --dangerously-skip-permissions"`;

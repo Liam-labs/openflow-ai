@@ -4,8 +4,8 @@
 # Do not edit — modify the files in .claude/rules/ instead.
 #
 # Codex loads AGENTS.md from the working directory at session start. Our policy is that
-# the canonical identity lives under .claude/rules/ (one source of truth across Claude /
-# Gemini / Grok / Codex). Codex must load those files at session start.
+# the canonical identity lives under .claude/rules/, shared by Claude, Antigravity,
+# Grok, and Codex. Codex must load those files at session start.
 
 @./.claude/rules/Personality.md
 @./.claude/rules/Directives.md
@@ -20,5 +20,4 @@
 ## Codex-Specific Bootstrap
 
 If the runtime does not resolve `@./` includes, read the listed files once at
-startup. Follow `startup.md`: load the current handoff, MEMORY.md, Expertise.md,
-and ownership context; read older logs only when the active task needs them.
+startup. Follow `startup.md`: use the restored conversation, current task record, MEMORY.md, Expertise.md, and ownership context.

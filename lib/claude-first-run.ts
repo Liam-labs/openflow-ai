@@ -91,7 +91,7 @@ async function writeAtomic(file: string, data: Record<string, unknown>): Promise
 
 export async function ensureClaudeFirstRun(homeDir: string, apiKey: string): Promise<FirstRunResult> {
   const result: FirstRunResult = { claudeJson: false, settingsJson: false };
-  const claudeJsonPath = path.join(homeDir, '.claude.json');
+  const claudeJsonPath = path.join(/*turbopackIgnore: true*/ homeDir, '.claude.json');
   const claudeJson = await readObject(claudeJsonPath);
   if (claudeJson) {
     const { next, changed } = applyClaudeJson(claudeJson, apiKey);
@@ -100,7 +100,7 @@ export async function ensureClaudeFirstRun(homeDir: string, apiKey: string): Pro
       result.claudeJson = true;
     }
   }
-  const settingsPath = path.join(homeDir, '.claude', 'settings.json');
+  const settingsPath = path.join(/*turbopackIgnore: true*/ homeDir, '.claude', 'settings.json');
   const settings = await readObject(settingsPath);
   if (settings) {
     const { next, changed } = applySettingsJson(settings);

@@ -43,7 +43,7 @@ export const DEFAULT_ENHANCE_CONFIG: EnhancePromptConfig = {
   systemPrompt: DEFAULT_SYSTEM_PROMPT,
 };
 
-const CONFIG_PATH = path.join(DataPaths.base, 'enhance-prompt-config.json');
+const CONFIG_PATH = path.join(/*turbopackIgnore: true*/ DataPaths.base, 'enhance-prompt-config.json');
 
 /** Read config, falling back field-by-field to defaults on missing/invalid data. */
 export async function readEnhanceConfig(): Promise<EnhancePromptConfig> {

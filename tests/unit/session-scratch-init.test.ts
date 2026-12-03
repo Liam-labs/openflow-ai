@@ -62,11 +62,10 @@ describe('session-scratch-init.sh', () => {
     expect(statSync(join(tempDir, '.session-scratch')).isDirectory()).toBe(true);
   });
 
-  it('creates journal.md, memory-pending.md, expertise-pending.md, flush.lock', () => {
+  it('creates memory-pending.md, expertise-pending.md, flush.lock', () => {
     const result = run('TestAgent', tempDir);
     expect(result.status).toBe(0);
     const scratch = join(tempDir, '.session-scratch');
-    expect(existsSync(join(scratch, 'journal.md'))).toBe(true);
     expect(existsSync(join(scratch, 'memory-pending.md'))).toBe(true);
     expect(existsSync(join(scratch, 'expertise-pending.md'))).toBe(true);
     expect(existsSync(join(scratch, 'flush.lock'))).toBe(true);
@@ -74,24 +73,23 @@ describe('session-scratch-init.sh', () => {
 
   it('is idempotent — re-running does not overwrite existing content', () => {
     run('TestAgent', tempDir);
-    const journal = join(tempDir, '.session-scratch', 'journal.md');
-    writeFileSync(journal, '## 12:34 — test entry\n- some content\n');
+    const expPending = join(tempDir, '.session-scratch', 'expertise-pending.md');
+    writeFileSync(expPending, '## 12:34 — test entry\n- some content\n');
     const memPending = join(tempDir, '.session-scratch', 'memory-pending.md');
     writeFileSync(memPending, '## Topic\npending note\n');
     const result = run('TestAgent', tempDir);
     expect(result.status).toBe(0);
-    expect(readFileSync(journal, 'utf8')).toBe('## 12:34 — test entry\n- some content\n');
+    expect(readFileSync(expPending, 'utf8')).toBe('## 12:34 — test entry\n- some content\n');
     expect(readFileSync(memPending, 'utf8')).toBe('## Topic\npending note\n');
   });
 
   it('creates only missing files when directory partially exists', () => {
     const scratch = join(tempDir, '.session-scratch');
     mkdirSync(scratch, { recursive: true });
-    writeFileSync(join(scratch, 'journal.md'), 'pre-existing journal\n');
+    writeFileSync(join(scratch, 'memory-pending.md'), 'pre-existing note\n');
     const result = run('TestAgent', tempDir);
     expect(result.status).toBe(0);
-    expect(readFileSync(join(scratch, 'journal.md'), 'utf8')).toBe('pre-existing journal\n');
-    expect(existsSync(join(scratch, 'memory-pending.md'))).toBe(true);
+    expect(readFileSync(join(scratch, 'memory-pending.md'), 'utf8')).toBe('pre-existing note\n');
     expect(existsSync(join(scratch, 'expertise-pending.md'))).toBe(true);
     expect(existsSync(join(scratch, 'flush.lock'))).toBe(true);
   });
@@ -99,7 +97,7 @@ describe('session-scratch-init.sh', () => {
   it('creates new files as empty (zero-byte) so flush.sh can empty-check cleanly', () => {
     run('TestAgent', tempDir);
     const scratch = join(tempDir, '.session-scratch');
-    for (const f of ['journal.md', 'memory-pending.md', 'expertise-pending.md', 'flush.lock']) {
+    for (const f of ['memory-pending.md', 'expertise-pending.md', 'flush.lock']) {
       const size = statSync(join(scratch, f)).size;
       expect(size, `${f} should be empty on init`).toBe(0);
     }
@@ -170,7 +168,7 @@ describe('session-scratch-init.sh', () => {
     expect(existsSync(join(scratch, 'session-id'))).toBe(false);
     expect(existsSync(join(scratch, 'transcript-path'))).toBe(false);
     // buffer files still created
-    expect(existsSync(join(scratch, 'journal.md'))).toBe(true);
+    expect(existsSync(join(scratch, 'memory-pending.md'))).toBe(true);
   });
 
   it('Sprint 36 T3: silent fallback on malformed JSON — exit 0, no files written, buffers still created', () => {
@@ -179,7 +177,7 @@ describe('session-scratch-init.sh', () => {
     const scratch = join(tempDir, '.session-scratch');
     expect(existsSync(join(scratch, 'session-id'))).toBe(false);
     expect(existsSync(join(scratch, 'transcript-path'))).toBe(false);
-    expect(existsSync(join(scratch, 'journal.md'))).toBe(true);
+    expect(existsSync(join(scratch, 'memory-pending.md'))).toBe(true);
     expect(existsSync(join(scratch, 'flush.lock'))).toBe(true);
   });
 

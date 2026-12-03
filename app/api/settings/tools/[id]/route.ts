@@ -17,7 +17,7 @@ import { appRoot } from '@/lib/app-paths';
 export const dynamic = 'force-dynamic';
 
 const DEVFLOW_DIR = appRoot();
-const TOOLS_JSON = path.join(DEVFLOW_DIR, 'data', 'tools', 'tools.json');
+const TOOLS_JSON = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, 'data', 'tools', 'tools.json');
 
 const VALID_CATEGORIES = ['infrastructure', 'api', 'design', 'workflow', 'platform', 'media'];
 
@@ -70,7 +70,7 @@ export const GET = tracked('/api/settings/tools/:id', async (
 
     let guideContent: string | null = null;
     try {
-      const guidePath = path.join(DEVFLOW_DIR, tool.guidePath);
+      const guidePath = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, tool.guidePath);
       guideContent = await fs.readFile(guidePath, 'utf-8');
     } catch {
       // Guide file missing — return null content
@@ -121,7 +121,7 @@ export const PUT = tracked('/api/settings/tools/:id', async (
 
     // Update guide content if provided
     if (typeof body.guideContent === 'string') {
-      const guidePath = path.join(DEVFLOW_DIR, tool.guidePath);
+      const guidePath = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, tool.guidePath);
       await fs.mkdir(path.dirname(guidePath), { recursive: true });
       await fs.writeFile(guidePath, body.guideContent, 'utf-8');
     }
@@ -157,7 +157,7 @@ export const DELETE = tracked('/api/settings/tools/:id', async (
 
     if (deleteGuide) {
       try {
-        const guidePath = path.join(DEVFLOW_DIR, tool.guidePath);
+        const guidePath = path.join(/*turbopackIgnore: true*/ DEVFLOW_DIR, tool.guidePath);
         await fs.unlink(guidePath);
       } catch {
         // Guide file may not exist

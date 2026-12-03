@@ -1,5 +1,5 @@
 /**
- * Trajectory Capture — Hermes Sprint T4.
+ * Trajectory Capture — Sprint T4.
  *
  * Reads a session transcript (JSONL) and produces a pre-filled SKILL.md
  * template from the agent's tool-call trajectory. Supports the

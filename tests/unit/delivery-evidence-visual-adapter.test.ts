@@ -112,7 +112,7 @@ describe('visual-review.run adapter', () => {
     expect(deps.startHeadlessSession).toHaveBeenCalledOnce();
     expect(deps.capture).toHaveBeenCalledTimes(2);
     expect(deps.capture).toHaveBeenNthCalledWith(1, expect.any(String), expect.objectContaining({
-      renderedReadiness: { selector: 'header' },
+      renderedReadiness: { selector: '[data-agentchat-ready="true"]' },
     }));
     expect(deps.stopHeadlessSession).toHaveBeenCalledOnce();
     expect(deps.store.writeReceipt).toHaveBeenCalledOnce();

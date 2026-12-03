@@ -28,7 +28,7 @@ async function scanDirectory(dir: string, baseDir: string): Promise<ImageInfo[]>
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
+      const fullPath = path.join(/*turbopackIgnore: true*/ dir, entry.name);
 
       // Skip node_modules, .git, and other common non-image directories
       if (entry.isDirectory()) {
@@ -84,12 +84,12 @@ export const POST = tracked('/api/images/scan', async (request: NextRequest) => 
     }
 
     const scanPath = subPath
-      ? path.join(project.path, subPath)
+      ? path.join(/*turbopackIgnore: true*/ project.path, subPath)
       : project.path;
 
     // Path traversal guard: scanPath must resolve within project.path
-    const resolvedScan = path.resolve(scanPath);
-    const resolvedProject = path.resolve(project.path);
+    const resolvedScan = path.resolve(/*turbopackIgnore: true*/ scanPath);
+    const resolvedProject = path.resolve(/*turbopackIgnore: true*/ project.path);
     if (!resolvedScan.startsWith(resolvedProject + path.sep) && resolvedScan !== resolvedProject) {
       return NextResponse.json({ success: false, error: 'subPath must be within project directory' }, { status: 403 });
     }

@@ -3,7 +3,7 @@ name: memory-discipline
 description: >
   Preserve durable context without turning activity history into permanent
   instructions. Use when deciding whether a lesson is worth saving, choosing
-  between handoff, today.md, MEMORY.md, Expertise.md, qdrant, or the central KB,
+  between the manager journal, task records, MEMORY.md, Expertise.md, qdrant, or the central KB,
   pruning stale memory, or troubleshooting cross-session continuity.
 ---
 
@@ -26,17 +26,12 @@ already records them.
 
 | Need | Destination |
 |---|---|
-| Work the next session must resume | `logs/handoff.md` |
-| Short current-session summary | `logs/today.md` |
+| Conversation to resume | Session Manager journal and recovery outcome |
+| Current assignment, return point or blocker | DevFlow task record |
 | Personal user or workflow preference | `MEMORY.md` |
 | Project-specific code or debugging pattern | `Expertise.md` |
 | Team-searchable operational fact | qdrant |
 | Maintained platform or system documentation | `central-knowledge-base/` |
-
-Keep a new handoff to the four baseline fields `STATUS`, `LAST_ACTED`, `PENDING`,
-and `DO_NOT_REPEAT`. Add `BLOCKERS`, `RETURN_POINT`, or `REMAINING_DONE_WHEN`
-only when the field records real resume information; omit empty optional fields
-rather than writing `none`.
 
 Use the narrowest canonical destination. Do not copy the same lesson across
 several tiers; link to the authoritative source when another index needs it.
@@ -49,7 +44,7 @@ several tiers; link to the authoritative source when another index needs it.
 - Correct or remove stale entries when current state disproves them.
 - Prune and consolidate when a memory file becomes hard to scan.
 
-At startup, always read the current handoff, `MEMORY.md`, `Expertise.md`, and
+At startup, use the restored logical conversation and current task record. Read `MEMORY.md`, `Expertise.md`, and
 ownership context. They are part of the agent's functional operating context,
 not optional background. Apply their durable facts and preferences while using
 current explicit instructions and files to resolve conflicts. Older session logs

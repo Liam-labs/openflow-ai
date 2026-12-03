@@ -40,7 +40,7 @@ async function getWslConfigPath(): Promise<string> {
   if (cachedWslConfigPath) return cachedWslConfigPath;
   const candidates = [`${getWindowsHome()}/.wslconfig`];
   for (const c of candidates) {
-    if (existsSync(c)) { cachedWslConfigPath = c; return c; }
+    if (existsSync(/*turbopackIgnore: true*/ c)) { cachedWslConfigPath = c; return c; }
   }
   try {
     const { stdout } = await execAsync('cmd.exe /C "echo %USERPROFILE%"', { timeout: 5000 });
@@ -251,8 +251,8 @@ export const GET = tracked('/api/settings/wsl', async (request: NextRequest) => 
     const configPath = await getWslConfigPath();
     let config: WslConfig = {};
 
-    if (existsSync(configPath)) {
-      const content = await readFile(configPath, 'utf-8');
+    if (existsSync(/*turbopackIgnore: true*/ configPath)) {
+      const content = await readFile(/*turbopackIgnore: true*/ configPath, 'utf-8');
       config = parseWslConfig(content);
     }
 
@@ -312,8 +312,8 @@ export const PATCH = tracked('/api/settings/wsl', async (request: NextRequest) =
     // Serialize config and resolve system info inside write lock to prevent concurrent clobber
     const config = await withWriteLock(async () => {
       let cfg: WslConfig = {};
-      if (existsSync(configPath)) {
-        const raw = await readFile(configPath, 'utf-8');
+      if (existsSync(/*turbopackIgnore: true*/ configPath)) {
+        const raw = await readFile(/*turbopackIgnore: true*/ configPath, 'utf-8');
         cfg = parseWslConfig(raw);
       }
 
