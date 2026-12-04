@@ -1125,7 +1125,7 @@ export interface AgentRole {
 // Agent Roster Types (Persistent Agent Management)
 // ============================================
 
-export type AgentRosterStatus = 'running' | 'stopped' | 'crashed' | 'starting' | 'away' | 'restarting' | 'shutting-down';
+export type AgentRosterStatus = 'running' | 'stopped' | 'crashed' | 'starting' | 'away' | 'restarting' | 'shutting-down' | 'hibernating';
 
 export interface AgentRosterEntry {
   id: string;                        // UUID - stable identity
@@ -1228,6 +1228,7 @@ export interface CollabSprint {
   updatedAt: string;
   sortOrder: number;               // Position in sprint list
   activatedAt?: string;            // ISO timestamp — when sprint was last set to active (idle clock floor)
+  backlog?: boolean;               // Parking sprint for work that has no sprint yet; never nudged or swept as stale
   // Sprint-stall reminder fields (Sprint 61)
   reminderSnoozeUntil?: string;    // ISO timestamp — reminders suppressed until this time
   reminderSnoozeReason?: string;   // Human-readable reason for snooze
@@ -1260,11 +1261,18 @@ export interface CollabTask {
   createdAt: string;               // ISO timestamp
   assigneeId?: string;             // Participant ID assigned to task
   assignedAt?: string;             // When assignment happened
+  assignedBy?: string;             // Participant ID who handed the task over (tasks.assign); absent when the owner claimed it
   completedAt?: string;            // When marked done
+  continuationApproval?: {
+    completedAt: string;
+    tasks: Record<string, { participantId: string; assignedAt?: string; updatedAt: string }>;
+  };
   updatedAt: string;               // Last modification
   tags?: string[];                 // Optional tags for categorization
   notes?: string;                  // Free-form progress notes from the claimer
   resolution?: string;             // Final outcome / what was actually shipped
+  handOverAt?: string;             // ISO timestamp: when the concrete hand-over was sent for the current assignment
+  handOverNotes?: string;          // Snapshot of task.notes at that hand-over so the manager detects new notes on next turn-end
   // Hierarchy fields (optional for backward compatibility)
   sprintId?: string;               // Parent sprint (null = unassigned)
   phaseId?: string;                // Parent phase (null = unassigned)
