@@ -23,6 +23,32 @@ import { DataPaths, archivedChannelMessageFile, archivedChannelMessagesDir } fro
 import { readJsonFile, writeJsonFile } from '@/lib/data-io';
 import { eventBus, emitCollabError } from '@/lib/event-bus';
 import { resolveChannelGroups } from '@/lib/collab-groups';
+import { TEAM_LEAD_ROLE_ID } from '@/lib/hibernation-rules';
+
+/**
+ * Pick the default Team Lead among present terminal agents when teamLeadId is
+ * unset or its holder left (SG-1-PSS7M-0269). Prefer any present participant
+ * whose roster entry holds TEAM_LEAD_ROLE_ID (Jack); fall back to earliest joined.
+ */
+export function pickDefaultTeamLead(
+  channel: Pick<CollabChannel, 'roster'>,
+  agentParticipants: CollabParticipant[],
+): CollabParticipant | undefined {
+  if (agentParticipants.length === 0) return undefined;
+  const rosterLeadIds = new Set(
+    (channel.roster?.agents ?? [])
+      .filter((a) => a.roleId === TEAM_LEAD_ROLE_ID)
+      .flatMap((a) => [a.participantId, a.id].filter((id): id is string => typeof id === 'string' && id.length > 0)),
+  );
+  if (rosterLeadIds.size > 0) {
+    const rosterLead = agentParticipants.find((p) => rosterLeadIds.has(p.id));
+    if (rosterLead) return rosterLead;
+  }
+  const sortedAgents = [...agentParticipants].sort(
+    (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime(),
+  );
+  return sortedAgents[0];
+}
 import {
   getMessagesPaginated,
   appendMessages as appendChannelMessages,
@@ -451,10 +477,7 @@ export async function handleJoin(
     );
 
     if (agentParticipants.length > 0) {
-      const sortedAgents = [...agentParticipants].sort(
-        (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()
-      );
-      const newLead = sortedAgents[0];
+      const newLead = pickDefaultTeamLead(channel, agentParticipants)!;
       channel.teamLeadId = newLead.id;
 
       const teamLeadMessage: CollabMessage = {
@@ -708,10 +731,7 @@ export async function handleLeave(
     );
 
     if (agentParticipants.length > 0) {
-      const sortedAgents = [...agentParticipants].sort(
-        (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()
-      );
-      const newLead = sortedAgents[0];
+      const newLead = pickDefaultTeamLead(channel, agentParticipants)!;
       channel.teamLeadId = newLead.id;
 
       leaveMessages.push({
