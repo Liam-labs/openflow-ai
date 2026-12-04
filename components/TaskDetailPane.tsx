@@ -173,6 +173,7 @@ export function TaskDetailPane({
     todo: { label: 'To Do', Icon: Circle, cls: 'text-white/80' },
     in_progress: { label: 'In Progress', Icon: Clock, cls: 'text-blue-400' },
     done: { label: 'Done', Icon: Check, cls: 'text-green-400' },
+  cancelled: { label: "Cancelled", Icon: Circle, cls: "text-slate-400" },
   };
 
   const priorityConfig = {

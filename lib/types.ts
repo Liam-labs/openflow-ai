@@ -699,6 +699,7 @@ export interface CollabParticipant {
   status?: CollabPresenceStatus; // Computed: online/offline based on lastSeen (not persisted). 'away' = active in another channel (persisted)
   activityStatus?: CollabActivityStatus; // Real-time: idle/typing/working (broadcast by wrapper/task board)
   activityDetail?: string | null; // Human-readable label: "Reading file...", "Thinking...", etc. null = no detail
+  activityReport?: { status: CollabActivityStatus; since: string; reportedAt: string; source?: string; detail?: string };
   activityUpdatedAt?: string;    // ISO timestamp - when activityStatus last changed
   host?: CollabHostReport;       // Self-reported by the wrapper on heartbeat (host id, pid, tmux session, cwd, model)
   jsonlMtimeMs?: number | null;  // Pre-computed JSONL transcript mtime (server-side). null=lookup failed, undefined=not attempted
@@ -786,6 +787,7 @@ export interface CollabMessage {
       replyTargetParticipantId: string;
     };
     alsoSentTo?: CrossChannelCopyResult; // Server-set: a human's message was also sent cross-channel to this agent
+    systemKind?: string;
     client?: Record<string, unknown>; // T16 (2026-04-30): namespaced passthrough for client-supplied metadata. The /api/agent collab.message handler accepts only this subkey from request bodies — server retains exclusive ownership of every other top-level metadata field. First consumer: outlook-events.ts emit() (`{ kind: 'outlook.notification', payload: OutlookEvent }`).
   };
   reactions?: {                  // Emoji reactions on message
@@ -832,7 +834,15 @@ export interface CollabChannel {
   pinnedAt?: string;             // ISO timestamp — pinned channels sort to top of channel list
   protected?: boolean;           // If true, channel cannot be deleted
   projectPath?: string;          // Filesystem path of the project this channel is associated with
+  testChannel?: boolean;
+  testRun?: { id: string; createdAt?: string; [k: string]: unknown };
+  alerts?: boolean;
+  noExternalMirror?: boolean;
   settings: {
+    hibernateAfterMinutes?: number;
+    paused?: boolean;
+    testChannel?: boolean;
+    alerts?: boolean;
     autoRespond: boolean;        // Auto-spawn browser agent when terminal posts
     respondingAgentName?: string; // Name for auto-spawned agent (default: "Assistant")
     reminderPausedUntil?: string; // ISO timestamp — sprint reminders are suppressed until this time
@@ -1158,6 +1168,18 @@ export interface AgentRosterEntry {
 
   // Config
   useCollabWrapper: boolean;         // Use collab-claude.py (default: true)
+  runtime?: 'wrapper' | 'manager';
+  managerSeatId?: string;
+  managerHost?: string;
+  managerPosts?: boolean;
+  nativeConversations?: Partial<Record<'claude' | 'codex' | 'grok' | 'antigravity', NativeConversation>>;
+  stoppedOnPurpose?: boolean;
+  wakeHome?: 'desktop' | 'server';
+  placement?: 'home-only' | 'flexible';
+  hibernatedAt?: string;
+  neverSleep?: boolean;
+  hibernateFailure?: { at: string; reason: string };
+  sleepNoteFor?: string;
   dangerouslySkipPermissions: boolean;
   claudeFlags?: string[];
   roleId?: string;                   // Links to AgentRole — injects role .md at spawn
@@ -1209,7 +1231,7 @@ export interface AgentRosterEntry {
 // Collaboration Task Board Types
 // ============================================
 
-export type CollabTaskStatus = 'todo' | 'in_progress' | 'done';
+export type CollabTaskStatus = 'todo' | 'in_progress' | 'done' | 'cancelled';
 export type CollabTaskPriority = 'low' | 'normal' | 'high';
 
 // Sprint and Phase hierarchy types
@@ -1228,6 +1250,8 @@ export interface CollabSprint {
   updatedAt: string;
   sortOrder: number;               // Position in sprint list
   activatedAt?: string;            // ISO timestamp — when sprint was last set to active (idle clock floor)
+  code?: string;
+  nextTaskSeq?: number;
   backlog?: boolean;               // Parking sprint for work that has no sprint yet; never nudged or swept as stale
   // Sprint-stall reminder fields (Sprint 61)
   reminderSnoozeUntil?: string;    // ISO timestamp — reminders suppressed until this time
@@ -1272,6 +1296,14 @@ export interface CollabTask {
   notes?: string;                  // Free-form progress notes from the claimer
   resolution?: string;             // Final outcome / what was actually shipped
   handOverAt?: string;             // ISO timestamp: when the concrete hand-over was sent for the current assignment
+  code?: string;
+  formerCodes?: string[];
+  howItWorks?: string;
+  waitingOn?: { who: string; why: string; since?: string; until?: string; taskId?: string; questionId?: string; by?: string; targetKind?: string; whoParticipantId?: string; whoChannelId?: string };
+  cancelReason?: string;
+  cancelledAt?: string;
+  cancelledBy?: string;
+  carriedFrom?: { sprintId: string; sprintName: string; at: string; by: string };
   handOverNotes?: string;          // Snapshot of task.notes at that hand-over so the manager detects new notes on next turn-end
   // Hierarchy fields (optional for backward compatibility)
   sprintId?: string;               // Parent sprint (null = unassigned)
@@ -2491,3 +2523,5 @@ export interface AndroidStudioActionResponse {
   output?: string;
   error?: string;
 }
+
+export interface NativeConversation { id: string; host?: string; source?: string; recordedAt?: string }
