@@ -36,6 +36,7 @@ export function TaskDetailPane({
 
   // Sync fields when task changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(task.title);
     setDescription(task.description || '');
     setNotes(task.notes || '');
@@ -336,7 +337,7 @@ export function TaskDetailPane({
           {/* Notes — free-form progress log from the claimer */}
           <div>
             <label className="text-[10px] font-semibold text-white/60 uppercase tracking-widest">
-              Notes <span className="text-white/40 normal-case font-normal">(progress log — what's been tried, what's blocked)</span>
+              Notes <span className="text-white/40 normal-case font-normal">(progress log — what&apos;s been tried, what&apos;s blocked)</span>
             </label>
             <textarea
               value={notes}
