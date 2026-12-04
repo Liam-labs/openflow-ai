@@ -32,3 +32,7 @@ The test passes and the card shows **On**. After that, a message to an agent can
 **Not yet proved:** I read the setup steps and cost from the Connections card in the code. No real TypeSafe key has been tested on a VPS install.
 **Not in this edition:** nudging agents to keep their sprint-board tasks up to date is a different feature, and it is not part of OpenFlow yet.
 **Last checked:** 4 Nov 2026, from the OpenFlow code.
+
+## TypeScript interface
+
+`JevCall` in `lib/skill-router-jev.ts` returns typed answer records with optional `noul` and `probabilities` fields.

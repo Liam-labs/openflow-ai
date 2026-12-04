@@ -65,6 +65,7 @@ export interface AskOwnerAsker {
 
 /** The structured question payload. */
 export interface StructuredQuestion {
+  taskId?: string;
   /** Unique id — correlates the owner's answer back to this question (T1.3 routing). */
   id: string;
   /** The question prompt shown to the owner. */

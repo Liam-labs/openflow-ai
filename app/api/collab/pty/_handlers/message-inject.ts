@@ -1931,7 +1931,7 @@ export async function handleRosterKill(
   now: string,
   silent = false,
   skipFlush = false
-): Promise<NextResponse<PtyActionResponse>> {
+, _skipNotify?: boolean, _opts?: { onlyIfIdle?: boolean }): Promise<NextResponse<PtyActionResponse>> {
   let killedAgentName: string | undefined;
 
   if (!skipFlush) {
