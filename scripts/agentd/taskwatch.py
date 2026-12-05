@@ -906,18 +906,24 @@ def reconcile_turn_tasks(handover_watch, delivered_handovers, unowned_watch, tas
             continue
 
         # A task handed over AFTER this turn started (e.g. while a Team Lead was still creating the sprint
-        # or while the seat was busy on an earlier turn) has not had a turn to be claimed yet (2 Dec 2026).
-        if del_entry is None and ho_at and turn_started_ms is not None:
-            ho_ms = _parse_iso_ms(ho_at)
-            if ho_ms is not None and ho_ms >= turn_started_ms:
+        # or while the seat was busy on an earlier turn) has not had a turn to be claimed yet (2 Dec 2026,
+        # extended 5 Dec 2026 to also guard delivered_handovers queued during a pre-existing turn).
+        del_at = del_entry.get("at", 0) if isinstance(del_entry, dict) else 0
+        if turn_started_ms is not None:
+            if del_entry is not None and del_at and del_at > turn_started_ms:
                 if prev:
                     new_watch[tid] = prev
                 continue
+            if del_entry is None and ho_at:
+                ho_ms = _parse_iso_ms(ho_at)
+                if ho_ms is not None and ho_ms >= turn_started_ms:
+                    if prev:
+                        new_watch[tid] = prev
+                    continue
 
         if match_pfx:
             consumed_prefixes.add(match_pfx)
 
-        del_at = del_entry.get("at", 0) if isinstance(del_entry, dict) else 0
         if ho_at:
             token = ho_at
         elif prev and str(prev.get("token", "")).startswith("msg:"):
