@@ -95,8 +95,9 @@ CAPACITY_RETRY_S = 60                              # temporary model capacity co
 _RUNTIME_LOGIN = re.compile(r"sign in again|log ?in again|signed in to another account|refresh token was rejected|not logged in|not signed in|"
                             r"UNAUTHENTICATED|unauthorized|\b401\b|incorrect api key|invalid api key|api key (?:is )?(?:missing|invalid|not set)|XAI_API_KEY|authentication required|"
                             # agy 1.5.16 says both of these where 1.5.14 said "Authentication required" (probe 24 Nov 2026);
-                            # agy 1.5.23 --print also emits "error: authentication failed or timed out" (probe 3 Dec 2026).
-                            r"not logged into|sign-in failed|authentication failed", re.I)
+                            # agy 1.5.23 --print also emits "error: authentication failed or timed out" (probe 3 Dec 2026);
+                            # agy 1.5.25 added "Error: shared CLI server is not authenticated (...)" (probe 5 Dec 2026).
+                            r"not logged into|sign-in failed|authentication failed|not authenticated", re.I)
 _KEY_RUNTIMES = ("grok", "deepseek")        # these sign in with an API key, so there is no sign-in button, only a key to fix
 
 
