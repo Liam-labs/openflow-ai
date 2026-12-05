@@ -1,6 +1,7 @@
 name: Desktop app
-# Tests OpenFlow Desktop and builds the Windows .exe and the Mac .dmg. Publishing a release attaches the .dmg. The release's
-# .exe, with OpenFlow inside for "On this computer", is built by the Published image workflow.
+# Tests OpenFlow Desktop and builds the small Windows .exe (no OpenFlow packed inside) and the Mac .dmg.
+# Publishing a release attaches the Mac .dmg and the small Windows installer as OpenFlow-Window-Setup.exe.
+# The full Windows .exe (with OpenFlow inside for offline "On this computer") is built by the Published image workflow.
 on:
   pull_request:
     paths: ['desktop/**', '.github/workflows/desktop.yml']
@@ -94,9 +95,21 @@ jobs:
         with:
           path: downloads
           merge-multiple: true
-      # The release's .exe comes from the Published image workflow, which builds it with OpenFlow inside.
-      - name: Attach the Mac download to the release
+      # The full Windows .exe (with OpenFlow inside) comes from the Published image workflow.
+      # Here we attach the Mac .dmg and the small window-only Windows installer (OpenFlow-Window-Setup.exe).
+      - name: Attach the Mac download and small Windows download to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" downloads/*.dmg --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          win_exes=(downloads/*.exe)
+          if [ "${#win_exes[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 Windows installer in downloads/, found ${#win_exes[@]}" >&2
+            exit 1
+          fi
+          if [ "${win_exes[0]}" != "downloads/OpenFlow-Window-Setup.exe" ]; then
+            mv "${win_exes[0]}" downloads/OpenFlow-Window-Setup.exe
+          fi
+          gh release upload "$TAG" downloads/*.dmg downloads/OpenFlow-Window-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"

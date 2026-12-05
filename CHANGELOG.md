@@ -7,6 +7,7 @@ All notable changes to OpenFlow are recorded in this file.
 ### Added
 
 - **OpenFlow Desktop, microphone access for the opened address:** the top page at your saved address can now use the microphone. The first time a page asks, the app shows one question (`Allow <address> to use the microphone?`) and saves your answer per address in `openflow.json`. Camera access, subframes, other addresses, and all other permissions stay refused. Choosing **Switch or install OpenFlow…** clears the saved microphone answer for the current address.
+- **Small Windows desktop download (`OpenFlow-Window-Setup.exe`):** each release now attaches the small Windows installer (about 120 MB, without OpenFlow packed inside) as `OpenFlow-Window-Setup.exe`, and **Operations → Settings → Desktop app** links **Download for Windows** directly to the newest small download (including on unversioned builds such as DevFlow).
 
 ### Fixed
 
