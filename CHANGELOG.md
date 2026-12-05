@@ -8,7 +8,7 @@ All notable changes to OpenFlow are recorded in this file.
 
 Seventh tester release. Windows now has a small download of OpenFlow Desktop, and the app can use the microphone at the address that you opened.
 
-On 5 December, before this release, we ran the microphone question on a Windows 11 computer, with a test build of the small download. The test passed. "Known limits" says what that test did not cover and what no person has run yet.
+On 5 December, before this release, we ran the microphone question on a Windows 11 computer, with a test build of the small download. The test passed. After the release, we ran the released small download on a Windows 11 computer, and that test passed too. "Known limits" says what those tests did not cover and what no person has run yet.
 
 ### Added
 
@@ -39,9 +39,12 @@ On 5 December, before this release, we ran the microphone question on a Windows 
 - **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
 - **OpenFlow Desktop:**
   - Our test finished a run with real agents from the v0.1.4 Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
-  - **The small Windows download** is new. Before this release, our microphone test installed a test build of it on a Windows 11 computer. The test build was 117 MB, and **I already have OpenFlow** opened an address in it.
-    - The released file did not exist before the release, so nobody has downloaded it from the **Desktop app** entry yet. Our test tools installed the test build without the install screens.
-    - Use the small download to open an OpenFlow that you already have. We have not run **On this computer** from the small download. For that choice, take the 1.2 GB download, which has OpenFlow inside it.
+  - **The small Windows download** is new. On 5 December, after this release, our tester ran the released file on a Windows 11 computer, and it passed.
+    - In Chrome, the **Desktop app** entry of an OpenFlow at v0.1.6 showed v0.1.6. Its **Download for Windows** button pointed at the fixed address of the small download. That address gave the v0.1.6 file, which is 122 MB.
+    - The installed app has no OpenFlow inside it. **I already have OpenFlow** opened the pasted address. The tester signed in, and F11 switched full screen on and off. At the next start, the app opened the same address by itself.
+    - That test has three limits. First, our test tools read the link from the button and installed the app without the install screens. So no person has pressed the button by hand, and nobody has clicked through the Windows "not code-signed" warning for the small download. Second, the OpenFlow in the test ran on the same computer as the app. Third, we have not run **On this computer** from the small download.
+    - Use the small download to open an OpenFlow that you already have. For **On this computer**, take the 1.2 GB download, which has OpenFlow inside it.
+    - On the first screen of the small download, the **On this computer** choice says "Everything it needs is inside this app". That sentence is wrong for the small download, because OpenFlow is not inside it.
     - A small download for the Mac does not exist.
     - An OpenFlow at v0.1.5 still gives the 1.2 GB file from its **Desktop app** entry. Update that OpenFlow, or take the small file from the release page.
   - **The microphone** is new. On 5 December, before this release, our tester ran it on a Windows 11 computer with a test build of the small download, and it passed.
