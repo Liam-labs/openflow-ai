@@ -5,6 +5,9 @@
 
 export const RELEASES_BASE_URL = 'https://github.com/Liam-labs/openflow-ai/releases';
 export const RELEASES_LATEST_URL = `${RELEASES_BASE_URL}/latest`;
+/** Versionless filename for the small window-only Windows installer attached to every release. */
+export const WINDOWS_SMALL_FILENAME = 'OpenFlow-Window-Setup.exe';
+export const WINDOWS_SMALL_LATEST_URL = `${RELEASES_LATEST_URL}/download/${WINDOWS_SMALL_FILENAME}`;
 
 export type DesktopPlatform = 'windows' | 'mac' | 'linux' | 'other';
 
@@ -79,12 +82,10 @@ export function buildDesktopDownloadLinks(options: {
   const releaseVersion = resolveReleaseVersion(options.currentVersion, options.latestVersion);
   const usingLatestFallback = releaseVersion === null;
 
-  const windowsFile = releaseVersion ? `OpenFlow-Setup-${releaseVersion}.exe` : null;
+  const windowsFile = WINDOWS_SMALL_FILENAME;
   const macFile = releaseVersion ? `OpenFlow-${releaseVersion}.dmg` : null;
 
-  const windowsUrl = releaseVersion
-    ? `${RELEASES_BASE_URL}/download/v${releaseVersion}/${windowsFile}`
-    : RELEASES_LATEST_URL;
+  const windowsUrl = WINDOWS_SMALL_LATEST_URL;
   const macUrl = releaseVersion
     ? `${RELEASES_BASE_URL}/download/v${releaseVersion}/${macFile}`
     : RELEASES_LATEST_URL;

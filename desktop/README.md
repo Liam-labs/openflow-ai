@@ -27,7 +27,7 @@ The app checks that the address answers as OpenFlow, saves it, and opens it at o
 
 The address must start with `https://`. An OpenFlow on this computer can use `http://localhost` or `http://127.0.0.1`.
 
-Inside OpenFlow, the settings menu has a **Desktop app** entry. It shows your OpenFlow's web address with a **Copy** button.
+Inside OpenFlow, the settings menu has a **Desktop app** entry. It shows your OpenFlow's web address with a **Copy** button and links to the small Windows installer (`OpenFlow-Window-Setup.exe`, about 120 MB, without OpenFlow packed inside). If you pick **On this computer** in that small installer, it downloads OpenFlow on first run.
 
 To use another address, choose **Switch or install OpenFlow…** in the **OpenFlow** menu.
 
