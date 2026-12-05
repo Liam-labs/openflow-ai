@@ -77,10 +77,9 @@ export function SettingsDropdown({ isOpen, onClose, anchorRef, onAddProject }: S
           if (data?.latestVersion !== undefined) {
             setAlphaLatestVersion(data.latestVersion);
           }
+          setAlphaResult(null);
         })
-        .catch(() => {});
-
-      setAlphaResult(null);
+        .catch(() => { setAlphaResult(null); });
     }
   }, [isOpen]);
 
