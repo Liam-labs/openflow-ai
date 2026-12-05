@@ -4,14 +4,73 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-05
+
+Seventh tester release. Windows now has a small download of OpenFlow Desktop, and the app can use the microphone at the address that you opened.
+
+On 5 December, before this release, we ran the microphone question on a Windows 11 computer, with a test build of the small download. The test passed. "Known limits" says what that test did not cover and what no person has run yet.
+
 ### Added
 
-- **OpenFlow Desktop, microphone access for the opened address:** the top page at your saved address can now use the microphone. The first time a page asks, the app shows one question (`Allow <address> to use the microphone?`) and saves your answer per address in `openflow.json`. Camera access, subframes, other addresses, and all other permissions stay refused. Choosing **Switch or install OpenFlow…** clears the saved microphone answer for the current address.
-- **Small Windows desktop download (`OpenFlow-Window-Setup.exe`):** each release now attaches the small Windows installer (about 120 MB, without OpenFlow packed inside) as `OpenFlow-Window-Setup.exe`, and **Operations → Settings → Desktop app** links **Download for Windows** directly to the newest small download (including on unversioned builds such as DevFlow).
+- **A small Windows download of OpenFlow Desktop:** each release now has a second Windows file, `OpenFlow-Window-Setup.exe`. It is about 120 MB, because OpenFlow is not inside it. It is for a computer that opens an OpenFlow that runs somewhere else.
+  - In the settings menu, the **Desktop app** entry now gives this small file on Windows. The button always gives the newest small download, whatever version your OpenFlow runs.
+  - On the release page, choose by what you want. To open an OpenFlow that you already have, take `OpenFlow-Window-Setup.exe`. To run OpenFlow on this computer, take `OpenFlow-Setup-0.1.6.exe`, which is about 1.2 GB.
+  - The Mac download does not change. It is one file of about 760 MB.
+- **OpenFlow Desktop, the microphone:** a page at the address that you opened can now use the microphone. This makes voice features work in the app window.
+  - The first time a page asks for the microphone, the app shows one question: "Allow *address* to use the microphone?" The app saves your answer for that address and does not ask again.
+  - The app still refuses the camera. It refuses every other address, and every frame inside the page.
+  - To change your answer, choose **Switch or install OpenFlow…** in the app's **OpenFlow** menu, then open the address again. The app asks the question again.
 
 ### Fixed
 
-- **Header and Systems cleanup on fresh installs:** removed the fixed `SG-1` label under the logo in the top bar, hid **PA system**, **Android Studio**, and empty section headings from the Systems sidebar, and hid the **Desktop PC (WSL) memory** panel when no desktop helper is configured.
+- **A cleaner first screen on a new install:** the top bar no longer shows a fixed `SG-1` label under the logo. The Systems sidebar no longer shows **PA system**, **Android Studio** or section headings with nothing under them. The **Desktop PC (WSL) memory** panel stays hidden when no desktop helper exists.
+
+### Known limits
+
+- **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
+  - We ran the v0.1.4 Windows download from start to finish on a Windows 11 computer. The install took 30 seconds. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 36 seconds. After **Start my team**, the three starter agents answered in the app window in 21 seconds.
+  - Our test put the Claude sign-in in place for that run. A person has not yet typed the sign-in in the Windows download.
+  - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
+- **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
+- **Mac:**
+  - OpenFlow Desktop's **On this computer** choice on a Mac has a machine test only. A test on an Apple-chip Mac test machine opens the download, starts OpenFlow from it and starts one stand-in agent. A person has not installed it on a Mac yet.
+  - The Mac download is for a Mac with an Apple chip (M1 or newer). It does not open on a Mac with an Intel chip. On an Intel Mac, use the terminal install or a container. The v0.1.2 download still opens there and installs onto a server.
+  - The terminal install on a Mac is checked by the Mac CI on every change. A person has not finished it yet.
+- **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - Our test finished a run with real agents from the v0.1.4 Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
+  - **The small Windows download** is new. Before this release, our microphone test installed a test build of it on a Windows 11 computer. The test build was 117 MB, and **I already have OpenFlow** opened an address in it.
+    - The released file did not exist before the release, so nobody has downloaded it from the **Desktop app** entry yet. Our test tools installed the test build without the install screens.
+    - Use the small download to open an OpenFlow that you already have. We have not run **On this computer** from the small download. For that choice, take the 1.2 GB download, which has OpenFlow inside it.
+    - A small download for the Mac does not exist.
+    - An OpenFlow at v0.1.5 still gives the 1.2 GB file from its **Desktop app** entry. Update that OpenFlow, or take the small file from the release page.
+  - **The microphone** is new. On 5 December, before this release, our tester ran it on a Windows 11 computer with a test build of the small download, and it passed.
+    - The app showed the question once. After **Yes**, the page got the microphone. The app did not ask again in the same session or after a restart.
+    - After **No** on a fresh profile, the app refused the microphone. The app did not ask again in the same session or after a restart.
+    - The app refused the camera, with no question. It also refused a frame inside the page, with no question.
+    - **Switch or install OpenFlow…** removed the saved answer.
+    - That test has three limits. First, a stand-in sound source took the place of a real microphone. So no person has spoken into a real microphone in the app. Second, the page in the test was a test page on the same computer. Nobody has used OpenFlow's own voice features in the app yet. Third, no person has run the microphone question on a Mac.
+    - Notifications from OpenFlow do not arrive in the app window. Use a browser for notifications.
+    - Windows has its own microphone switch, in **Settings > Privacy & security > Microphone**. If that switch is off for desktop apps, the app gets no sound even after you answer Yes.
+  - **I already have OpenFlow:** before v0.1.5, our tester ran it on a Windows 11 computer with a test build of the app. The app refused a plain `http://` address on the internet. It opened a real server's address, and it opened that address again by itself at the next start. No person has run this choice on a Mac.
+  - **Download from inside OpenFlow:** on 5 December our tester ran it on a Windows 11 computer with the released v0.1.5, and it passed. That test downloaded the 1.2 GB file, because the small download did not exist then. Our test tools read the link from the button and installed the app without the install screens. So no person has pressed the button by hand, and nobody has clicked through the Windows "not code-signed" warning.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+- **Your own server:**
+  - **Update from the dashboard:** on 3 December we ran it on a rented server with a browser test. The install command prepared the server. The browser showed the banner, and one press of **Update** moved the server to the real v0.1.4 release in 25 seconds. The page then offered the reload. A second run with a broken release went back to the old release, and the banner said so. The owner account and a test file in the data folder were still there at the end.
+  - That test has three limits. It started from a test copy marked 0.1.3, because v0.1.3 itself has no banner. It ran as a second OpenFlow beside a live one on the same server. That server already held the v0.1.4 files, so the test did not measure the download. An earlier test on a test computer downloaded v0.1.4 in about two and a half minutes.
+  - No person has yet updated a real server from one release to the next with the **Update** button.
+  - **When you update from v0.1.4:** the banner fault is in v0.1.4 itself, so you see it one more time. After you press **Update**, the banner keeps showing the **Update** button. The update still runs. Press once, wait about a minute for **New version ready**, then reload the page. From v0.1.5 on, the banner changes to "Updating" at once.
+  - Going back restores the program and not your data. No release changes stored data today.
+  - The **Update** button replaces OpenFlow inside its container. It does not change the install files on the server. When a release changes those files, its notes will say to run the install command again.
+  - On 1 December our free-name service lost its records. A server installed before 01:30 UTC that day lost its free web address. Run the install command again on that server, and it gets a new address. A server installed after that time is not affected.
+  - We ran one renewal of the free web address by hand on a real server, and it worked. We have not yet watched the weekly timer start a renewal by itself. The warning for a failed renewal is checked by automated tests only.
+  - Automated tests install the real packages on all five named systems. On a real server, we have tested Ubuntu 26.04 only.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.5] - 2026-12-05
 
