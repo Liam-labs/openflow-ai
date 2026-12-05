@@ -20,6 +20,7 @@ import { SupabaseConfigPanel } from './SupabaseConfigPanel';
 import { AlignmentRulesPanel } from './AlignmentRulesPanel';
 import { RileyVoiceInstallModal } from './RileyVoiceInstallModal';
 import { RILEY_VOICE_ENABLED } from './RileyVoiceEnabled';
+import { DesktopAppModal } from './DesktopAppModal';
 import { triggerRebuild } from '@/lib/settings-rebuild';
 import { PRODUCT_NAME } from '@/lib/brand';
 
@@ -41,6 +42,7 @@ export function SettingsDropdown({ isOpen, onClose, anchorRef, onAddProject }: S
   const [showSupabaseConfigPanel, setShowSupabaseConfigPanel] = useState(false);
   const [showAlignmentRulesPanel, setShowAlignmentRulesPanel] = useState(false);
   const [showRileyVoiceInstall, setShowRileyVoiceInstall] = useState(false);
+  const [showDesktopAppModal, setShowDesktopAppModal] = useState(false);
   const [selectedModelForConfig, setSelectedModelForConfig] = useState<React.ComponentProps<typeof ModelConfigModal>['model'] | null>(null);
   
   const [computerUseEnabled, setComputerUseEnabled] = useState(false);
@@ -133,7 +135,8 @@ export function SettingsDropdown({ isOpen, onClose, anchorRef, onAddProject }: S
   if (!isOpen) return null;
   const panelOpen = showApiTokensModal || showLocalProxyModal || showModelConfigPanel ||
     !!selectedModelForConfig || showMessagingBridgesPanel || showWSLResourcesModal ||
-    showSetupWizard || showSupabaseConfigPanel || showAlignmentRulesPanel || showRileyVoiceInstall;
+    showSetupWizard || showSupabaseConfigPanel || showAlignmentRulesPanel || showRileyVoiceInstall ||
+    showDesktopAppModal;
 
   return (
     <>
@@ -199,6 +202,12 @@ export function SettingsDropdown({ isOpen, onClose, anchorRef, onAddProject }: S
                   />
                 </>
               )}
+              <SettingsItem
+                icon={<Download className="w-4 h-4 text-blue-400" />}
+                label="Desktop app"
+                description="Open in its own window, full screen"
+                onClick={() => { setShowDesktopAppModal(true); }}
+              />
               <SettingsItem 
                 icon={<Globe className="w-4 h-4 text-blue-400" />} 
                 label="Local Proxy" 
@@ -424,6 +433,7 @@ export function SettingsDropdown({ isOpen, onClose, anchorRef, onAddProject }: S
       {showSupabaseConfigPanel && <SupabaseConfigPanel onClose={() => setShowSupabaseConfigPanel(false)} />}
       {showAlignmentRulesPanel && <AlignmentRulesPanel onClose={() => setShowAlignmentRulesPanel(false)} />}
       {showRileyVoiceInstall && <RileyVoiceInstallModal onClose={() => setShowRileyVoiceInstall(false)} />}
+      {showDesktopAppModal && <DesktopAppModal onClose={() => setShowDesktopAppModal(false)} />}
     </>
   );
 }
