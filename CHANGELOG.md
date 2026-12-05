@@ -4,18 +4,66 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-05
+
+Sixth tester release. You can now download OpenFlow Desktop from inside OpenFlow, and the app can open an OpenFlow that you already have.
+
+Before this release we ran the new **I already have OpenFlow** choice on a Windows 11 computer, with a test build of the app. No person has yet pressed the new **Download** button in a released OpenFlow. "Known limits" says what no person has run yet.
+
 ### Added
 
-- **OpenFlow Desktop, open an existing OpenFlow:** the desktop app's first screen now includes **I already have OpenFlow**. Paste your OpenFlow web address (`https://` for a remote server, or `http://localhost` / `http://127.0.0.1` on this computer), and the app checks that it answers as OpenFlow, saves it with no SSH key, and opens it in its own window.
-- **Settings menu, Desktop app download:** **Operations → Settings** now includes a **Desktop app** entry showing the running version, a Download button for your system (with the other system's link below it, or a plain browser note on Linux), fallback to the latest release page when a build has no matching release, and clear notes for unsigned-app warnings.
+- **Download the desktop app from inside OpenFlow:** the settings menu now has a **Desktop app** entry. It shows the version that your OpenFlow runs and a **Download** button for your system. The link for the other system is below the button.
+  - The button downloads the installer of the same version as your OpenFlow. If that version has no release, the button opens the latest release page.
+  - On Linux the entry says to use your browser, because there is no Linux desktop app.
+  - The entry shows your OpenFlow's web address with a **Copy** button, the steps to open it in the app, and how to pass the "not code-signed" warning.
+- **OpenFlow Desktop, open an OpenFlow that you already have:** the app's first screen has a third choice, **I already have OpenFlow**. Paste the web address of your OpenFlow. The app checks that the address answers as OpenFlow, saves it, and opens it in its own window. At the next start, the app opens that address at once.
+  - The address must start with `https://`. An OpenFlow on this computer can use `http://localhost` or `http://127.0.0.1`.
+  - This choice installs nothing. It needs no server password and saves no SSH key.
+  - To use another address later, choose **Switch or install OpenFlow…** in the app's **OpenFlow** menu.
 
 ### Improved
 
-- **Server terminal install, one-click setup link:** when `install.sh --server` runs in an interactive terminal, the final `Next:` line now includes `#code=<setupCode>` so clicking it fills in the setup code automatically and asks only for a password (OpenFlow Desktop still keeps the code out of its log viewer and opens `#code=` itself).
+- **Server terminal install, one-click setup link:** when `install.sh --server` runs in an interactive terminal, the final `Next:` line now includes `#code=<setupCode>`. A click on that link fills in the setup code, so the page asks only for a password. OpenFlow Desktop still keeps the code out of its log viewer and opens `#code=` itself.
 
 ### Fixed
 
-- **Update banner, no sign after the press:** in v0.1.4 the banner on a server kept showing the **Update** button after you pressed it, although the update ran. The banner now changes to "Updating" at once and stays there until the update ends.
+- **Update banner, no sign after the press:** in v0.1.4 the banner on a server kept showing the **Update** button after you pressed it, although the update ran. The banner now changes to "Updating" at once and stays there until the update ends. The update from v0.1.4 still shows the old banner one more time, because the fault is in v0.1.4 itself.
+
+### Known limits
+
+- **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
+  - We ran the v0.1.4 Windows download from start to finish on a Windows 11 computer. The install took 30 seconds. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 36 seconds. After **Start my team**, the three starter agents answered in the app window in 21 seconds.
+  - Our test put the Claude sign-in in place for that run. A person has not yet typed the sign-in in the Windows download.
+  - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
+- **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
+- **Mac:**
+  - OpenFlow Desktop's **On this computer** choice on a Mac has a machine test only. A test on an Apple-chip Mac test machine opens the download, starts OpenFlow from it and starts one stand-in agent. A person has not installed it on a Mac yet.
+  - The Mac download is for a Mac with an Apple chip (M1 or newer). It does not open on a Mac with an Intel chip. On an Intel Mac, use the terminal install or a container. The v0.1.2 download still opens there and installs onto a server.
+  - The terminal install on a Mac is checked by the Mac CI on every change. A person has not finished it yet.
+- **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - Our test finished a run with real agents from the v0.1.4 Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
+  - **I already have OpenFlow** is new. Before this release, our tester ran it on a Windows 11 computer with a test build of the app. The app refused a plain `http://` address on the internet. It opened a real server's address, and it opened that address again by itself at the next start. No person has run this choice on a Mac.
+  - **Download from inside OpenFlow** is new. Automated tests check the download links. No person has yet pressed **Download** in a released OpenFlow. We run that test on Windows 11 after this release, and we will add the result to the release page.
+  - The **Download** button gives the full download, with OpenFlow inside it. A smaller download that holds only the window does not exist yet.
+  - The Windows download is about 1.2 GB and the Mac download is about 760 MB, because OpenFlow is inside them.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+- **Your own server:**
+  - **Update from the dashboard:** on 3 December we ran it on a rented server with a browser test. The install command prepared the server. The browser showed the banner, and one press of **Update** moved the server to the real v0.1.4 release in 25 seconds. The page then offered the reload. A second run with a broken release went back to the old release, and the banner said so. The owner account and a test file in the data folder were still there at the end.
+  - That test has three limits. It started from a test copy marked 0.1.3, because v0.1.3 itself has no banner. It ran as a second OpenFlow beside a live one on the same server. That server already held the v0.1.4 files, so the test did not measure the download. An earlier test on a test computer downloaded v0.1.4 in about two and a half minutes.
+  - No person has yet updated a real server from one release to the next with the **Update** button. The update from v0.1.4 to v0.1.5 is the first time that is possible.
+  - **When you update from v0.1.4:** the banner fault is in v0.1.4 itself, so you see it one more time. After you press **Update**, the banner keeps showing the **Update** button. The update still runs. Press once, wait about a minute for **New version ready**, then reload the page. From v0.1.5 on, the banner changes to "Updating" at once.
+  - Going back restores the program and not your data. No release changes stored data today.
+  - The **Update** button replaces OpenFlow inside its container. It does not change the install files on the server. When a release changes those files, its notes will say to run the install command again.
+  - On 1 December our free-name service lost its records. A server installed before 01:30 UTC that day lost its free web address. Run the install command again on that server, and it gets a new address. A server installed after that time is not affected.
+  - We ran one renewal of the free web address by hand on a real server, and it worked. We have not yet watched the weekly timer start a renewal by itself. The warning for a failed renewal is checked by automated tests only.
+  - Automated tests install the real packages on all five named systems. On a real server, we have tested Ubuntu 26.04 only.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.4] - 2026-12-01
 
