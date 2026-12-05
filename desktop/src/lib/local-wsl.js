@@ -14,6 +14,8 @@ import { pipeline } from 'node:stream/promises';
 export const SPACE = process.env.OPENFLOW_WSL_NAME || 'OpenFlow';
 export const ARCHIVE = 'openflow-linux-x64.tar.gz';
 export const ARCHIVE_URL = `https://github.com/Liam-labs/openflow-ai/releases/latest/download/${ARCHIVE}`;
+export const LOCAL_CHOICE_BUNDLED = 'Everything it needs is inside this app. Nothing else to install.';
+export const LOCAL_CHOICE_DOWNLOAD = 'Downloads OpenFlow first (about 1.1 GB), then sets it up on this computer.';
 const WSL = 'wsl.exe';
 
 /** The environment the published image sets for itself. `wsl --import` keeps only the files, so the app sets it again. */
@@ -65,10 +67,20 @@ export async function installWsl(run = runWsl) {
   if (result.code !== 0) throw new Error(`Windows could not turn on WSL. ${lastLine(result.text)}`);
 }
 
+/** True when the OpenFlow archive is bundled inside this app's resources folder. */
+export function hasBundledArchive(resources, archive = ARCHIVE) {
+  return Boolean(resources) && existsSync(path.join(resources, 'bundle', archive));
+}
+
+/** Copy for the "On this computer" choice on the first screen. */
+export function localChoiceDescription({ resources, archive = ARCHIVE } = {}) {
+  return hasBundledArchive(resources, archive) ? LOCAL_CHOICE_BUNDLED : LOCAL_CHOICE_DOWNLOAD;
+}
+
 /** The bundled archive, or else one downloaded from the latest release into the app's own folder. */
 export async function findArchive({ resources, cache, onProgress = () => {}, fetchFn = fetch }) {
   const bundled = path.join(resources, 'bundle', ARCHIVE);
-  if (existsSync(bundled)) return bundled;
+  if (hasBundledArchive(resources)) return bundled;
   const target = path.join(cache, ARCHIVE);
   if (existsSync(target)) return target;
   mkdirSync(cache, { recursive: true });

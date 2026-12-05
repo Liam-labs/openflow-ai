@@ -130,3 +130,6 @@ $('wsl-go').addEventListener('click', async () => {
 void window.openflow.localState().then((state) => {
   if (state === 'unsupported') $('pick-local').hidden = true;
 });
+void window.openflow.localChoiceDescription().then((text) => {
+  if (text) $('pick-local-desc').textContent = text;
+});
