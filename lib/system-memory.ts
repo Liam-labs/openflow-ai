@@ -40,6 +40,7 @@ export interface MachineMemory { id: 'desktop' | 'server'; label: string; reacha
 export interface MachineMemoryReport { generatedAt: string; machines: MachineMemory[] }
 
 const SERVER_LABEL = 'Remote server';
+const SINGLE_SERVER_LABEL = 'Server';
 const DESKTOP_LABEL = 'Desktop PC (WSL)';
 
 // ── turning raw text into figures ────────────────────────────────────────────
@@ -203,6 +204,7 @@ export async function buildMachineMemory(
   readServer: () => Promise<MemoryRaw> = readLocalMemory,
   readDesktop: () => Promise<MemoryRaw> = collectDesktopMemory,
   now: () => Date = () => new Date(),
+  hasDesktopHelper?: boolean,
 ): Promise<MachineMemoryReport> {
   const one = async (id: MachineMemory['id'], label: string, read: () => Promise<MemoryRaw>): Promise<MachineMemory> => {
     try {
@@ -211,6 +213,11 @@ export async function buildMachineMemory(
       return { id, label, reachable: false, reason: (error instanceof Error ? error.message : 'This machine could not be checked.').slice(0, 300) };
     }
   };
+  const includeDesktop = hasDesktopHelper ?? (readDesktop !== collectDesktopMemory || Boolean(defaultHost()));
+  if (!includeDesktop) {
+    const server = await one('server', SINGLE_SERVER_LABEL, readServer);
+    return { generatedAt: now().toISOString(), machines: [server] };
+  }
   const [server, desktop] = await Promise.all([one('server', SERVER_LABEL, readServer), one('desktop', DESKTOP_LABEL, readDesktop)]);
   return { generatedAt: now().toISOString(), machines: [server, desktop] };
 }

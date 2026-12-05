@@ -13,7 +13,6 @@ import { AgentRosterEntry, CollabChannel } from '@/lib/types';
 import { SettingsDropdown } from './SettingsDropdown';
 import { AlertsPanel } from './AlertsPanel';
 
-import { getHomeDir } from '@/lib/home-dir';
 import { PRODUCT_NAME } from '@/lib/brand';
 interface HeaderProps {
   activeTab: TabType;
@@ -105,9 +104,8 @@ export function Header({
                   <Activity className="w-5 h-5 text-accent" />
                 </div>
               </div>
-              <div className="flex flex-col hidden sm:flex">
+              <div className="hidden sm:flex items-center">
                 <span className="text-sm font-bold tracking-tight text-white leading-tight">{PRODUCT_NAME}</span>
-                <span className="text-[10px] text-white/40 font-mono leading-tight">{`${getHomeDir().split('/').filter(Boolean).pop() ?? 'home'}/SG-1`}</span>
               </div>
             </div>
 

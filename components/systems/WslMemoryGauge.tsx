@@ -75,19 +75,19 @@ function useMachineMemory() {
       const own = await res.json();
       const kind: 'wsl' | 'server' = own.machine === 'wsl' ? 'wsl' : 'server';
       setMachines([
-        { id: kind === 'wsl' ? 'desktop' : 'server', label: kind === 'wsl' ? 'Desktop PC (WSL)' : 'Remote server', kind, reachable: true, memory: own },
-        ...(kind === 'wsl'
-          ? [{ id: 'server', label: 'Remote server', kind: 'server' as const, reachable: false, reason: 'Not connected yet' }]
-          : [{ id: 'desktop', label: 'Desktop PC (WSL)', kind: 'wsl' as const, reachable: false, reason: 'The desktop memory report is not connected yet.' }]),
+        { id: kind === 'wsl' ? 'desktop' : 'server', label: kind === 'wsl' ? 'Desktop PC (WSL)' : 'Server', kind, reachable: true, memory: own },
       ]);
       setError(false);
     } catch { setError(true); }
   }, []);
 
   useEffect(() => {
-    load();
-    const id = setInterval(load, 10_000);
-    return () => clearInterval(id);
+    const initial = setTimeout(() => { void load(); }, 0);
+    const id = setInterval(() => { void load(); }, 10_000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(id);
+    };
   }, [load]);
 
   return { machines, error };

@@ -1,6 +1,6 @@
 'use client';
 
-import { MCP_PAGE_NAME } from '@/lib/brand';
+import { MCP_PAGE_NAME, SHOW_ANDROID_STUDIO, SHOW_PA_SYSTEM } from '@/lib/brand';
 import React, { useRef, useCallback } from 'react';
 import {
   ChevronLeft, ChevronRight,
@@ -40,7 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'scheduled-jobs',  label: 'Scheduled Jobs',  icon: <Clock size={16} /> },
       { id: 'ai-tasks',        label: 'AI Tasks',         icon: <Cpu size={16} /> },
       { id: 'directory-sync',  label: 'Directory Sync',   icon: <FolderSync size={16} /> },
-      { id: 'android-studio',  label: 'Android Studio',   icon: <Smartphone size={16} /> },
+      ...(SHOW_ANDROID_STUDIO ? [{ id: 'android-studio' as const, label: 'Android Studio', icon: <Smartphone size={16} /> }] : []),
       { id: 'local-ai',        label: 'Local AI',         icon: <Brain size={16} /> },
     ],
   },
@@ -77,9 +77,9 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Personal',
-    items: [
-      { id: LIFE_ADMIN_ID, label: 'PA system', icon: <Inbox size={16} /> },
-    ],
+    items: SHOW_PA_SYSTEM
+      ? [{ id: LIFE_ADMIN_ID, label: 'PA system', icon: <Inbox size={16} /> }]
+      : [],
   },
   {
     label: 'Databases',
@@ -133,7 +133,7 @@ export function SystemsSidebar({
       aria-label="Systems navigation"
     >
       <nav ref={navRef} className="systems-sidebar__nav" onKeyDown={handleKeyDown}>
-        {NAV_GROUPS.map((group, gi) => (
+        {NAV_GROUPS.filter((group) => group.items.length > 0).map((group, gi) => (
           <div key={gi} className="systems-sidebar__group">
             {group.label && !collapsed && (
               <div className="systems-sidebar__group-label">{group.label}</div>

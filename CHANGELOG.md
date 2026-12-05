@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Header and Systems cleanup on fresh installs:** removed the fixed `SG-1` label under the logo in the top bar, hid **PA system**, **Android Studio**, and empty section headings from the Systems sidebar, and hid the **Desktop PC (WSL) memory** panel when no desktop helper is configured.
+
 ## [0.1.5] - 2026-12-05
 
 Sixth tester release. You can now download OpenFlow Desktop from inside OpenFlow, and the app can open an OpenFlow that you already have.
