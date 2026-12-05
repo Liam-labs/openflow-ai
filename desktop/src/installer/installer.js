@@ -5,8 +5,8 @@ const logLines = [];
 let warningText = '';
 
 function show(id) {
-  for (const section of ['choose', 'wsl', 'local', 'ask', 'working', 'ready']) $(section).hidden = section !== id;
-  if (id !== 'ask') $(`${id}-title`).focus();
+  for (const section of ['choose', 'existing', 'wsl', 'local', 'ask', 'working', 'ready']) $(section).hidden = section !== id;
+  if (id !== 'ask' && id !== 'existing') $(`${id}-title`).focus();
 }
 
 /** Everything before `key` is done, `key` is in progress. */
@@ -97,9 +97,25 @@ $('pick-local').addEventListener('click', async () => {
   void startLocal();
 });
 $('pick-server').addEventListener('click', () => { $('ask-back').hidden = false; show('ask'); $('server').focus(); });
+$('pick-existing').addEventListener('click', () => { $('existing-error').hidden = true; show('existing'); $('existing-url').focus(); });
 $('ask-back').addEventListener('click', () => show('choose'));
+$('existing-back').addEventListener('click', () => show('choose'));
 $('wsl-back').addEventListener('click', () => show('choose'));
 $('local-back').addEventListener('click', () => show('choose'));
+$('existing-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('existing-error').hidden = true;
+  $('existing-submit').disabled = true;
+  $('existing-submit').textContent = 'Checking…';
+  const result = await window.openflow.connectExisting($('existing-url').value).catch((error) => ({ ok: false, error: error.message }));
+  $('existing-submit').disabled = false;
+  $('existing-submit').textContent = 'Open OpenFlow';
+  if (!result.ok) {
+    $('existing-error').textContent = result.error;
+    $('existing-error').hidden = false;
+    $('existing-url').focus();
+  }
+});
 $('wsl-go').addEventListener('click', async () => {
   $('wsl-go').disabled = true;
   $('wsl-error').hidden = true;
@@ -110,5 +126,7 @@ $('wsl-go').addEventListener('click', async () => {
   $('wsl-error').hidden = false;
 });
 
-// Windows and Apple Silicon Macs offer both places. Elsewhere the app installs on a server only.
-void window.openflow.localState().then((state) => { if (state !== 'unsupported') show('choose'); });
+// Windows and Apple Silicon Macs offer local install too. Elsewhere, hide that choice.
+void window.openflow.localState().then((state) => {
+  if (state === 'unsupported') $('pick-local').hidden = true;
+});

@@ -35,7 +35,7 @@ export function createStore(dir) {
     server() {
       const data = read();
       const known = Object.keys(data.servers);
-      const id = data.server ?? (known.length === 1 ? known[0] : null);
+      const id = 'server' in data ? data.server : (known.length === 1 ? known[0] : null);
       if (!id) return null;
       const at = id.lastIndexOf(':');
       return { id, host: id.slice(0, at), port: Number(id.slice(at + 1)) };

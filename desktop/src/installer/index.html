@@ -9,11 +9,25 @@
 </head>
 <body>
   <main>
-    <section id="choose" aria-labelledby="choose-title" hidden>
+    <section id="choose" aria-labelledby="choose-title">
       <h1 id="choose-title" tabindex="-1">Where should OpenFlow run?</h1>
       <p class="lead">You can change this later from the OpenFlow menu.</p>
       <button id="pick-local" type="button" class="choice">On this computer<span>Everything it needs is inside this app. Nothing else to install.</span></button>
       <button id="pick-server" type="button" class="choice">On a server I rent<span>Always on, with its own web address. You need the server’s address and root password.</span></button>
+      <button id="pick-existing" type="button" class="choice">I already have OpenFlow<span>Open an OpenFlow that is already running on a server or on this computer.</span></button>
+    </section>
+
+    <section id="existing" aria-labelledby="existing-title" hidden>
+      <h1 id="existing-title" tabindex="-1">Open an existing OpenFlow</h1>
+      <p class="lead">Paste the web address you use to open OpenFlow in your browser.</p>
+      <form id="existing-form" novalidate>
+        <label for="existing-url">OpenFlow web address</label>
+        <input id="existing-url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://openflow.example.com" required>
+        <p id="existing-help" class="help">Remote servers must use https://. An OpenFlow on this computer can use http://localhost or http://127.0.0.1.</p>
+        <p id="existing-error" class="error" role="alert" hidden></p>
+        <button id="existing-submit" type="submit">Open OpenFlow</button>
+        <button id="existing-back" type="button" class="secondary">Back</button>
+      </form>
     </section>
 
     <section id="wsl" aria-labelledby="wsl-title" hidden>
@@ -38,7 +52,7 @@
       <button id="local-back" type="button" class="secondary" hidden>Back</button>
     </section>
 
-    <section id="ask" aria-labelledby="ask-title">
+    <section id="ask" aria-labelledby="ask-title" hidden>
       <h1 id="ask-title">Where is your VPS?</h1>
       <p class="lead">Your provider’s “your server is ready” email has both of these: the server’s IP address and the root password. The server needs Debian 12 or 13, or Ubuntu 22.04, 24.04 or 26.04.</p>
       <form id="form">
