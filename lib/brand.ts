@@ -7,3 +7,7 @@ export const PRODUCT_FULL_NAME = 'OpenFlow AI';
 export const MCP_PAGE_NAME = 'MCP servers';
 export const MCP_PAGE_HEADING = `${PRODUCT_NAME} MCP servers`;
 export const MCP_PAGE_SUB = 'The MCP servers your agents can use, with their connection status. Manage them here.';
+// Optional Systems sidebar items that only apply to builds with those features configured.
+// DevFlow sets these true in its own brand file; OpenFlow hides them for fresh installs.
+export const SHOW_PA_SYSTEM = false;
+export const SHOW_ANDROID_STUDIO = false;
