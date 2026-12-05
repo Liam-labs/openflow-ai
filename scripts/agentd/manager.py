@@ -30,8 +30,16 @@ from . import PROTOCOL, booking, codex_service, store, wrapper_processes
 from .ids import now_ms, ulid
 from . import goal
 from .dfbridge import Bridge, mark_inbox_read, mark_wrapper_state
-import skill_router_hint  # noqa: E402  (scripts/skill_router_hint.py: the one hint client every runtime shares; dfbridge puts scripts/ on the path)
-SkillHintClient = skill_router_hint.SkillHintClient
+try:
+    import skill_router_hint  # noqa: E402  (scripts/skill_router_hint.py: the one hint client every runtime shares; dfbridge puts scripts/ on the path)
+    SkillHintClient = skill_router_hint.SkillHintClient
+except ImportError:
+    class SkillHintClient:  # noqa: N801  (OpenFlow public repo has no skill-router hint client)
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def hint_for(self, _message_id):
+            return None
 from .dfincoming import Incoming, format_message, _wrapper, asks_reply, reply_channel
 from . import askcard
 from . import overnight
@@ -858,6 +866,8 @@ class Manager:
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         try:
             import etiquette_antigravity
+        except ImportError:
+            return
         finally:
             sys.path.pop(0)
         try:
