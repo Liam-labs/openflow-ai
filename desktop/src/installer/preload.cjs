@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('openflow', {
   onProgress: (listener) => { ipcRenderer.on('progress', (_event, update) => listener(update)); },
   openApp: () => ipcRenderer.invoke('open-app'),
   localState: () => ipcRenderer.invoke('local-state'),
+  localChoiceDescription: () => ipcRenderer.invoke('local-choice-description'),
   installWsl: () => ipcRenderer.invoke('local-install-wsl'),
   startLocal: () => ipcRenderer.invoke('local-start'),
   openLocal: () => ipcRenderer.invoke('open-local'),

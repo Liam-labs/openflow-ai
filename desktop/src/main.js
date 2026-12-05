@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { install } from './lib/install.js';
 import { createStore } from './lib/store.js';
 import { firstOpenUrl, localOrigin, siteOrigin } from './lib/result.js';
-import { findArchive, freePort, importSpace, installWsl, localState, removeTemporary, startSpace, stopSpace, waitReady } from './lib/local-wsl.js';
+import { ARCHIVE, findArchive, freePort, importSpace, installWsl, localChoiceDescription, localState, removeTemporary, startSpace, stopSpace, waitReady } from './lib/local-wsl.js';
 import { MAC_ARCHIVE, findMacArchive, macLocalState, prepareMacRuntime, removeMacTemporary, startMacApp, stopMacApp, unpackMacBundle } from './lib/local-mac.js';
 import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
@@ -226,6 +226,10 @@ handle('local-state', () => {
   if (isMacLocal()) return macLocalState({ dataDir: localData() });
   return 'unsupported';
 });
+handle('local-choice-description', () => localChoiceDescription({
+  resources: process.resourcesPath,
+  archive: isMacLocal() ? MAC_ARCHIVE : ARCHIVE,
+}));
 handle('local-install-wsl', async () => {
   try { await installWsl(); return { ok: true }; } catch (error) { return { ok: false, error: error.message }; }
 });

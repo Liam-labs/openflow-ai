@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARCHIVE, SPACE, findArchive, freePort, importSpace, installWsl, localState, startArgs, waitReady, wslText } from '../src/lib/local-wsl.js';
+import { ARCHIVE, LOCAL_CHOICE_BUNDLED, LOCAL_CHOICE_DOWNLOAD, SPACE, findArchive, freePort, hasBundledArchive, importSpace, installWsl, localChoiceDescription, localState, startArgs, waitReady, wslText } from '../src/lib/local-wsl.js';
 import { localOrigin, siteOrigin } from '../src/lib/result.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -102,4 +102,24 @@ test('only this computer’s own address may be plain http', () => {
   assert.equal(localOrigin('http://127.0.0.1:3002/setup'), 'http://127.0.0.1:3002');
   for (const bad of ['http://localhost:3000', 'http://192.168.1.5:3000', 'http://127.0.0.1', 'https://127.0.0.1:3000', 'http://u:p@127.0.0.1:3000']) assert.equal(localOrigin(bad), null, bad);
   assert.equal(siteOrigin('http://127.0.0.1:3002'), null);
+});
+
+test('first-screen local choice names the download and size when the archive is not bundled', async () => {
+  const withBundle = dir();
+  await import('node:fs').then(({ mkdirSync }) => mkdirSync(path.join(withBundle, 'bundle')));
+  writeFileSync(path.join(withBundle, 'bundle', ARCHIVE), 'x');
+
+  assert.equal(hasBundledArchive(withBundle), true);
+  assert.equal(localChoiceDescription({ resources: withBundle }), LOCAL_CHOICE_BUNDLED);
+
+  const withoutBundle = dir();
+  assert.equal(hasBundledArchive(withoutBundle), false);
+  const smallText = localChoiceDescription({ resources: withoutBundle });
+  assert.equal(smallText, LOCAL_CHOICE_DOWNLOAD);
+  assert.match(smallText, /download/i);
+  assert.match(smallText, /1\.1\s*GB/i);
+
+  // Default HTML copy matches the bundled sentence so the 1.2 GB build is unchanged.
+  const html = readFileSync(path.join(here, '../src/installer/index.html'), 'utf8');
+  assert.ok(html.includes(`<span id="pick-local-desc">${LOCAL_CHOICE_BUNDLED}</span>`));
 });

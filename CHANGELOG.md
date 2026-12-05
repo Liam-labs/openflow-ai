@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **OpenFlow Desktop small download first screen:** when the app does not bundle OpenFlow inside it (the small Windows download), the **On this computer** choice now states that it downloads OpenFlow first (about 1.1 GB) instead of claiming everything is already inside the app. The 1.2 GB installer keeps its existing text.
+
 ## [0.1.6] - 2026-12-05
 
 Seventh tester release. Windows now has a small download of OpenFlow Desktop, and the app can use the microphone at the address that you opened.
