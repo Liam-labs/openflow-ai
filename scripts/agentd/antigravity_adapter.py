@@ -482,6 +482,7 @@ class AntigravityAdapter(GrokAdapter):
     _held = ""
     BG_TURN_FLUSH_DELAY = 2.0       # seconds of quiet after agent_message_chunk while an open background tool holds session/prompt open
     _bg_flush = None
+    _bg_flushed = False
 
     def _open_tools_set(self):
         tools = getattr(self, "_open_tools", None)
@@ -495,10 +496,6 @@ class AntigravityAdapter(GrokAdapter):
         if handle is not None:
             handle.cancel()
             self._bg_flush = None
-
-    def _cancel_unprompted_flush(self):
-        super()._cancel_unprompted_flush()
-        self._cancel_bg_flush()
 
     def _schedule_bg_flush(self):
         self._cancel_bg_flush()
@@ -528,6 +525,7 @@ class AntigravityAdapter(GrokAdapter):
         for rec in self.tr.feed({"method": "_x.ai/session_notification", "params": {"update": {
                 "sessionUpdate": "turn_completed", "stop_reason": "end_turn", "usage": {}}}}):
             self._write(rec)
+        self._bg_flushed = True
 
     def _on_notification(self, msg):
         if msg.get("method") != "session/update":
@@ -536,6 +534,7 @@ class AntigravityAdapter(GrokAdapter):
         kind = up.get("sessionUpdate")
         if kind == "tool_call":
             self._cancel_bg_flush()
+            self._bg_flushed = False
             self._clear_partial()
             tid = up.get("toolCallId")
             if tid:
@@ -550,6 +549,7 @@ class AntigravityAdapter(GrokAdapter):
             return
         if kind == "agent_thought_chunk":
             self._cancel_bg_flush()
+            self._bg_flushed = False
             return
         if kind != "agent_message_chunk":
             return
@@ -612,6 +612,8 @@ class AntigravityAdapter(GrokAdapter):
     async def _prompt(self, text, _retry=False):
         await self._wait_history()
         self._cancel_unprompted_flush()
+        self._cancel_bg_flush()
+        self._bg_flushed = False
         if not _retry:
             self._retried = False                            # a new prompt from outside starts a fresh turn: its one retry is unspent
         self.running += 1
@@ -671,6 +673,10 @@ class AntigravityAdapter(GrokAdapter):
                 self.on_ok()
         except Exception as e:
             self._stream_end()
+            if isinstance(e, TimeoutError) and getattr(self, "_bg_flushed", False):
+                # A background tool (such as a long schedule timer) kept session/prompt open past the inactivity guard,
+                # but the closing reply and turn_completed were already flushed. Release the outer RPC without holding the seat.
+                return
             if text != "/compact" and not self.closed and not _retry and TRAJECTORY_NOT_FOUND.search(str(e)) and self._store() is not None:
                 try:
                     await self.reattach(self.thread_id, unusable=True)         # the recorded conversation is gone or unreadable by agy: skip the .db shortcut and move/start fresh
