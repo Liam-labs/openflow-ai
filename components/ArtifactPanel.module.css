@@ -80,6 +80,7 @@
  color:var(--d-artifact-action); font-size:12px; font-weight:650; text-align:start; overflow-wrap:anywhere;
 }
 .discuss svg { flex:none; }
+.sentNotice { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; color:var(--d-artifact-action); background:color-mix(in srgb,var(--d-artifact-action) 14%,transparent); border:1px solid color-mix(in srgb,var(--d-artifact-action) 30%,transparent); }
 @media (pointer:coarse), (max-width:767px) {
  .workspaceContent .discuss,.viewerStage .discuss { min-height:44px; }
 }
