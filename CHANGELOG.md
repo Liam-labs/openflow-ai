@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **OpenFlow Desktop, microphone access for the opened address:** the top page at your saved address can now use the microphone. The first time a page asks, the app shows one question (`Allow <address> to use the microphone?`) and saves your answer per address in `openflow.json`. Camera access, subframes, other addresses, and all other permissions stay refused. Choosing **Switch or install OpenFlow…** clears the saved microphone answer for the current address.
+
 ### Fixed
 
 - **Header and Systems cleanup on fresh installs:** removed the fixed `SG-1` label under the logo in the top bar, hid **PA system**, **Android Studio**, and empty section headings from the Systems sidebar, and hid the **Desktop PC (WSL) memory** panel when no desktop helper is configured.

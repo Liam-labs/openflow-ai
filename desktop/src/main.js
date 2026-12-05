@@ -16,6 +16,7 @@ import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 import { isTransientGateway, waitForSite } from './lib/site-loader.js';
 import { connectExisting, existingOrigin } from './lib/existing.js';
+import { createPermissionHandlers, originOf } from './lib/permissions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installerPage = path.join(here, 'installer', 'index.html');
@@ -55,12 +56,25 @@ function showSite(address) {
   siteWindow.webContents.on('will-redirect', guard);
   siteWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
   siteWindow.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
-  // Only copying to the clipboard is allowed.
-  const allowed = (permission) => permission === 'clipboard-sanitized-write';
   const own = siteSession();
-  own.setPermissionRequestHandler((_contents, permission, done) => done(allowed(permission)));
-  own.setPermissionCheckHandler((_contents, permission) => allowed(permission));
   const window = siteWindow;
+  const permissions = createPermissionHandlers({
+    allowedOrigin: origin,
+    store,
+    ask: async (target) => {
+      if (window.isDestroyed()) return null;
+      const { response } = await dialog.showMessageBox(window, {
+        type: 'question',
+        message: `Allow ${target} to use the microphone?`,
+        buttons: ['Yes', 'No'],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      return window.isDestroyed() ? null : response === 0;
+    },
+  });
+  own.setPermissionRequestHandler(permissions.request);
+  own.setPermissionCheckHandler(permissions.check);
   const controller = new AbortController();
   siteWindow.on('closed', () => {
     controller.abort();
@@ -282,7 +296,7 @@ function buildMenu() {
       { label: 'Open in browser', click: () => { const url = site(); if (url) void lookUp(url).then(({ address }) => openOutside(address)); } },
       { label: 'Open in this app', click: () => { const url = site(); if (url) void openSaved(url); else showInstaller(); } },
       { type: 'separator' },
-      { label: 'Switch or install OpenFlow…', click: showInstaller },
+      { label: 'Switch or install OpenFlow…', click: () => { const current = originOf(site()); if (current) store.clearMicrophone(current); showInstaller(); } },
       ...(process.platform === 'darwin' ? [] : [{ role: 'quit' }]),
     ] },
     { role: 'editMenu' },

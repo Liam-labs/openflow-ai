@@ -44,5 +44,21 @@ export function createStore(dir) {
     /** OpenFlow on this computer: its port, or null. */
     localPort: () => read().local?.port ?? null,
     saveLocal(port) { write({ ...read(), url: `http://127.0.0.1:${port}`, server: null, local: { port } }); },
+    /** Saved microphone choice for an address origin: true, false, or null if not answered yet. */
+    microphone(origin) {
+      const value = read().microphone?.[origin];
+      return typeof value === 'boolean' ? value : null;
+    },
+    saveMicrophone(origin, allowed) {
+      const data = read();
+      data.microphone = { ...(data.microphone ?? {}), [origin]: Boolean(allowed) };
+      write(data);
+    },
+    clearMicrophone(origin) {
+      const data = read();
+      if (!data.microphone || !(origin in data.microphone)) return;
+      delete data.microphone[origin];
+      write(data);
+    },
   };
 }
