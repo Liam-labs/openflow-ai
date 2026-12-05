@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight,
   LayoutGrid, Server, Activity, Clock, Cpu,
   Shield, Database, Network, HeartPulse, ScrollText,
-  Link2, Layers, Puzzle, Brain, HardDrive, FolderSync, Smartphone, ShieldCheck, Inbox, PowerOff, Palette,
+  Link2, Layers, Puzzle, Brain, HardDrive, FolderSync, Smartphone, ShieldCheck, Inbox, PowerOff, Palette, Sparkles,
 } from 'lucide-react';
 import type { SystemsNavState, SystemsSection } from './systems-types';
 
