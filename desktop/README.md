@@ -17,6 +17,22 @@ Press **On this computer**. OpenFlow is inside the app, so there is nothing else
 2. Watch the steps tick off.
 3. Press **Open** and choose your own password.
 
+## An OpenFlow that you already have
+
+1. Press **I already have OpenFlow**.
+2. Paste the web address of your OpenFlow, for example `https://openflow.example.com`.
+3. Press **Open OpenFlow** and sign in.
+
+The app checks that the address answers as OpenFlow, saves it, and opens it at once at the next start. It installs nothing, asks for no server password and saves no SSH key.
+
+The address must start with `https://`. An OpenFlow on this computer can use `http://localhost` or `http://127.0.0.1`.
+
+Inside OpenFlow, the settings menu has a **Desktop app** entry. It shows your OpenFlow's web address with a **Copy** button.
+
+To use another address, choose **Switch or install OpenFlow…** in the **OpenFlow** menu.
+
+Press F11 on Windows, or Control+Command+F on a Mac, for full screen.
+
 ## What it does with the root password
 
 It uses the password for one connection. It makes a new SSH key, saves it on your computer, puts the public half on the server, and logs in again with the key alone. It then installs OpenFlow. Only when the install has worked does it turn off password login. If the install fails or the key does not work, password login stays on. The password is never saved.

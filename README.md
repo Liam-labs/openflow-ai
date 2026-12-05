@@ -21,8 +21,11 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 
 - **On this computer** (Windows, and a Mac with an Apple chip): OpenFlow is inside the app. The app unpacks it and opens it, with nothing else to install. On Windows it goes into its own WSL space.
 - **On a server I rent** (Windows and Mac): the app installs OpenFlow on a Linux server that you rent, then opens it.
+- **I already have OpenFlow** (Windows and Mac): paste the web address of your OpenFlow. The app opens it in its own window and installs nothing.
 
 Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file. You do not need a GitHub account.
+
+If you already use OpenFlow in a browser, open its settings menu and press **Desktop app**. The entry has a **Download** button for the same version.
 
 | Your computer | File | First open |
 |---|---|---|
