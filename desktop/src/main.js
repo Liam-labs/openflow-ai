@@ -15,6 +15,7 @@ import { MAC_ARCHIVE, findMacArchive, macLocalState, prepareMacRuntime, removeMa
 import { isSameSite } from './lib/window-rules.js';
 import { entryAddress, isRefusedCode } from './lib/setup-code.js';
 import { isTransientGateway, waitForSite } from './lib/site-loader.js';
+import { connectExisting, existingOrigin } from './lib/existing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installerPage = path.join(here, 'installer', 'index.html');
@@ -41,7 +42,7 @@ function showInstaller() {
 }
 
 function showSite(address) {
-  const origin = siteOrigin(address) ?? localOrigin(address);
+  const origin = existingOrigin(address) ?? siteOrigin(address) ?? localOrigin(address);
   if (!origin) return showInstaller();
   siteWindow?.destroy();
   siteWindow = new BrowserWindow({
@@ -253,6 +254,25 @@ handle('open-app', () => {
   installerWindow?.close();
 });
 handle('open-link', () => { if (finished) openOutside(firstOpenUrl(finished)); });
+handle('connect-existing', async (_event, address) => {
+  if (busy) return { ok: false, error: 'An install is already running.' };
+  busy = true;
+  try {
+    const result = await connectExisting({
+      address: String(address),
+      store,
+      fetchPage: (url, options) => siteSession().fetch(url, options),
+    });
+    if (!result.ok) return result;
+    showSite(result.origin);
+    installerWindow?.close();
+    return { ok: true, origin: result.origin };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  } finally {
+    busy = false;
+  }
+});
 
 function buildMenu() {
   const site = () => store.url();
@@ -262,7 +282,7 @@ function buildMenu() {
       { label: 'Open in browser', click: () => { const url = site(); if (url) void lookUp(url).then(({ address }) => openOutside(address)); } },
       { label: 'Open in this app', click: () => { const url = site(); if (url) void openSaved(url); else showInstaller(); } },
       { type: 'separator' },
-      { label: 'Install on a server…', click: showInstaller },
+      { label: 'Switch or install OpenFlow…', click: showInstaller },
       ...(process.platform === 'darwin' ? [] : [{ role: 'quit' }]),
     ] },
     { role: 'editMenu' },

@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **OpenFlow Desktop, open an existing OpenFlow:** the desktop app's first screen now includes **I already have OpenFlow**. Paste your OpenFlow web address (`https://` for a remote server, or `http://localhost` / `http://127.0.0.1` on this computer), and the app checks that it answers as OpenFlow, saves it with no SSH key, and opens it in its own window.
+
 ### Improved
 
 - **Server terminal install, one-click setup link:** when `install.sh --server` runs in an interactive terminal, the final `Next:` line now includes `#code=<setupCode>` so clicking it fills in the setup code automatically and asks only for a password (OpenFlow Desktop still keeps the code out of its log viewer and opens `#code=` itself).

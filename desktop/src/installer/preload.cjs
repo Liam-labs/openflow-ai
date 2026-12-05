@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('openflow', {
   startLocal: () => ipcRenderer.invoke('local-start'),
   openLocal: () => ipcRenderer.invoke('open-local'),
   openLink: () => ipcRenderer.invoke('open-link'),
+  connectExisting: (address) => ipcRenderer.invoke('connect-existing', address),
 });
