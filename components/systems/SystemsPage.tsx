@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   LayoutGrid, Server, Activity, Clock, Cpu, Shield, Database,
-  Network, Link2, Layers, Puzzle, AlertCircle, HeartPulse, ScrollText, Menu, Brain, HardDrive, FolderSync, Smartphone, ShieldCheck, PowerOff, Palette,
+  Network, Link2, Layers, Puzzle, AlertCircle, HeartPulse, ScrollText, Menu, Brain, HardDrive, FolderSync, Smartphone, ShieldCheck, PowerOff, Palette, Sparkles,
 } from 'lucide-react';
 import { SupabaseSection } from './SupabaseSection';
 import { SystemsSidebar } from './SystemsSidebar';
