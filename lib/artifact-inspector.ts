@@ -44,8 +44,10 @@ export const INSPECTOR_SCRIPT = `(function (win, doc) {
   function place(d, el) {
     if (!el || el.nodeType !== 1) { d.style.display = 'none'; return; }
     var r = el.getBoundingClientRect();
+    var z = zoom || 1;
     d.style.display = 'block';
-    d.style.left = r.left + 'px'; d.style.top = r.top + 'px'; d.style.width = r.width + 'px'; d.style.height = r.height + 'px';
+    d.style.left = (r.left / z) + 'px'; d.style.top = (r.top / z) + 'px'; d.style.width = (r.width / z) + 'px'; d.style.height = (r.height / z) + 'px';
+    d.style.borderWidth = (2 / z) + 'px';
   }
   function esc(s) { return win.CSS && win.CSS.escape ? win.CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\\\$&'); }
   function attrVal(s) { return String(s).replace(/\\\\/g, '\\\\\\\\').replace(/"/g, '\\\\"'); }
@@ -144,11 +146,12 @@ export const INSPECTOR_SCRIPT = `(function (win, doc) {
     var el = doc.scrollingElement || doc.documentElement, r = z / zoom, sl = el.scrollLeft, st = el.scrollTop;
     doc.documentElement.style.zoom = z === 1 ? '' : String(z);
     el.scrollLeft = (sl + mx) * r - mx; el.scrollTop = (st + my) * r - my;
-    zoom = z; send({ type: 'zoomed', value: z });
+    zoom = z; if (pinned.length) syncPins(); send({ type: 'zoomed', value: z });
   }
   // A page made for a desktop is shown whole on a phone: zoomed out until its width fits. Reset returns to this fit. Wide screens are left alone.
   function fit() {
     zoom = 1; doc.documentElement.style.zoom = '';
+    if (pinned.length) syncPins();
     if (win.innerWidth > 800) { send({ type: 'zoomed', value: 1 }); return; }
     var w = doc.documentElement.scrollWidth, v = win.innerWidth;
     if (w > v + 2) setZoom(Math.max(0.3, v / w), 0, 0); else send({ type: 'zoomed', value: 1 });
