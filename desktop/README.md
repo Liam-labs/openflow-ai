@@ -31,6 +31,19 @@ Inside OpenFlow, the settings menu has a **Desktop app** entry. It shows your Op
 
 To use another address, choose **Switch or install OpenFlow…** in the **OpenFlow** menu.
 
+### The microphone
+
+A page at the address that you opened can use the microphone. This makes voice features work in the app window.
+
+1. The first time a page asks for the microphone, the app shows one question: "Allow *address* to use the microphone?"
+2. Press **Yes** or **No**. The app saves your answer for that address and does not ask again.
+
+The app refuses the camera. It refuses every other address, and every frame inside the page.
+
+To change your answer, choose **Switch or install OpenFlow…** in the **OpenFlow** menu, then open the address again. The app asks the question again.
+
+On Windows, check **Settings > Privacy & security > Microphone** if the app gets no sound after you answer **Yes**. The switch for desktop apps must be on.
+
 Press F11 on Windows, or Control+Command+F on a Mac, for full screen.
 
 ## What it does with the root password

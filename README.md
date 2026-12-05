@@ -23,13 +23,14 @@ Website: [openflow-ai.com](https://openflow-ai.com)
 - **On a server I rent** (Windows and Mac): the app installs OpenFlow on a Linux server that you rent, then opens it.
 - **I already have OpenFlow** (Windows and Mac): paste the web address of your OpenFlow. The app opens it in its own window and installs nothing.
 
-Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file. You do not need a GitHub account.
+Open the [latest release](https://github.com/Liam-labs/openflow-ai/releases/latest) and download one file from the table. You do not need a GitHub account.
 
-If you already use OpenFlow in a browser, open its settings menu and press **Desktop app**. The entry has a **Download** button for the same version.
+If you already use OpenFlow in a browser, open its settings menu and press **Desktop app**. The entry has a **Download** button. On Windows the button gives the newest small download. On a Mac it gives the download of the same version as your OpenFlow.
 
 | Your computer | File | First open |
 |---|---|---|
-| Windows | The `.exe` file. It is about 1.2 GB, because OpenFlow is inside it. | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Windows, to run OpenFlow on this computer | `OpenFlow-Setup-<version>.exe`. It is about 1.2 GB, because OpenFlow is inside it. | If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Windows, to open an OpenFlow that you already have | `OpenFlow-Window-Setup.exe`. It is about 120 MB, because OpenFlow is not inside it. | Windows shows the same warning. Press **More info**, then **Run anyway**. |
 | Mac with an Apple chip (M1 or newer) | The `.dmg` file. It is about 760 MB, because OpenFlow is inside it. | Drag OpenFlow to Applications and open it. macOS blocks it the first time. Go to **System Settings > Privacy & Security** and press **Open Anyway**. |
 
 Windows and macOS show these warnings because the files are not code-signed yet.
