@@ -7,6 +7,7 @@ All notable changes to OpenFlow are recorded in this file.
 ### Added
 
 - **OpenFlow Desktop, open an existing OpenFlow:** the desktop app's first screen now includes **I already have OpenFlow**. Paste your OpenFlow web address (`https://` for a remote server, or `http://localhost` / `http://127.0.0.1` on this computer), and the app checks that it answers as OpenFlow, saves it with no SSH key, and opens it in its own window.
+- **Settings menu, Desktop app download:** **Operations → Settings** now includes a **Desktop app** entry showing the running version, a Download button for your system (with the other system's link below it, or a plain browser note on Linux), fallback to the latest release page when a build has no matching release, and clear notes for unsigned-app warnings.
 
 ### Improved
 
