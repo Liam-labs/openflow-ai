@@ -8,7 +8,7 @@ All notable changes to OpenFlow are recorded in this file.
 
 Sixth tester release. You can now download OpenFlow Desktop from inside OpenFlow, and the app can open an OpenFlow that you already have.
 
-Before this release we ran the new **I already have OpenFlow** choice on a Windows 11 computer, with a test build of the app. No person has yet pressed the new **Download** button in a released OpenFlow. "Known limits" says what no person has run yet.
+Before this release we ran the new **I already have OpenFlow** choice on a Windows 11 computer, with a test build of the app. On 5 December, after the release, we tested the new **Desktop app** entry on a Windows 11 computer with the released v0.1.5, and the test passed. "Known limits" says what that test did not cover and what no person has run yet.
 
 ### Added
 
@@ -44,7 +44,11 @@ Before this release we ran the new **I already have OpenFlow** choice on a Windo
 - **OpenFlow Desktop:**
   - Our test finished a run with real agents from the v0.1.4 Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
   - **I already have OpenFlow** is new. Before this release, our tester ran it on a Windows 11 computer with a test build of the app. The app refused a plain `http://` address on the internet. It opened a real server's address, and it opened that address again by itself at the next start. No person has run this choice on a Mac.
-  - **Download from inside OpenFlow** is new. Automated tests check the download links. No person has yet pressed **Download** in a released OpenFlow. We run that test on Windows 11 after this release, and we will add the result to the release page.
+  - **Download from inside OpenFlow** is new. On 5 December, after this release, our tester ran it on a Windows 11 computer with the released v0.1.5, and it passed.
+    - In Chrome, the **Desktop app** entry showed v0.1.5. Its **Download for Windows** button pointed at the v0.1.5 Windows installer.
+    - The test downloaded the installer from that link and installed it in 27 seconds.
+    - In the app, **I already have OpenFlow** opened the pasted address. The tester signed in. F11 switched the window to full screen and back.
+    - That test has three limits. First, our test tools read the link from the button and installed the app without the install screens. So no person has pressed the button by hand, and nobody has clicked through the Windows "not code-signed" warning for v0.1.5. Second, the OpenFlow in the test ran on the same computer as the app. The test before the release opened a real server's address. Third, no person has run the Mac download.
   - The **Download** button gives the full download, with OpenFlow inside it. A smaller download that holds only the window does not exist yet.
   - The Windows download is about 1.2 GB and the Mac download is about 760 MB, because OpenFlow is inside them.
   - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
