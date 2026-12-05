@@ -134,13 +134,13 @@ export function DesktopAppModal({ onClose }: DesktopAppModalProps) {
                   <Download className="w-4 h-4" />
                   {plan.primary.label}
                 </a>
-                {plan.usingLatestFallback ? (
-                  <p className="text-[11px] text-white/50">
-                    No matching release exists for this build, so this opens the latest release page on GitHub.
-                  </p>
-                ) : plan.primary.fileName ? (
+                {plan.primary.fileName ? (
                   <p className="text-[11px] text-white/45 font-mono truncate">
                     {plan.primary.fileName}
+                  </p>
+                ) : plan.usingLatestFallback ? (
+                  <p className="text-[11px] text-white/50">
+                    No matching release exists for this build, so this opens the latest release page on GitHub.
                   </p>
                 ) : null}
               </div>

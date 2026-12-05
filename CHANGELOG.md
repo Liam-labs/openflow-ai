@@ -4,6 +4,10 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Small Windows desktop download (`OpenFlow-Window-Setup.exe`):** each release now attaches the small Windows installer (about 120 MB, without OpenFlow packed inside) as `OpenFlow-Window-Setup.exe`, and **Operations → Settings → Desktop app** links **Download for Windows** directly to the newest small download (including on unversioned builds such as DevFlow).
+
 ### Fixed
 
 - **Header and Systems cleanup on fresh installs:** removed the fixed `SG-1` label under the logo in the top bar, hid **PA system**, **Android Studio**, and empty section headings from the Systems sidebar, and hid the **Desktop PC (WSL) memory** panel when no desktop helper is configured.
