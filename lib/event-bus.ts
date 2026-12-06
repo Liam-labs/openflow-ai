@@ -210,6 +210,7 @@ class SSEEventBus extends EventEmitter {
   private clientCount = 0;
   private recentEvents: SSEEvent[] = [];
   private readonly maxRecentEvents = 100; // Buffer for reconnection replay
+  private collabSubscribers = new Map<string, number>();
 
   constructor() {
     super();
@@ -323,6 +324,28 @@ class SSEEventBus extends EventEmitter {
 
   getMaxBufferSize(): number {
     return this.maxRecentEvents;
+  }
+
+  /**
+   * Track active collab SSE subscribers by channelId + participantId so wake redelivery
+   * can emit immediately once a woken seat's event stream attaches instead of sleeping blindly.
+   */
+  noteCollabSubscriber(channelId: string, participantId: string): void {
+    const key = `${channelId}:${participantId}`;
+    this.collabSubscribers.set(key, (this.collabSubscribers.get(key) ?? 0) + 1);
+    this.emit('collab:subscribed', { channelId, participantId });
+  }
+
+  removeCollabSubscriber(channelId: string, participantId: string): void {
+    const key = `${channelId}:${participantId}`;
+    const count = this.collabSubscribers.get(key);
+    if (count === undefined) return;
+    if (count <= 1) this.collabSubscribers.delete(key);
+    else this.collabSubscribers.set(key, count - 1);
+  }
+
+  hasCollabSubscriber(channelId: string, participantId: string): boolean {
+    return (this.collabSubscribers.get(`${channelId}:${participantId}`) ?? 0) > 0;
   }
 }
 
