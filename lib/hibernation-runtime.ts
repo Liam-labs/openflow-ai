@@ -24,6 +24,7 @@ import { agentdCall } from '@/lib/agentd-client';
 import { nativeRuntimeOf, proveAntigravity, recordedConversation, withRecordedConversation, type ConversationCheck } from '@/lib/native-conversation';
 import { idleSleepEnabled } from '@/lib/hibernation-idle';
 import { taskBlocker } from '@/lib/task-wait-text';
+import { isLoginBroken } from '@/lib/wake-on-mention';
 import {
   isTeamLeadSeat, SLEEP_BLOCK_TEXT, channelMinutesOf, sleepBlocker, scheduledWakeInTranscript, backgroundJobInTranscript,
   codexBackgroundJobInTranscript, idleMinutesFor, type SleepBlock, type SleepFacts,
@@ -88,6 +89,11 @@ export async function checkSession(agent: AgentRosterEntry, opts: { authoritativ
     const host = agent.managerHost ?? recordedConversation(agent, 'antigravity')?.host;
     return proveAntigravity(agent, async id => agentdCall<ConversationCheck>('conversation.check', { runtime: 'antigravity', id }, { host }), opts.authoritativeId);
   }
+  if (agent.agentType === 'grok') {
+    const id = (opts.authoritativeId || recordedSessionId(agent) || '').trim();
+    if (!id) return { ok: false, reason: 'no Grok conversation id is recorded for it, so a later wake could not resume its summary' };
+    return { ok: true, sessionId: id };
+  }
   const source = await chooseAgentStreamSource(agent).catch(() => null);
   const ids: string[] = [];
   const add = (id: string | null) => { if (id && !ids.includes(id)) ids.push(id); };
@@ -135,6 +141,23 @@ export async function proveConversation(agent: AgentRosterEntry): Promise<{ ok: 
   return session.ok ? session : { ok: false, code: 'no-session', reason: session.reason };
 }
 
+/** True only while a harness login/limit badge is still active for this seat's current runtime.
+ *  Expired limit_reached badges (resetsAt <= nowMs) or badges left over from a different runtime
+ *  (e.g. a claude@desktop badge on a seat now running antigravity) must not block hibernation forever. */
+export function hasActiveHarnessHealth(
+  agent: Pick<AgentRosterEntry, 'agentType' | 'harnessHealth'>,
+  nowMs: number,
+): boolean {
+  const h = agent.harnessHealth;
+  if (!h || !isLoginBroken(h, false, nowMs)) return false;
+  const runtime = agent.agentType ?? 'claude';
+  const cred = (h.credentialId ?? '').toLowerCase();
+  if (cred.startsWith('claude@') && runtime !== 'claude') return false;
+  if (cred.startsWith('codex@') && runtime !== 'codex') return false;
+  if (cred.startsWith('antigravity@') && runtime !== 'antigravity') return false;
+  return true;
+}
+
 /** Everything the rules need to know about one seat right now. A check that cannot run is `null`, and null blocks the sleep. */
 export async function gatherFacts(channel: CollabChannel, agent: AgentRosterEntry, nowMs = Date.now()): Promise<SleepFacts> {
   const participant = channel.participants.find(p => p.id === agent.participantId);
@@ -143,7 +166,7 @@ export async function gatherFacts(channel: CollabChannel, agent: AgentRosterEntr
     status: agent.status, agentType: agent.agentType ?? 'claude', spawnMode: agent.spawnMode, runtime: agent.runtime, managerSeatId: agent.managerSeatId, neverSleep: agent.neverSleep,
     isTeamLead: isTeamLead(channel, agent), channelMinutes: channelMinutesOf(channel.settings?.hibernateAfterMinutes),
     activity: activity.state, idleMs: activity.idleSeconds === null ? null : activity.idleSeconds * 1000,
-    signInInProgress: !!agent.harnessHealth,
+    signInInProgress: hasActiveHarnessHealth(agent, nowMs),
   };
   let openQuestion = false;
   try {
@@ -163,9 +186,9 @@ export async function gatherFacts(channel: CollabChannel, agent: AgentRosterEntr
       return Number.isFinite(updatedMs) && (nowMs - updatedMs) < freshWindowMs;
     });
   } catch { inProgressWork = true; }
-  // An Antigravity seat has no Claude transcript and no background-job or scheduled-wake tool to read. Whether it holds a live tool or an approval is decided by the
-  // manager in the same step as the stop (it refuses unless the seat is idle), so these two facts are plain 'no' for it, never 'could not check'.
-  if (base.agentType === 'antigravity') return { ...base, openQuestion, inProgressWork, backgroundJob: false, scheduledWake: false };
+  // Antigravity and Grok ACP seats have no Claude/Codex transcript and no background-job or scheduled-wake tool to read. Whether they hold a live tool or an approval is decided by the
+  // manager in the same step as the stop (it refuses unless the seat is idle), so these two facts are plain 'no' for them, never 'could not check'.
+  if (base.agentType === 'antigravity' || base.agentType === 'grok') return { ...base, openQuestion, inProgressWork, backgroundJob: false, scheduledWake: false };
   const tail = await transcriptTail(agent);
   const codex = base.agentType === 'codex';   // a Codex rollout has its own job format and no scheduled-wake tool (H12)
   return {
