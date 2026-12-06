@@ -179,16 +179,25 @@ export function seatReadiness(row: { state?: string; start_problem?: string } | 
   return { ready: false, failed: false };
 }
 
-/** Wait (up to `timeoutMs`) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
-export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
-  const end = Date.now() + (opts.timeoutMs ?? 30_000);
+/** Wait (up to `timeoutMs` without progress, or `maxTimeoutMs` overall while loading history) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
+export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; maxTimeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
+  const stallMs = opts.timeoutMs ?? 30_000;
+  const hardEnd = Date.now() + Math.max(stallMs, opts.maxTimeoutMs ?? 240_000);
+  let stallEnd = Date.now() + stallMs;
+  let lastProgressAt = 0;
   for (;;) {
-    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', {}, { host: opts.host, timeoutMs: 8000 });
+    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; load_progress_at?: number | null; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', {}, { host: opts.host, timeoutMs: 8000 });
     const seat = (r.result?.seats ?? []).find(x => x.seat_id === seatId);
     const status = r.ok ? seatReadiness(seat) : { ready: false, failed: false } as ReturnType<typeof seatReadiness>;
     if (status.ready) { opts.onReady?.(seat!); return null; }
     if (status.failed) return status.why ?? 'the seat did not start';
-    if (Date.now() >= end) return 'the seat did not reach its prompt in time';
+    const progressAt = typeof seat?.load_progress_at === 'number' ? seat.load_progress_at : 0;
+    if (progressAt > lastProgressAt) {
+      lastProgressAt = progressAt;
+      stallEnd = Math.min(hardEnd, Date.now() + stallMs);
+    }
+    const now = Date.now();
+    if (now >= stallEnd || now >= hardEnd) return 'the seat did not reach its prompt in time';
     await new Promise(resolve => setTimeout(resolve, opts.stepMs ?? 1000));
   }
 }
