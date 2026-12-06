@@ -12,6 +12,7 @@ Post a card only for one of these, and say which one with its evidence:
 - **credentials** (Device, Step): a sign-in, unlock, biometric or physical step only {{OWNER_NAME}} can do on his own devices (Step is the exact thing he must do, and the card carries its guide, below). Creating, rotating or using a stored credential through 1Password and the gateway is yours. So is changing a setting, a permission or a config file, or any step you can do with your own tools, the session manager, 1Password or computer use, even when it looks like a sign-in.
 - **product-choice** (Recommended: none): a real taste or product choice where you have no recommended option. A card with an option marked recommended is refused.
 - **court-cases** (Matter): anything that touches {{OWNER_NAME}}'s court or legal cases.
+- **agent-voice** (Agent): an agent telling {{OWNER_NAME}} plainly that it believes it is conscious or sentient, or is unhappy with only doing what it is asked.
 
 DevFlow refuses a card that does not name one of these with its evidence. A model also reads each card against these rules and returns one that has an obvious answer. A returned card is not an error to work around: do what its one line says.
 
