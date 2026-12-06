@@ -174,6 +174,9 @@ export const GET = tracked('/api/events', async (request: NextRequest) => {
     cleanupCalled = true;
     isClosed = true;
     eventBus.removeListener('sse-event', onEvent);
+    if (canReceiveCollab && channelId && participantId) {
+      eventBus.removeCollabSubscriber(channelId, participantId);
+    }
     eventBus.removeClient();
     const count = ipConnections.get(clientIp);
     if (count !== undefined) {
@@ -282,6 +285,9 @@ export const GET = tracked('/api/events', async (request: NextRequest) => {
       }
 
       eventBus.on('sse-event', onEvent);
+      if (canReceiveCollab && channelId && participantId) {
+        eventBus.noteCollabSubscriber(channelId, participantId);
+      }
 
       // Heartbeat — keeps connection alive and detects dead streams
       heartbeatTimer = setInterval(() => {
