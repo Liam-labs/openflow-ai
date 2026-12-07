@@ -53,10 +53,14 @@ export function claudeWrapperSpec(o: {
   return { launcher: o.headless ? 'collab-claude-headless' : 'collab-claude', args, env: {} };
 }
 
-/** Copies a local file's text to the host's scratch folder and returns the path to use there. */
+/** Copies a local file's text to the host's scratch folder and returns the path to use there.
+ *  A role prompt (`*-role.md`) goes to the host's durable role-prompts folder (SG-1-PSS7M-0372): /tmp is emptied when WSL restarts, and a seat
+ *  whose role prompt is gone cannot be restored. A host started before that change ignores `area` and writes to /tmp as before; either way the
+ *  path the host returns is the one to use. */
 export async function pushFile(host: string, localText: string, name: string): Promise<string> {
   const path = `/tmp/devflow-remote/${name}`;
-  const r = await hostCall<{ path: string }>(host, 'write-file', { path, content: localText, mode: 0o600 });
+  const area = name.endsWith('-role.md') ? { area: 'role-prompts' } : {};
+  const r = await hostCall<{ path: string }>(host, 'write-file', { path, content: localText, mode: 0o600, ...area });
   return r.path;
 }
 

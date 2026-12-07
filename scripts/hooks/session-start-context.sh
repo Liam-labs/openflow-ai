@@ -60,7 +60,24 @@ fi
 
 section "Accounting Notes (read first)" "${AGENT_DIR}/AccountingNotes.md" 200 7000
 section "Agent Expertise" "${AGENT_DIR}/Expertise.md" 200 2200
-section "System Ownership" "${AGENT_DIR}/SystemOwnership.json" 120 700
+
+AGENT_NAME="${DEVFLOW_AGENT_NAME:-}"
+if [ -z "$AGENT_NAME" ]; then
+    AGENT_NAME=$(basename "$AGENT_DIR")
+    AGENT_NAME="${AGENT_NAME#agent-}"
+fi
+if [ -n "$AGENT_NAME" ]; then
+    OWNED_SYSTEMS=$(portable_timeout 5 python3 "${DEVFLOW_HOME:-$HOME/DevFlow}/scripts/devflow-owner" --mine "$AGENT_NAME" 2>/dev/null || true)
+    if [ -n "${OWNED_SYSTEMS//[[:space:]]/}" ] && [[ "$OWNED_SYSTEMS" != No\ systems\ owned\ by* ]]; then
+        if [ "${#OWNED_SYSTEMS}" -gt 700 ]; then
+            OWNED_SYSTEMS="${OWNED_SYSTEMS:0:700}"
+            OWNED_SYSTEMS="${OWNED_SYSTEMS%$'\n'*}"
+            OWNED_SYSTEMS+=$'\n'"[… truncated — run devflow-owner --mine ${AGENT_NAME} for the rest]"
+        fi
+        emit_header
+        printf '\n---\n\n# Systems You Own\n\n%s\n' "$OWNED_SYSTEMS"
+    fi
+fi
 
 
 exit 0
