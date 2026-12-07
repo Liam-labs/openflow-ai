@@ -3,9 +3,10 @@
 Load only enough context to act reliably:
 
 1. Read the personality, role, workspace, and shared operating agreement.
-2. Read persistent `{{AGENT_MEMORY_PATH}}`,
-   `{{AGENT_DIR}}/Expertise.md`, and `{{AGENT_DIR}}/SystemOwnership.json` when
-   present. These are required operational context, not optional archives.
+2. Read persistent `{{AGENT_MEMORY_PATH}}` and `{{AGENT_DIR}}/Expertise.md`
+   when present, and check the systems you own from the owner table
+   (`devflow-owner --mine {{AGENT_NAME}}`, preloaded at startup). These are
+   required operational context, not optional archives.
 3. Read `CLAUDE.md` and `PROJECT.md` before project changes.
 4. Continue from the manager’s recovered conversation and the current task record. Check the recorded outcome if recovery reports reduced context or refuses.
 

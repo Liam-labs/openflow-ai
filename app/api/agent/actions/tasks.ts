@@ -47,11 +47,14 @@ async function verifyChannelMembership(channelId: string, participantId: string)
   const channelsData = await readJsonFile<CollabChannelsData>(CHANNELS_PATH, DEFAULT_CHANNELS_DATA);
   const channel = channelsData.channels.find(c => c.id === channelId);
   if (!channel) {
-    throw new Error('Channel not found');
+    throw Object.assign(new Error('Channel not found'), { statusCode: 404, code: 'NOT_FOUND' });
   }
   const participant = channel.participants.find(p => p.id === participantId);
   if (!participant) {
-    throw new Error('Participant is not a member of this channel');
+    throw Object.assign(new Error('Participant is not a member of this channel'), {
+      statusCode: 403,
+      code: 'AUTH_INSUFFICIENT',
+    });
   }
 }
 
@@ -429,7 +432,10 @@ export async function unclaim(
 
     // Only allow unclaim if the participant is the assignee
     if (task.assigneeId !== participantId) {
-      throw new Error('Only the assigned participant can unclaim this task');
+      throw Object.assign(new Error('Only the assigned participant can unclaim this task'), {
+        statusCode: 403,
+        code: 'AUTH_INSUFFICIENT',
+      });
     }
 
     const now = new Date().toISOString();
