@@ -17,10 +17,10 @@ export const TEAM_LEAD_ROLE_ID = '04eecdef-cc15-44f6-9d8c-366774c2a466';
 export const isTeamLeadSeat = (channel: { teamLeadId?: string }, agent: { roleId?: string; participantId: string }): boolean =>
   channel.teamLeadId ? channel.teamLeadId === agent.participantId : agent.roleId === TEAM_LEAD_ROLE_ID;
 
-/** A channel lead sleeps after this much quiet (1 hour idle like other seats, reversible, any direct message wakes it). */
-export const LEAD_QUIET_MINUTES = 60;
+/** A channel lead sleeps after this much quiet (5 minutes idle like other seats, SG-1-PSS7M-0320, reversible, any direct message wakes it). */
+export const LEAD_QUIET_MINUTES = 5;
 
-/** How long a seat must sit idle before it may sleep: the channel's setting, or 1 hour for the channel lead if that is longer. */
+/** How long a seat must sit idle before it may sleep: the channel's setting, or 5 minutes for the channel lead if that is longer. */
 export const idleMinutesFor = (isTeamLead: boolean, channelMinutes: number): number =>
   isTeamLead ? Math.max(channelMinutes, LEAD_QUIET_MINUTES) : channelMinutes;
 
@@ -30,8 +30,8 @@ export const HIBERNATE_WAKE_LIMITS = { senderPerHour: 30, fleetPerHour: 30 } as 
 /** A blocked seat is looked at again after this long. One timer per seat, set by an event, so this is not a polling loop. */
 export const RECHECK_MS = 30 * 60_000;
 
-/** The runtimes that can sleep: Claude, Codex since H12 (its wrapper resumes a rollout by id) and Antigravity since 22 Nov 2026 (a bound conversation: the wake is the bound start). Grok waits for phase 15. */
-export const SLEEPING_RUNTIMES: ReadonlySet<string> = new Set(['claude', 'codex', 'antigravity']);
+/** The runtimes that can sleep: every harness (Claude, Codex, Antigravity, Grok; SG-1-PSS7M-0320). */
+export const SLEEPING_RUNTIMES: ReadonlySet<string> = new Set(['claude', 'codex', 'antigravity', 'grok']);
 
 /** Codex run through PowerShell on Windows (collab-codex-win.ps1) has no resume launch yet, so it never sleeps. */
 const noResumeLaunch = (f: { agentType?: string; spawnMode?: string }): boolean => f.agentType === 'codex' && f.spawnMode === 'powershell';
@@ -68,10 +68,10 @@ export type SleepBlock =
 
 export const SLEEP_BLOCK_TEXT: Record<SleepBlock, string> = {
   'not-running': 'it is not running',
-  'manager': 'the session manager runs this agent, and only a Claude or Antigravity agent it is running can sleep through it so far',
+  'manager': 'the session manager runs this agent, and no manager seat id is recorded for it',
   'runtime': 'this kind of agent cannot sleep yet',
   'never-sleep': 'it is marked never sleep',
-  'team-lead': 'it leads this channel, which sleeps only after 1 hour of quiet',
+  'team-lead': 'it leads this channel, which sleeps only after 5 minutes of quiet',
   'channel-excluded': 'its channel is set to never sleep',
   'working': 'it is working',
   'activity-unknown': 'its wrapper has not reported lately, so idle cannot be proven',
@@ -106,12 +106,12 @@ export function sleepBlocker(f: SleepFacts, opts: { ignoreIdleTime?: boolean } =
 }
 
 /**
- * A seat the session manager owns may sleep (H14) when it is a Claude or Antigravity seat that has a manager seat to stop: DevFlow stops that seat through the
- * manager, which refuses unless the seat is at rest (an Antigravity seat holding a live tool or an approval is not at rest), and a wake starts it
- * again on the same conversation. Codex and Grok seats on the manager wait.
+ * A seat the session manager owns may sleep across every harness (Claude, Codex, Antigravity, Grok; SG-1-PSS7M-0320)
+ * as long as it has a manager seat to stop: DevFlow stops that seat through the manager, which compacts right before
+ * sleep and refuses unless the seat is at rest, and a wake starts it from Context Manager's compacted summary.
  */
 export const managerBlocksSleep = (f: { agentType?: string; runtime?: string; managerSeatId?: string }): boolean =>
-  (f.runtime === 'manager' || !!f.managerSeatId) && !(['claude', 'antigravity'].includes(f.agentType ?? 'claude') && !!f.managerSeatId);
+  (f.runtime === 'manager' || !!f.managerSeatId) && !(SLEEPING_RUNTIMES.has(f.agentType ?? 'claude') && !!f.managerSeatId);
 
 /** The facts that never change while a seat sits idle. A seat that fails these is never given a timer. */
 export function staticallyExcluded(f: Pick<SleepFacts, 'status' | 'agentType' | 'spawnMode' | 'runtime' | 'managerSeatId' | 'neverSleep' | 'isTeamLead' | 'channelMinutes'>): SleepBlock | null {
