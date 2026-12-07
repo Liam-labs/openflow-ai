@@ -22,7 +22,7 @@ import { chooseViewRoots, defaultDeps as laptopViewDeps, parseRegistry } from '@
 import { selfOrigin } from '@/lib/self-origin';
 import type { AgentRosterEntry, CollabChannel, CollabChannelsData, CollabMessage } from '@/lib/types';
 import { findLiveTwin } from '@/lib/agent-twins';
-import { isManagerSeatAlive } from '@/lib/manager-spawn';
+import { createSeatLivenessChecker, isManagerSeatAlive } from '@/lib/manager-spawn';
 import { wake as wakeSleepingSeat, makeRoomOn } from '@/lib/hibernation-runtime';
 import { tmuxSessionExists } from '@/lib/collab-pty';
 import { recordedConversation } from '@/lib/native-conversation';
@@ -97,7 +97,15 @@ export async function ensureWakeMigrated(): Promise<number> {
   return migrateOnce();
 }
 
+async function readWakeLedger(): Promise<WakeLedger> {
+  const stored = await readLedger(ledgerPath());
+  return { migratedAt: stored.migratedAt, starts: [...(stored.starts ?? [])], agents: { ...(stored.agents ?? {}) } };
+}
+
 async function migrateOnce(): Promise<number> {
+  // Fast read-only check avoids acquiring the ledger file lock and rewriting the file on every wake.
+  const current = await readWakeLedger();
+  if (current.migratedAt) return 0;
   const already = await withWakeLedger(l => !!l.migratedAt);
   if (already) return 0;
   let marked = 0;
@@ -169,8 +177,14 @@ async function start(channelId: string, agent: WakeAgent, location: Location): P
     });
   };
   try {
-    before = await applyLocation(channelId, agent.id, location);
-    if (!before) return { ok: false, error: 'agent not found in the roster' };
+    const wantRun: 'server' | undefined = location === 'server' ? 'server' : undefined;
+    const home = homeOf(agent);
+    const wantHome: Location | undefined = location === home ? undefined : home;
+    const needsLocationWrite = agent.runLocation !== wantRun || agent.wakeHome !== wantHome;
+    if (needsLocationWrite) {
+      before = await applyLocation(channelId, agent.id, location);
+      if (!before) return { ok: false, error: 'agent not found in the roster' };
+    }
     // A sleeping agent is woken into its recorded conversation, or stays asleep with a reason (lib/hibernation-runtime.ts).
     if (agent.status === 'hibernating') {
       const woke = await wakeSleepingSeat(channelId, agent.id);
@@ -226,8 +240,38 @@ export async function notify(channel: CollabChannel, to: WakeParticipant, conten
 }
 
 /** How long the hand-over waits for the agent to join, and the pauses around it. Tests shorten them. */
-export const redeliveryTiming = { timeoutMs: 120_000, settleMs: 3_000, repeatMs: 20_000 };
+export const redeliveryTiming = { timeoutMs: 120_000, settleMs: 500, repeatMs: 20_000 };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/**
+ * Waits until the woken agent's collab SSE stream is attached on eventBus, or falls back after `maxWaitMs`
+ * for legacy/non-SSE clients. Resolves immediately (0 ms) when the subscriber is already connected.
+ */
+async function waitForCollabSubscriber(channelId: string, participantId: string, maxWaitMs: number): Promise<void> {
+  if (!participantId || maxWaitMs <= 0) return;
+  if (typeof eventBus.hasCollabSubscriber !== 'function') {
+    await sleep(maxWaitMs);
+    return;
+  }
+  if (eventBus.hasCollabSubscriber(channelId, participantId)) return;
+  await new Promise<void>(resolve => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      eventBus.off('collab:subscribed', onSub);
+      resolve();
+    };
+    const onSub = (payload: { channelId?: string; participantId?: string }) => {
+      if (payload?.channelId === channelId && payload?.participantId === participantId) done();
+    };
+    const timer = setTimeout(done, maxWaitMs);
+    eventBus.on('collab:subscribed', onSub);
+    // Re-check after attaching listener to close any race between hasCollabSubscriber and eventBus.on.
+    if (eventBus.hasCollabSubscriber(channelId, participantId)) done();
+  });
+}
 
 /**
  * Waits for the woken agent to join the channel, then puts the message on the live event stream for it (and once more later).
@@ -243,11 +287,15 @@ export async function redeliverAfterJoin(
 ): Promise<boolean> {
   const t = { ...redeliveryTiming, ...opts };
   const isAgent = (p?: { id?: string; name?: string }) => !!p && (p.id === agent.participantId || p.name === agent.name);
+  let joinedParticipantId = agent.participantId;
   let markJoined!: () => void;
   const joinedEvent = new Promise<void>(resolve => { markJoined = resolve; });
   const listener = (event: { type: string; data: unknown }) => {
     const d = event.data as { channelId?: string; action?: string; participant?: { id?: string; name?: string } } | undefined;
-    if (event.type === 'collab:participant' && d?.channelId === channelId && d.action === 'joined' && isAgent(d.participant)) markJoined();
+    if (event.type === 'collab:participant' && d?.channelId === channelId && d.action === 'joined' && isAgent(d.participant)) {
+      if (d.participant?.id) joinedParticipantId = d.participant.id;
+      markJoined();
+    }
   };
   eventBus.on('sse-event', listener);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -255,7 +303,10 @@ export async function redeliverAfterJoin(
     if (opts.since !== undefined) {
       const data = await readJsonFile<{ channels: CollabChannel[] }>(DataPaths.collabChannels, { channels: [] });
       const entry = data.channels.find(c => c.id === channelId)?.participants.find(isAgent);
-      if (entry?.lastSeen && Date.parse(entry.lastSeen) >= opts.since) markJoined();
+      if (entry?.lastSeen && Date.parse(entry.lastSeen) >= opts.since) {
+        if (entry.id) joinedParticipantId = entry.id;
+        markJoined();
+      }
     }
     const joined = await Promise.race([
       joinedEvent.then(() => true),
@@ -266,7 +317,7 @@ export async function redeliverAfterJoin(
     clearTimeout(timer);
     eventBus.off('sse-event', listener);
   }
-  await sleep(t.settleMs);
+  await waitForCollabSubscriber(channelId, joinedParticipantId, t.settleMs);
   eventBus.emitEvent('collab:message', { channelId, message });
   await sleep(t.repeatMs);
   eventBus.emitEvent('collab:message', { channelId, message });
@@ -282,8 +333,14 @@ async function liveTwinOf(channelId: string, agentId: string): Promise<{ channel
   return twin ? { channelName: twin.channelName } : null;
 }
 
-export function realDeps(channel: CollabChannel, message?: CollabMessage): WakeDeps {
+export function realDeps(
+  channel: CollabChannel,
+  message?: CollabMessage,
+  opts?: { targetParticipantIds?: ReadonlySet<string>; recovered?: ReadonlySet<string> },
+): WakeDeps {
   const since = Date.now();  // before any start, so a join that beats the listener still counts
+  const seatAlive = createSeatLivenessChecker();
+  const targetIds = opts?.targetParticipantIds ?? (Array.isArray(message?.recipients) ? new Set(message.recipients) : undefined);
   return {
     redeliver: message ? async agent => { await redeliverAfterJoin(channel.id, agent, message, { since }); } : undefined,
     now: () => Date.now(),
@@ -292,11 +349,12 @@ export function realDeps(channel: CollabChannel, message?: CollabMessage): WakeD
     freshAgents: async () => {
       const data = await readJsonFile<{ channels: CollabChannel[] }>(DataPaths.collabChannels, { channels: [] });
       const now = Date.now();
-      const recovered = await recoveredLogins(now);
+      const recovered = opts?.recovered ?? await recoveredLogins(now);
       const roster = data.channels.find(c => c.id === channel.id)?.roster?.agents ?? [];
       return Promise.all(roster.map(async a => {
-        if ((a.status === 'stopped' || a.status === 'crashed' || a.status === 'hibernating') && a.managerSeatId) {
-          const alive = await isManagerSeatAlive(a.managerSeatId, a.managerHost, a.runLocation).catch(() => null);
+        const isTargeted = !targetIds || targetIds.has(a.participantId);
+        if (isTargeted && (a.status === 'stopped' || a.status === 'crashed' || a.status === 'hibernating') && a.managerSeatId) {
+          const alive = await seatAlive(a.managerSeatId, a.managerHost, a.runLocation).catch(() => null);
           if (alive === true) return toWakeAgent({ ...a, status: 'running' }, now, recovered);
         }
         return toWakeAgent(a, now, recovered);
@@ -352,7 +410,7 @@ async function wakeForDelivered(senderId: string, message: CollabMessage, channe
   const ownerP = people.find(p => p.id === channel.ownerId) ?? people[0];
   const now = Date.now();
   const recovered = await recoveredLogins(now);
-  const outcomes = await wakeMentioned(realDeps(channel, message), channel.id, {
+  const outcomes = await wakeMentioned(realDeps(channel, message, { targetParticipantIds: new Set(recipients), recovered }), channel.id, {
     channelName: channel.name,
     sender,
     recipients,
@@ -405,14 +463,18 @@ export async function countAgentStart(senderId: string, agentId: string): Promis
 export async function previewWake(
   channel: CollabChannel, recipients: string[], sender: WakeParticipant,
 ): Promise<Array<{ agent: WakeAgent; decision: WakeDecision; /** For a `no-room` or `twin-live` refusal: the exact sentence (see describeNoRoom and describeTwinLive). */ noRoomText?: string }>> {
-  const deps = realDeps(channel);
+  const deps = realDeps(channel, undefined, { targetParticipantIds: new Set(recipients) });
   const targets = (channel.roster?.agents ?? []).filter(a => recipients.includes(a.participantId) && a.participantId !== sender.id && (a.status === 'stopped' || a.status === 'crashed' || a.status === 'hibernating'));
   if (targets.length === 0 || process.env.DEVFLOW_WAKE_ON_MENTION === 'off') return [];
   // The send handler runs inside a channels transaction, so the migration (a roster write) is done before it: ensureWakeMigrated().
-  if (!(await withWakeLedger(l => !!l.migratedAt))) return [];
-  const fresh = await deps.freshAgents!();
-  const [h, laptopReady] = await Promise.all([deps.health(), deps.laptopReady()]);
-  const ledger = await withWakeLedger(l => structuredClone(l));
+  const ledger = await readWakeLedger();
+  if (!ledger.migratedAt) return [];
+  const needsLaptopReady = targets.some(t => t.placement === 'flexible' && homeOf(t) !== 'server');
+  const [fresh, h, laptopReady] = await Promise.all([
+    deps.freshAgents!(),
+    deps.health(),
+    needsLaptopReady ? deps.laptopReady() : Promise.resolve(false),
+  ]);
   const now = deps.now();
   const out: Array<{ agent: WakeAgent; decision: WakeDecision; noRoomText?: string }> = [];
   let wakes = 0;
