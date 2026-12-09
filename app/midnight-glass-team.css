@@ -74,7 +74,7 @@
 .mg-agent--ready .mg-agent__status{color:var(--online)}
 .mg-agent--working .mg-agent__status{color:var(--accent)}
 .mg-agent__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
-.mg-agent__meta > .mg-tag--model{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.mg-agent__meta > .mg-tag--model{margin-left:auto;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .mg-agent__activity > .mg-tag{flex:none;padding:0 6px;font-size:10.5px;line-height:14px;font-weight:500;color:var(--muted)}
 .mg-agent__role{color:color-mix(in srgb,var(--text) 75%,var(--muted));font-size:12.5px;line-height:16px}
 .mg-agent__status[data-switch-state]{color:var(--text)}

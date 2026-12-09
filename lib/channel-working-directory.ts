@@ -21,3 +21,15 @@ export function resolveChannelWorkingDirectory(
 
   return fallback;
 }
+
+/**
+ * The channel's own project folder, or null when it has none. The same lookup as resolveChannelWorkingDirectory with no
+ * home-folder fallback: a channel with neither projectPath nor a linked projectId is not given the home folder (the voice
+ * seat reads only inside project folders, ENGI-Z45WC-0006).
+ */
+export function channelProjectPath(
+  channel: { projectId?: string; projectPath?: string } | null | undefined,
+  projects: ReadonlyArray<{ id: string; path: string }>,
+): string | null {
+  return resolveChannelWorkingDirectory(channel, projects, '') || null;
+}
