@@ -75,3 +75,4 @@ deb.nodesource.com  # install.sh on Ubuntu/Debian/WSL: Node 22's signed package 
 brew.sh  # install.sh on a Mac without Homebrew: the page the user is told to open to install it
 code.claude.com  # test fixture URL in scripts/agentd/fake_agent.py (never contacted at runtime)
 x.y  # placeholder test URL in scripts/agentd/test_artlinks.py (never contacted at runtime)
+cdn.jsdelivr.net  # CSP allowlist in lib/channel-tool-csp.ts (DESIGN_KIT_CSP) for Three.js inside sandboxed design-kit example pages; the app itself never contacts it
