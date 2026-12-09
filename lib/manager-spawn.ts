@@ -136,8 +136,8 @@ export function buildSeatStart(input: ManagerStartInput): Record<string, unknown
     params.runtime = input.runtime;
     if (input.model) params.model = input.model;
     if (input.effort) params.effort = input.effort;
-    if (input.resumeSessionId) params.resume = input.resumeSessionId;
-    if (input.runtime === 'antigravity' && input.bindConversation) { params.bind_conversation = input.bindConversation; delete params.resume; }   // a bound seat resumes only its bound conversation
+    if (input.resumeSessionId && input.runtime !== 'antigravity') params.resume = input.resumeSessionId;
+    if (input.runtime === 'antigravity' && input.bindConversation) params.bind_conversation = input.bindConversation;   // an Antigravity seat resumes only its bound conversation (B12b), never a Claude session id
     if (input.runtime === 'antigravity' && input.systemPromptFile) params.system_prompt_file = input.systemPromptFile;   // agy takes the role text in its session/new
     if (input.firstMessage) params.first_message = input.firstMessage;
     if (input.inboxDir) params.inbox_dir = input.inboxDir;
@@ -179,16 +179,25 @@ export function seatReadiness(row: { state?: string; start_problem?: string } | 
   return { ready: false, failed: false };
 }
 
-/** Wait (up to `timeoutMs`) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
-export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
-  const end = Date.now() + (opts.timeoutMs ?? 30_000);
+/** Wait (up to `timeoutMs` without progress, or `maxTimeoutMs` overall while loading history) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
+export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; maxTimeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
+  const stallMs = opts.timeoutMs ?? 30_000;
+  const hardEnd = Date.now() + Math.max(stallMs, opts.maxTimeoutMs ?? 240_000);
+  let stallEnd = Date.now() + stallMs;
+  let lastProgressAt = 0;
   for (;;) {
-    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', {}, { host: opts.host, timeoutMs: 8000 });
+    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; load_progress_at?: number | null; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', {}, { host: opts.host, timeoutMs: 8000 });
     const seat = (r.result?.seats ?? []).find(x => x.seat_id === seatId);
     const status = r.ok ? seatReadiness(seat) : { ready: false, failed: false } as ReturnType<typeof seatReadiness>;
     if (status.ready) { opts.onReady?.(seat!); return null; }
     if (status.failed) return status.why ?? 'the seat did not start';
-    if (Date.now() >= end) return 'the seat did not reach its prompt in time';
+    const progressAt = typeof seat?.load_progress_at === 'number' ? seat.load_progress_at : 0;
+    if (progressAt > lastProgressAt) {
+      lastProgressAt = progressAt;
+      stallEnd = Math.min(hardEnd, Date.now() + stallMs);
+    }
+    const now = Date.now();
+    if (now >= stallEnd || now >= hardEnd) return 'the seat did not reach its prompt in time';
     await new Promise(resolve => setTimeout(resolve, opts.stepMs ?? 1000));
   }
 }
@@ -211,19 +220,43 @@ export async function isManagerSeatAlive(
   host?: string,
   runLocation?: 'desktop' | 'server',
 ): Promise<boolean | null> {
-  const targetHost = host ?? (runLocation === 'server' ? null : defaultHost());
-  if (!targetHost && runLocation !== 'server') return null;
-  const seats = await liveSeats({ host: targetHost });
-  if (seats?.some(s => s.seat_id === seatId)) return true;
-  // Cross-host check (22 Nov, 4601547d): a seat may be live on the other host even when the roster record is stale.
-  const otherHost = targetHost === null ? defaultHost() : null;
-  if (otherHost !== targetHost) {
-    const otherSeats = await liveSeats({ host: otherHost });
-    if (otherSeats?.some(s => s.seat_id === seatId)) return true;
-    if (seats === null && otherSeats === null) return null;
-    return false;
-  }
-  return seats === null ? null : false;
+  return createSeatLivenessChecker()(seatId, host, runLocation);
+}
+
+/**
+ * Returns a liveness checker that caches `seat.list` per host for the lifetime of one wake/check pass,
+ * so checking N offline seats in a channel makes at most 1 RPC per host instead of 2*N.
+ */
+export function createSeatLivenessChecker(): (
+  seatId: string,
+  host?: string,
+  runLocation?: 'desktop' | 'server',
+) => Promise<boolean | null> {
+  const byHost = new Map<string, Promise<SeatRow[] | null>>();
+  const seatsFor = (host: string | null): Promise<SeatRow[] | null> => {
+    const key = host ?? '__local__';
+    let pending = byHost.get(key);
+    if (!pending) {
+      pending = liveSeats({ host });
+      byHost.set(key, pending);
+    }
+    return pending;
+  };
+  return async (seatId, host, runLocation) => {
+    const targetHost = host ?? (runLocation === 'server' ? null : defaultHost());
+    if (!targetHost && runLocation !== 'server') return null;
+    const seats = await seatsFor(targetHost);
+    if (seats?.some(s => s.seat_id === seatId)) return true;
+    // Cross-host check (22 Nov, 4601547d): a seat may be live on the other host even when the roster record is stale.
+    const otherHost = targetHost === null ? defaultHost() : null;
+    if (otherHost !== targetHost) {
+      const otherSeats = await seatsFor(otherHost);
+      if (otherSeats?.some(s => s.seat_id === seatId)) return true;
+      if (seats === null && otherSeats === null) return null;
+      return false;
+    }
+    return seats === null ? null : false;
+  };
 }
 
 /**
@@ -245,10 +278,11 @@ export async function interruptManagerSeat(seatId: string, opts: { stateDir?: st
   return null;
 }
 
-export async function stopManagerSeat(seatId: string, opts: { stateDir?: string; host?: string | null; waitMs?: number; onlyIfIdle?: boolean } = {}): Promise<string | null> {
-  // `onlyIfIdle` is a sleep (H14): the manager checks the seat is at rest in the same step as the stop and refuses with "busy: ..." if it is not, so a message
+export async function stopManagerSeat(seatId: string, opts: { stateDir?: string; host?: string | null; waitMs?: number; onlyIfIdle?: boolean; timeoutMs?: number } = {}): Promise<string | null> {
+  // `onlyIfIdle` is a sleep (H14 / SG-1-PSS7M-0320): the manager checks the seat is at rest, compacts right before sleep, and refuses with "busy: ..." if it is not, so a message
   // that arrived after DevFlow's own check is never cut off. The seat's leave then says it was a sleep (reason "sleep").
-  const stopped = await agentdCall('seat.stop', opts.onlyIfIdle ? { seat_id: seatId, only_if_idle: true } : { seat_id: seatId }, opts);
+  const callOpts = opts.onlyIfIdle ? { ...opts, timeoutMs: opts.timeoutMs ?? 90_000 } : opts;
+  const stopped = await agentdCall('seat.stop', opts.onlyIfIdle ? { seat_id: seatId, only_if_idle: true } : { seat_id: seatId }, callOpts);
   if (!stopped.ok && !/no such seat|unknown seat|not found/i.test(stopped.error || '')) return stopped.error || 'The session manager could not stop the agent.';
   const deadline = Date.now() + (opts.waitMs ?? 10000);
   for (;;) {

@@ -118,16 +118,27 @@ const VALIDATION_MESSAGE_PATTERNS: RegExp[] = [
 // not found" critical entries were polluting the digest.
 const NOT_FOUND_MESSAGE_PATTERNS: RegExp[] = [
   /not found:/i,
+  /\bnot found$/i,
   /does not exist/i,
   /no such (channel|participant|agent|task|sprint|phase|project|role)/i,
 ];
+// Map authorisation/membership refusals to 403 (client fault, not a 500 server
+// fault) so refused requests never emit critical server errors or open incidents.
+const FORBIDDEN_MESSAGE_PATTERNS: RegExp[] = [
+  /\bis not a member of (?:this|the parent) channel\b/i,
+  /^Only the assigned participant can /i,
+];
 
 function inferValidationStatusCode(msg: string): number | undefined {
+  const bare = msg.replace(/^\[[^\]]+\]\s+/, '');
   for (const re of VALIDATION_MESSAGE_PATTERNS) {
-    if (re.test(msg)) return 400;
+    if (re.test(bare)) return 400;
+  }
+  for (const re of FORBIDDEN_MESSAGE_PATTERNS) {
+    if (re.test(bare)) return 403;
   }
   for (const re of NOT_FOUND_MESSAGE_PATTERNS) {
-    if (re.test(msg)) return 404;
+    if (re.test(bare)) return 404;
   }
   return undefined;
 }
@@ -312,7 +323,8 @@ async function postHandler(request: NextRequest): Promise<NextResponse> {
       }
       return errorResponse(
         errMsg,
-        (errorCode as AgentApiErrorCode | undefined) || (statusCode === 404 ? 'NOT_FOUND' : 'INVALID_FIELD'),
+        (errorCode as AgentApiErrorCode | undefined) ||
+          (statusCode === 404 ? 'NOT_FOUND' : statusCode === 403 ? 'AUTH_INSUFFICIENT' : 'INVALID_FIELD'),
         statusCode,
         (error as ApiError)?.details,
         requestId

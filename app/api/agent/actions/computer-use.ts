@@ -48,7 +48,8 @@ const SESSION_ZOMBIE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 // Both API routes that close sessions (this file + app/api/computer-use/route.ts)
 // share this counter to prevent the race documented in audit task 80f61091.
 export function countActiveDesktopSessions(sessions: ComputerUseSession[]): number {
-  return sessions.filter((s) => s.status === 'active' && s.mode !== 'headless').length;
+  // Only bridge sessions count: headless and the server's own screen (server-screen) never use the Windows bridge.
+  return sessions.filter((s) => s.status === 'active' && (s.mode === undefined || s.mode === 'desktop')).length;
 }
 
 // ─── Safety gate ─────────────────────────────────────────────────────────────
