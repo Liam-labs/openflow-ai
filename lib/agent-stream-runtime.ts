@@ -71,10 +71,27 @@ async function resolveCodex(
   fsx: StreamFs,
   cwd: string,
   home: string,
+  preferredIds: readonly string[] = [],
 ): Promise<ResolvedAgentStream | null> {
   const root = join(/*turbopackIgnore: true*/ home, '.codex', 'sessions');
   const candidates = await fsx.findFiles(root, { prefix: 'rollout-', suffix: '.jsonl', maxDepth: 4 });
   const ordered = [...candidates].sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+  // Fast path (SG-1-PSS7M-0770): match the roster's recorded Codex session id directly by filename
+  // across ALL rollouts before the 40-file remote probe cap, so a sleeping Codex seat whose
+  // transcript is older than 40 newer rollouts can still wake without 40 sequential hostd reads.
+  for (const id of preferredIds) {
+    const suffix = `-${id.toLowerCase()}.jsonl`;
+    const hit = ordered.find((c) => c.path.toLowerCase().endsWith(suffix));
+    if (hit) {
+      return {
+        path: hit.path,
+        runtime: 'codex',
+        resolvedVia: 'codex-session-id',
+      };
+    }
+  }
+
   const limited = fsx.remote ? ordered.slice(0, REMOTE_CODEX_PROBES) : ordered;
 
   for (const candidate of limited) {
@@ -181,8 +198,14 @@ export async function resolveAgentStreamSource(
         resolvedVia: `claude-${result.resolvedVia}`,
       };
     }
-    case 'codex':
-      return resolveCodex(fsx, cwd, home);
+    case 'codex': {
+      const ids: string[] = [];
+      const codexId = agent.nativeConversations?.codex?.id?.trim();
+      if (codexId) ids.push(codexId);
+      const lastId = agent.lastClaudeSessionId?.trim();
+      if (lastId && !ids.includes(lastId)) ids.push(lastId);
+      return resolveCodex(fsx, cwd, home, ids);
+    }
     case 'gemini':
       return resolveGemini(fsx, cwd, home);
     case 'grok':

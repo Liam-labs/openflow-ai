@@ -175,9 +175,30 @@ export const INSPECTOR_SCRIPT = `(function (win, doc) {
   send({ type: 'ready' });
 })(window, document);`;
 
-/** The page with the inspector added just before </body> (or at the end when there is none). */
+const ARTIFACT_SCROLLBAR_STYLE =
+  '<style data-devflow-scrollbar>' +
+  'html{scrollbar-width:thin;scrollbar-color:rgba(125,165,232,0.28) transparent}' +
+  '::-webkit-scrollbar{width:7px;height:7px}' +
+  '::-webkit-scrollbar-track{background:transparent}' +
+  '::-webkit-scrollbar-thumb{background:rgba(125,165,232,0.24);border-radius:999px;border:2px solid transparent;background-clip:padding-box}' +
+  '::-webkit-scrollbar-thumb:hover{background:rgba(125,165,232,0.44);border-radius:999px;border:2px solid transparent;background-clip:padding-box}' +
+  '</style>';
+
+/** The page with DevFlow's thin scrollbar style (when a document has <head> or <!DOCTYPE>) and the inspector added. */
 export function injectInspector(html: string): string {
+  let out = html;
+  const headMatch = out.match(/<head(?:\s[^>]*)?>/i);
+  if (headMatch && headMatch.index !== undefined) {
+    const pos = headMatch.index + headMatch[0].length;
+    out = out.slice(0, pos) + ARTIFACT_SCROLLBAR_STYLE + out.slice(pos);
+  } else {
+    const doctypeMatch = out.match(/<!doctype\b[^>]*>/i);
+    if (doctypeMatch && doctypeMatch.index !== undefined) {
+      const pos = doctypeMatch.index + doctypeMatch[0].length;
+      out = out.slice(0, pos) + ARTIFACT_SCROLLBAR_STYLE + out.slice(pos);
+    }
+  }
   const tag = `<script>${INSPECTOR_SCRIPT.replace(/<\/script/gi, '<\\/script')}</script>`;
-  const i = html.search(/<\/body\s*>/i);
-  return i === -1 ? html + tag : html.slice(0, i) + tag + html.slice(i);
+  const i = out.search(/<\/body\s*>/i);
+  return i === -1 ? out + tag : out.slice(0, i) + tag + out.slice(i);
 }

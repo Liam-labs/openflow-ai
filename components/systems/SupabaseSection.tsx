@@ -1,15 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  Database, RefreshCw, Cloud, HardDrive,
-  ExternalLink, Copy,
-  MoreHorizontal, Plus, Edit2, Trash2,
-  CheckCircle, XCircle, Loader2, ChevronDown, Wifi, Search,
+  ArrowLeft, Check, CheckCircle, Copy, Database, Edit2, ExternalLink,
+  Loader2, MoreHorizontal, Plus, RefreshCw, Search, Trash2, Wifi, X, XCircle,
 } from 'lucide-react';
 import type { SupabaseInstance, SupabaseInstanceStatus, SupabaseInstanceType } from '@/lib/supabase-types';
 import { DatabaseBrowserPanel } from './DatabaseBrowserPanel';
-import { InstanceRail } from './InstanceRail';
 import { BackupManagementPanel } from './BackupManagementPanel';
 import { SqlEditorPanel } from './SqlEditorPanel';
 import { TableDataBrowser } from './TableDataBrowser';
@@ -21,6 +18,7 @@ import { PRODUCT_NAME } from '@/lib/brand';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type TabKey = 'overview' | 'data' | 'sql' | 'schema' | 'backups' | 'auth';
+type TypeFilter = 'all' | 'local' | 'hosted';
 
 interface InstanceFormData {
   name: string;
@@ -43,104 +41,27 @@ interface TestResult {
   error?: string;
 }
 
-const MAX_VISIBLE_PILLS = 5;
+const TAB_LABELS: Record<TabKey, string> = {
+  overview: 'Overview',
+  data: 'Data',
+  sql: 'SQL',
+  schema: 'Schema',
+  backups: 'Backups',
+  auth: 'Auth',
+};
 
-// ─── Status Pulse ─────────────────────────────────────────────────────────────
+const ALL_TABS: TabKey[] = ['overview', 'data', 'sql', 'schema', 'backups', 'auth'];
 
-function StatusPulse({ status }: { status: SupabaseInstanceStatus }) {
-  return (
-    <span className={`sdb-pulse sdb-pulse--${status}`} role="img" aria-label={status}>
-      <span className="sdb-pulse__ring" />
-      <span className="sdb-pulse__dot" />
-    </span>
-  );
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function statusDotClass(status: SupabaseInstanceStatus): string {
+  if (status === 'online') return 'ops-svc-dot--ok';
+  if (status === 'offline' || status === 'error') return 'ops-svc-dot--bad';
+  return 'ops-svc-dot--off';
 }
 
-// ─── Context Menu ─────────────────────────────────────────────────────────────
-
-function InstanceContextMenu({ onEdit, onTest, onDelete, onClose }: {
-  onEdit: () => void;
-  onTest: () => void;
-  onDelete: () => void;
-  onClose: () => void;
-}) {
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (!menuRef.current?.contains(e.target as Node)) onClose();
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [onClose]);
-
-  return (
-    <div ref={menuRef} className="sdb-ctx-menu" role="menu">
-      <button className="sdb-ctx-menu__item" role="menuitem" onClick={() => { onEdit(); onClose(); }}>
-        <Edit2 size={11} /> Edit
-      </button>
-      <button className="sdb-ctx-menu__item" role="menuitem" onClick={() => { onTest(); onClose(); }}>
-        <Wifi size={11} /> Test Connection
-      </button>
-      <div className="sdb-ctx-menu__sep" />
-      <button className="sdb-ctx-menu__item sdb-ctx-menu__item--danger" role="menuitem" onClick={() => { onDelete(); onClose(); }}>
-        <Trash2 size={11} /> Delete
-      </button>
-    </div>
-  );
-}
-
-// ─── Overflow Dropdown ────────────────────────────────────────────────────────
-
-function OverflowDropdown({ instances, selectedId, onSelect, onClose }: {
-  instances: SupabaseInstance[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onClose: () => void;
-}) {
-  const dropRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (!dropRef.current?.contains(e.target as Node)) onClose();
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [onClose]);
-
-  return (
-    <div ref={dropRef} className="sdb-overflow-drop" role="listbox">
-      {instances.map(inst => (
-        <button
-          key={inst.id}
-          role="option"
-          aria-selected={selectedId === inst.id}
-          className={`sdb-overflow-drop__item${selectedId === inst.id ? ' sdb-overflow-drop__item--active' : ''}`}
-          onClick={() => { onSelect(inst.id); onClose(); }}
-        >
-          <StatusPulse status={inst.status} />
-          <span className="sdb-overflow-drop__name">{inst.name}</span>
-          <span className="sdb-overflow-drop__type">
-            {inst.type === 'hosted' ? <Cloud size={9} /> : <HardDrive size={9} />}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
+function cleanAddress(url: string): string {
+  return url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
 
 // ─── Add/Edit Modal ───────────────────────────────────────────────────────────
@@ -164,7 +85,6 @@ function AddEditModal({ initialData, onSave, onClose }: {
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof InstanceFormData, string>>>({});
 
-  // Auto-populate URL on type change when URL is empty or default
   const prevType = useRef(form.type);
   useEffect(() => {
     if (prevType.current === form.type) return;
@@ -176,7 +96,6 @@ function AddEditModal({ initialData, onSave, onClose }: {
     }
   }, [form.type, form.url]);
 
-  // Close on Escape
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
@@ -243,8 +162,12 @@ function AddEditModal({ initialData, onSave, onClose }: {
       role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="sdb-modal" role="dialog" aria-modal="true"
-        aria-label={initialData ? 'Edit Instance' : 'Add Instance'}>
+      <div
+        className="sdb-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialData ? 'Edit Instance' : 'Add Instance'}
+      >
         <header className="sdb-modal__header">
           <h3 className="sdb-modal__title">
             {initialData ? 'Edit Instance' : 'Add Supabase Instance'}
@@ -322,9 +245,7 @@ function AddEditModal({ initialData, onSave, onClose }: {
         <footer className="sdb-modal__footer">
           <div className="sdb-modal__test-area">
             <button className="sdb-modal__test-btn" onClick={handleTest} disabled={testing}>
-              {testing
-                ? <Loader2 size={11} className="sdb-spin" />
-                : <Wifi size={11} />}
+              {testing ? <Loader2 size={11} className="ops-spin" /> : <Wifi size={11} />}
               {testing ? 'Testing…' : 'Test Connection'}
             </button>
             {testResult && (
@@ -340,272 +261,11 @@ function AddEditModal({ initialData, onSave, onClose }: {
           <div className="sdb-modal__actions">
             <button className="sdb-modal__cancel-btn" onClick={onClose}>Cancel</button>
             <button className="sdb-modal__save-btn" onClick={handleSave} disabled={saving}>
-              {saving && <Loader2 size={11} className="sdb-spin" />}
+              {saving && <Loader2 size={11} className="ops-spin" />}
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
         </footer>
-      </div>
-    </div>
-  );
-}
-
-// ─── Instance Selector ────────────────────────────────────────────────────────
-
-function InstanceSelector({
-  instances,
-  selectedId,
-  discoverLoading,
-  onSelect,
-  onEdit,
-  onDeleteStart,
-  onTest,
-  onDiscover,
-  onAdd,
-}: {
-  instances: SupabaseInstance[];
-  selectedId: string | null;
-  discoverLoading: boolean;
-  onSelect: (id: string) => void;
-  onEdit: (inst: SupabaseInstance) => void;
-  onDeleteStart: (inst: SupabaseInstance) => void;
-  onTest: (id: string) => void;
-  onDiscover: () => void;
-  onAdd: () => void;
-}) {
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [activeCtxId, setActiveCtxId] = useState<string | null>(null);
-
-  const sorted = [...instances].sort((a, b) =>
-    a.type === b.type ? 0 : a.type === 'local' ? -1 : 1
-  );
-  const visible = sorted.slice(0, MAX_VISIBLE_PILLS);
-  const overflow = sorted.slice(MAX_VISIBLE_PILLS);
-
-  function toggleCtx(id: string) {
-    setActiveCtxId(prev => prev === id ? null : id);
-  }
-
-  return (
-    <div className="sdb-sel-bar" role="group" aria-label="Supabase instances">
-      <div className="sdb-sel-bar__pills">
-        {visible.map((inst, idx) => {
-          const isActive = inst.id === selectedId;
-          const isCtxOpen = activeCtxId === inst.id;
-          const prevType = idx > 0 ? visible[idx - 1].type : null;
-          const showLocalLabel  = inst.type === 'local'  && idx === 0;
-          const showHostedGroup = inst.type === 'hosted' && prevType === 'local';
-
-          return (
-            <React.Fragment key={inst.id}>
-              {showLocalLabel && (
-                <span className="sdb-sel-group-label sdb-sel-group-label--local" aria-hidden>Local</span>
-              )}
-              {showHostedGroup && (
-                <>
-                  <span className="sdb-sel-group-divider" aria-hidden />
-                  <span className="sdb-sel-group-label sdb-sel-group-label--hosted" aria-hidden>Hosted</span>
-                </>
-              )}
-            <div className="sdb-sel-pill-wrap">
-              <button
-                role="tab"
-                aria-selected={isActive}
-                className={`sdb-sel-btn sdb-sel-btn--${inst.type}${isActive ? ' sdb-sel-btn--active' : ''}`}
-                onClick={() => onSelect(inst.id)}
-              >
-                <StatusPulse status={inst.status} />
-                {inst.type === 'hosted'
-                  ? <Cloud size={10} className="sdb-sel-btn__type-icon" />
-                  : <HardDrive size={10} className="sdb-sel-btn__type-icon" />}
-                <span className="sdb-sel-btn__name">{inst.name}</span>
-              </button>
-              <button
-                className={`sdb-sel-ctx-btn${isCtxOpen ? ' sdb-sel-ctx-btn--open' : ''}`}
-                onClick={e => { e.stopPropagation(); toggleCtx(inst.id); }}
-                aria-label={`Options for ${inst.name}`}
-                aria-expanded={isCtxOpen}
-              >
-                <MoreHorizontal size={11} />
-              </button>
-              {isCtxOpen && (
-                <InstanceContextMenu
-                  onEdit={() => { onEdit(inst); setActiveCtxId(null); }}
-                  onTest={() => { onTest(inst.id); setActiveCtxId(null); }}
-                  onDelete={() => { onDeleteStart(inst); setActiveCtxId(null); }}
-                  onClose={() => setActiveCtxId(null)}
-                />
-              )}
-            </div>
-            </React.Fragment>
-          );
-        })}
-
-        {overflow.length > 0 && (
-          <div className="sdb-sel-pill-wrap">
-            <button
-              className={`sdb-sel-overflow-btn${overflowOpen ? ' sdb-sel-overflow-btn--open' : ''}`}
-              onClick={() => setOverflowOpen(o => !o)}
-              aria-expanded={overflowOpen}
-            >
-              <ChevronDown size={10} />
-              +{overflow.length} more
-            </button>
-            {overflowOpen && (
-              <OverflowDropdown
-                instances={overflow}
-                selectedId={selectedId}
-                onSelect={onSelect}
-                onClose={() => setOverflowOpen(false)}
-              />
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="sdb-sel-bar__actions">
-        <button
-          className="sdb-sel-discover-btn"
-          onClick={onDiscover}
-          disabled={discoverLoading}
-          title="Auto-discover Supabase projects"
-        >
-          {discoverLoading
-            ? <Loader2 size={11} className="sdb-spin" />
-            : <Search size={11} />}
-          Discover
-        </button>
-        <button className="sdb-sel-add-btn" onClick={onAdd}>
-          <Plus size={11} />
-          Add Instance
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Instance Detail ──────────────────────────────────────────────────────────
-
-const TAB_LABELS: Record<TabKey, string> = {
-  overview: 'Overview',
-  data:     'Data',
-  sql:      'SQL',
-  schema:   'Schema',
-  backups:  'Backups',
-  auth:     'Auth',
-};
-
-function InstanceDetail({
-  instance, activeTab, onTabChange,
-}: {
-  instance: SupabaseInstance;
-  activeTab: TabKey;
-  onTabChange: (tab: TabKey) => void;
-}) {
-  return (
-    <div className="sdb-detail">
-      <div className="sdb-tabs" role="tablist" aria-label={`${instance.name} details`}>
-        {(['overview', 'data', 'sql', 'schema', 'backups', 'auth'] as TabKey[]).map(tab => (
-          <button
-            key={tab}
-            role="tab"
-            aria-selected={activeTab === tab}
-            className={`sdb-tab${activeTab === tab ? ' sdb-tab--active' : ''}`}
-            onClick={() => onTabChange(tab)}
-          >
-            {TAB_LABELS[tab]}
-          </button>
-        ))}
-      </div>
-
-      <div className="sdb-detail__panel">
-        {activeTab === 'overview' && (
-          <div className="sdb-tab-inner"><SupabaseOverviewPanel instanceId={instance.id} /></div>
-        )}
-        {activeTab === 'data' && (
-          <div className="sdb-tab-inner sdb-tab-inner--fill"><TableDataBrowser instanceId={instance.id} /></div>
-        )}
-        {activeTab === 'sql' && (
-          <div className="sdb-tab-inner sdb-tab-inner--fill"><SqlEditorPanel instanceId={instance.id} /></div>
-        )}
-        {activeTab === 'schema' && (
-          <div className="sdb-tab-inner"><DatabaseBrowserPanel instanceId={instance.id} /></div>
-        )}
-        {activeTab === 'backups' && (
-          <div className="sdb-tab-inner"><BackupManagementPanel instanceId={instance.id} /></div>
-        )}
-        {activeTab === 'auth' && (
-          <div className="sdb-tab-inner"><SupabaseAuthPanel instanceId={instance.id} /></div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ─── Loading Skeleton ─────────────────────────────────────────────────────────
-
-function LoadingSkeleton() {
-  return (
-    <div className="sdb-skeleton">
-      {[200, 260, 180].map((w, i) => (
-        <div key={i} className="sdb-skeleton__card" style={{ animationDelay: `${i * 70}ms` }}>
-          <div className="sdb-skeleton__dot" />
-          <div className="sdb-skeleton__lines">
-            <div className="sdb-skeleton__name" style={{ width: w }} />
-            <div className="sdb-skeleton__sub" style={{ width: w * 0.7 }} />
-          </div>
-          <div style={{ flex: 1 }} />
-          <div className="sdb-skeleton__chip" />
-          <div className="sdb-skeleton__chip" style={{ width: 38 }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ─── Instance Info Bar ───────────────────────────────────────────────────────
-
-function InstanceInfoBar({ instance }: { instance: SupabaseInstance }) {
-  const [copied, setCopied] = useState(false);
-
-  const launchUrl = getSupabaseStudioUrl(instance);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(instance.connection.url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch { /* silent */ }
-  }
-
-  return (
-    <div className="sdb-info-bar">
-      <div className="sdb-info-bar__left">
-        <StatusPulse status={instance.status} />
-        <span className={`sdb-info-bar__status sdb-info-bar__status--${instance.status}`}>
-          {instance.status}
-        </span>
-        <span className="sdb-info-bar__sep">·</span>
-        <code className="sdb-info-bar__url">{instance.connection.url}</code>
-        <button
-          className={`sdb-info-bar__copy${copied ? ' sdb-info-bar__copy--done' : ''}`}
-          onClick={handleCopy}
-          title="Copy URL"
-          aria-label="Copy URL"
-        >
-          {copied ? <CheckCircle size={11} /> : <Copy size={11} />}
-        </button>
-      </div>
-      <div className="sdb-info-bar__right">
-        <a
-          href={launchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`sdb-info-bar__launch sdb-info-bar__launch--${instance.type}`}
-        >
-          <ExternalLink size={11} strokeWidth={2.5} />
-          {instance.type === 'local' ? 'Studio' : 'Dashboard'}
-        </a>
       </div>
     </div>
   );
@@ -658,7 +318,7 @@ function DeleteConfirmModal({
   );
 }
 
-// ─── Panel Error ──────────────────────────────────────────────────────────────
+// ─── Panel Error (exported for sub-panels) ───────────────────────────────────
 
 export function PanelError({
   title = 'Failed to load',
@@ -670,26 +330,23 @@ export function PanelError({
   onRetry?: () => void;
 }) {
   return (
-    <div className="sdb-panel-error">
-      <XCircle size={32} className="sdb-panel-error__icon" />
-      <p className="sdb-panel-error__title">{title}</p>
-      {detail && <p className="sdb-panel-error__detail">{detail}</p>}
+    <div className="ops-sb-error-box" role="alert">
+      <XCircle size={16} className="ops-sb-error-box__icon" aria-hidden="true" />
+      <div className="ops-sb-error-box__body">
+        <div className="ops-sb-error-box__title">{title}</div>
+        {detail && <p className="ops-sb-error-box__msg">{detail}</p>}
+      </div>
       {onRetry && (
-        <button className="sdb-panel-error__retry" onClick={onRetry}>
-          <RefreshCw size={11} /> Retry
+        <button type="button" className="ops-btn" onClick={onRetry}>
+          <RefreshCw size={12} /> Retry
         </button>
       )}
     </div>
   );
 }
 
-// ─── Slug helpers ─────────────────────────────────────────────────────────────
+// ─── Slug helpers (exported for testing) ─────────────────────────────────────
 
-/**
- * Mirror of the slug derivation used by `scripts/supabase-daily-backup.sh`.
- * Lowercase → replace spaces with dashes → strip everything except a-z0-9 and '-'.
- * Exported for testing.
- */
 export function supabaseInstanceSlug(name: string): string {
   return name
     .toLowerCase()
@@ -697,12 +354,6 @@ export function supabaseInstanceSlug(name: string): string {
     .replace(/[^a-z0-9-]/g, '');
 }
 
-/**
- * Resolve an id-or-slug token against a loaded instance list.
- * Used by the navTarget handler so ServiceAlertsPanel can pass either the
- * real instance UUID or the backup-script-derived slug as entityId and we
- * still land on the right instance. Returns null if neither matches.
- */
 export function resolveSupabaseInstanceToken(
   instances: { id: string; name: string }[],
   token: string,
@@ -714,38 +365,46 @@ export function resolveSupabaseInstanceToken(
   return bySlug?.id ?? null;
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
+// ─── Main Component ───────────────────────────────────────────────────────────
 
 export interface SupabaseSectionProps {
   /** Pre-select an instance on mount (accepts either the UUID or the backup-script slug). */
   initialInstanceId?: string;
   /** Pre-open a tab for the selected instance on mount. */
   initialTab?: TabKey;
+  /** Report live counts to the Operations topbar. */
+  onSummaryChange?: (summary: { total: number; online: number } | null) => void;
 }
 
-export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSectionProps = {}) {
+export function SupabaseSection({
+  initialInstanceId,
+  initialTab,
+  onSummaryChange,
+}: SupabaseSectionProps = {}) {
   const [instances, setInstances] = useState<SupabaseInstance[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [tabs, setTabs] = useState<Map<string, TabKey>>(new Map());
-  // Tracks whether we've already applied the initial nav deep-link. Without
-  // this, a subsequent instance refresh or the auto-select effect would
-  // overwrite the user's navigation target.
   const [initialNavApplied, setInitialNavApplied] = useState(false);
 
-  // Instance management state
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
   const [modalState, setModalState] = useState<ModalState>(null);
   const [deleteModal, setDeleteModal] = useState<{ id: string; name: string } | null>(null);
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [discoverResult, setDiscoverResult] = useState<{ discovered: number; registered: number } | null>(null);
 
-  // ── Fetch instances ──────────────────────────────────────────────────────
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   const fetchInstances = useCallback(async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
     try {
-      const res = await fetch('/api/supabase/instances');
+      const res = await fetch('/api/supabase/instances', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
       if (data.success && data.data?.instances) {
@@ -758,11 +417,27 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
     }
   }, []);
 
-  useEffect(() => { fetchInstances(); }, [fetchInstances]);
+  useEffect(() => {
+    fetchInstances();
+  }, [fetchInstances]);
 
-  // ── Apply initial nav deep-link (once) ───────────────────────────────────
-  // Triggered by ServiceAlertsPanel navTarget {section:'supabase', entityId, tab}.
-  // Runs once after instances are loaded so the resolver has data to match against.
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openMenuId]);
 
   useEffect(() => {
     if (initialNavApplied) return;
@@ -771,6 +446,7 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
     const resolvedId = resolveSupabaseInstanceToken(instances, initialInstanceId);
     if (resolvedId) {
       setSelectedId(resolvedId);
+      setMobileDetailOpen(true);
       if (initialTab) {
         setTabs(prev => { const n = new Map(prev); n.set(resolvedId, initialTab); return n; });
       }
@@ -778,35 +454,66 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
     setInitialNavApplied(true);
   }, [instances, initialInstanceId, initialTab, initialNavApplied]);
 
-  // ── Auto-select first instance ───────────────────────────────────────────
-  // Only kicks in if the initial nav either wasn't provided or failed to resolve —
-  // the `initialNavApplied` gate prevents clobbering a successful deep link.
-
+  // Auto-select first online (or first) instance on desktop without opening the mobile sheet
   useEffect(() => {
     if (initialInstanceId && !initialNavApplied) return;
     if (instances.length > 0 && selectedId === null) {
-      setSelectedId(instances[0].id);
+      const preferred = instances.find(i => i.status === 'online') ?? instances[0];
+      setSelectedId(preferred.id);
     }
   }, [instances, selectedId, initialInstanceId, initialNavApplied]);
 
-  // ── Selection / tabs ─────────────────────────────────────────────────────
+  const onlineCount = useMemo(() => instances.filter(i => i.status === 'online').length, [instances]);
+  const localCount = useMemo(() => instances.filter(i => i.type === 'local').length, [instances]);
+  const hostedCount = useMemo(() => instances.filter(i => i.type === 'hosted').length, [instances]);
+
+  useEffect(() => {
+    if (!loading) {
+      onSummaryChange?.({ total: instances.length, online: onlineCount });
+    } else {
+      onSummaryChange?.(null);
+    }
+  }, [loading, instances.length, onlineCount, onSummaryChange]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return instances.filter(i => {
+      if (typeFilter !== 'all' && i.type !== typeFilter) return false;
+      if (!q) return true;
+      return (
+        i.name.toLowerCase().includes(q)
+        || i.connection.url.toLowerCase().includes(q)
+        || (i.connection.projectId || '').toLowerCase().includes(q)
+      );
+    });
+  }, [instances, typeFilter, search]);
+
+  const localRows = useMemo(() => filtered.filter(i => i.type === 'local'), [filtered]);
+  const hostedRows = useMemo(() => filtered.filter(i => i.type === 'hosted'), [filtered]);
+
+  const selectedInstance = useMemo(
+    () => instances.find(i => i.id === selectedId) ?? instances[0] ?? null,
+    [instances, selectedId],
+  );
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);
+    setMobileDetailOpen(true);
+    setOpenMenuId(null);
   }, []);
 
   const handleTabChange = useCallback((id: string, tab: TabKey) => {
     setTabs(prev => { const n = new Map(prev); n.set(id, tab); return n; });
   }, []);
 
-  // ── Instance CRUD ────────────────────────────────────────────────────────
-
   const handleEdit = useCallback((inst: SupabaseInstance) => {
     setModalState({ mode: 'edit', instance: inst });
+    setOpenMenuId(null);
   }, []);
 
   const handleDeleteStart = useCallback((inst: SupabaseInstance) => {
     setDeleteModal({ id: inst.id, name: inst.name });
+    setOpenMenuId(null);
   }, []);
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -816,11 +523,15 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
     try {
       await fetch(`/api/supabase/instances?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       setInstances(prev => prev.filter(i => i.id !== id));
-      if (selectedId === id) setSelectedId(null);
+      if (selectedId === id) {
+        setSelectedId(null);
+        setMobileDetailOpen(false);
+      }
     } catch { /* silent */ }
   }, [deleteModal, selectedId]);
 
   const handleTestContext = useCallback(async (id: string) => {
+    setOpenMenuId(null);
     try {
       await fetch('/api/supabase/instances', {
         method: 'POST',
@@ -873,119 +584,421 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
     } catch { /* silent */ }
   }, [modalState, fetchInstances]);
 
-  // ── Derived ──────────────────────────────────────────────────────────────
+  const handleCopyUrl = useCallback(async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 1800);
+    } catch { /* silent */ }
+  }, []);
 
-  const onlineCount  = instances.filter(i => i.status === 'online').length;
-  const localCount   = instances.filter(i => i.type === 'local').length;
-  const hostedCount  = instances.filter(i => i.type === 'hosted').length;
-  const selectedInstance = instances.find(i => i.id === selectedId) ?? instances[0] ?? null;
+  const renderInstanceRow = (inst: SupabaseInstance) => {
+    const isSelected = selectedInstance?.id === inst.id;
+    const isMenuOpen = openMenuId === inst.id;
+    const addr = cleanAddress(inst.connection.url);
+    const tip = inst.statusDetail || inst.connection.url;
 
-  const modalInstance = modalState?.mode === 'edit' ? modalState.instance : undefined;
-
-  // ── Render ───────────────────────────────────────────────────────────────
-
-  return (
-    <section className="sdb-page sdb-page--split">
-      {/* Header */}
-      <header className="sdb-header">
-        <div className="sdb-header__left">
-          <Database size={14} className="sdb-header__icon" />
-          <h2 className="sdb-header__title">Supabase</h2>
-          {!loading && instances.length > 0 && (
-            <div className="sdb-header__counts">
-              {localCount > 0 && (
-                <>
-                  <span className="sdb-header__count sdb-header__count--local">{localCount} local</span>
-                  <span className="sdb-header__count-sep">·</span>
-                </>
-              )}
-              {hostedCount > 0 && (
-                <>
-                  <span className="sdb-header__count sdb-header__count--hosted">{hostedCount} hosted</span>
-                  <span className="sdb-header__count-sep">·</span>
-                </>
-              )}
-              <span className="sdb-header__count sdb-header__count--online">{onlineCount} online</span>
+    return (
+      <div
+        key={inst.id}
+        role="button"
+        tabIndex={0}
+        className={`mg-row ops-sb-row${isSelected ? ' ops-ow-row--selected' : ''}${isMenuOpen ? ' ops-sb-row--menu-open' : ''}`}
+        title={tip}
+        onClick={() => handleSelect(inst.id)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelect(inst.id);
+          }
+        }}
+      >
+        <span className={`ops-svc-dot ${statusDotClass(inst.status)}`} aria-hidden="true" />
+        <div className="ops-sb-row__text">
+          <span className="ops-sb-row__name">{inst.name}</span>
+          <span className="ops-sb-row__addr">{addr}</span>
+        </div>
+        <span className="ops-ds-tag">{inst.type === 'hosted' ? 'Hosted' : 'Local'}</span>
+        <div className="ops-sb-row__more" ref={isMenuOpen ? menuContainerRef : undefined}>
+          <button
+            type="button"
+            className="mg-act"
+            aria-label={`Options for ${inst.name}`}
+            aria-expanded={isMenuOpen}
+            onClick={e => {
+              e.stopPropagation();
+              setOpenMenuId(isMenuOpen ? null : inst.id);
+            }}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+          {isMenuOpen && (
+            <div className="mg-menu ops-sb-row-menu" role="menu" onClick={e => e.stopPropagation()}>
+              <button type="button" className="mg-menu-item" role="menuitem" onClick={() => handleEdit(inst)}>
+                <Edit2 size={12} /> Edit
+              </button>
+              <button type="button" className="mg-menu-item" role="menuitem" onClick={() => handleTestContext(inst.id)}>
+                <Wifi size={12} /> Test connection
+              </button>
+              <button
+                type="button"
+                className="mg-menu-item ops-sb-menu-danger"
+                role="menuitem"
+                onClick={() => handleDeleteStart(inst)}
+              >
+                <Trash2 size={12} /> Delete
+              </button>
             </div>
           )}
         </div>
-        <div className="sdb-header__right">
+      </div>
+    );
+  };
+
+  const isSelectedOffline = selectedInstance
+    ? selectedInstance.status === 'offline' || selectedInstance.status === 'error'
+    : false;
+  const activeTab: TabKey = selectedInstance ? (tabs.get(selectedInstance.id) ?? 'overview') : 'overview';
+  const launchUrl = selectedInstance ? getSupabaseStudioUrl(selectedInstance) : '';
+  const modalInstance = modalState?.mode === 'edit' ? modalState.instance : undefined;
+
+  return (
+    <div className="mg-panel ops-svc-shell ops-sb-shell ops-fade-in">
+      {/* Services-style toolbar */}
+      <div className="ops-svc-toolbar">
+        <div className="ops-svc-toolbar__top">
+          <div className="ops-svc-search">
+            <Search size={14} strokeWidth={1.6} aria-hidden="true" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search instances"
+              aria-label="Search instances"
+            />
+            {search && (
+              <button
+                type="button"
+                className="mg-act"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                title="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
           <button
-            className="sdb-refresh"
-            onClick={() => { fetchInstances(true); setSelectedId(null); }}
+            type="button"
+            className="ops-btn ops-btn--primary ops-sched-new-mobile"
+            onClick={() => setModalState({ mode: 'add' })}
+          >
+            <Plus size={13} /> Add
+          </button>
+          <button
+            type="button"
+            className="mg-act ops-svc-toolbar__refresh-mobile"
+            onClick={() => fetchInstances(true)}
             disabled={refreshing}
+            title="Refresh instances"
             aria-label="Refresh instances"
           >
-            <RefreshCw size={12} className={refreshing ? 'sdb-refresh--spinning' : ''} />
+            <RefreshCw size={14} className={refreshing ? 'ops-spin' : undefined} />
           </button>
         </div>
-      </header>
 
-      {/* Discover result toast */}
+        <div className="ops-svc-filters" role="tablist" aria-label="Filter Supabase instances">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={typeFilter === 'all'}
+            className={`ops-filter-pill${typeFilter === 'all' ? ' ops-filter-pill--active' : ''}`}
+            onClick={() => setTypeFilter('all')}
+          >
+            All <span className="ops-filter-pill__count">{instances.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={typeFilter === 'local'}
+            className={`ops-filter-pill${typeFilter === 'local' ? ' ops-filter-pill--active' : ''}`}
+            onClick={() => setTypeFilter('local')}
+          >
+            Local <span className="ops-filter-pill__count">{localCount}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={typeFilter === 'hosted'}
+            className={`ops-filter-pill${typeFilter === 'hosted' ? ' ops-filter-pill--active' : ''}`}
+            onClick={() => setTypeFilter('hosted')}
+          >
+            Hosted <span className="ops-filter-pill__count">{hostedCount}</span>
+          </button>
+        </div>
+
+        <div className="ops-sched-toolbar__right">
+          <button
+            type="button"
+            className="ops-btn ops-sb-discover-btn"
+            onClick={handleDiscover}
+            disabled={discoverLoading}
+            title="Auto-discover Supabase projects"
+          >
+            {discoverLoading ? <Loader2 size={13} className="ops-spin" /> : <Search size={13} />}
+            Discover
+          </button>
+          <button
+            type="button"
+            className="ops-btn ops-btn--primary ops-sched-new-btn"
+            onClick={() => setModalState({ mode: 'add' })}
+          >
+            <Plus size={13} /> Add
+          </button>
+          <button
+            type="button"
+            className="mg-act ops-svc-toolbar__refresh"
+            onClick={() => fetchInstances(true)}
+            disabled={refreshing}
+            title="Refresh instances"
+            aria-label="Refresh instances"
+          >
+            <RefreshCw size={14} className={refreshing ? 'ops-spin' : undefined} />
+          </button>
+        </div>
+      </div>
+
+      {/* Discover toast */}
       {discoverResult && (
-        <div className="sdb-discover-toast" role="status">
-          {discoverResult.registered > 0
-            ? <><CheckCircle size={12} /> Registered {discoverResult.registered} new instance{discoverResult.registered !== 1 ? 's' : ''}</>
-            : <><CheckCircle size={12} /> No new instances found</>}
+        <div className="ops-sb-toast" role="status">
+          <CheckCircle size={13} />
+          <span>
+            {discoverResult.registered > 0
+              ? `Registered ${discoverResult.registered} new ${discoverResult.registered === 1 ? 'instance' : 'instances'}.`
+              : 'No new instances found.'}
+          </span>
+          <button
+            type="button"
+            className="mg-act"
+            onClick={() => setDiscoverResult(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={12} />
+          </button>
         </div>
       )}
 
+      {/* Master-detail split */}
       {loading ? (
-        <LoadingSkeleton />
+        <div className="ops-sb-split" aria-busy="true">
+          <div className="ops-sb-master">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="ops-sb-row-skel">
+                <span className="ops-skel" style={{ width: 8, height: 8, borderRadius: 999 }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span className="ops-skel" style={{ width: '58%', height: 13 }} />
+                  <span className="ops-skel" style={{ width: '76%', height: 11 }} />
+                </div>
+                <span className="ops-skel" style={{ width: 48, height: 20, borderRadius: 999 }} />
+              </div>
+            ))}
+          </div>
+          <div className="ops-sb-detail">
+            <div className="ops-sb-overview">
+              <div className="ops-sb-tiles">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="ops-tile ops-sb-tile-skel">
+                    <span className="ops-skel" style={{ width: '48%', height: 12 }} />
+                    <span className="ops-skel" style={{ width: '60%', height: 24, marginTop: 8 }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       ) : instances.length === 0 ? (
-        <div className="sdb-empty">
-          <Database size={32} className="sdb-empty__icon" />
-          <p className="sdb-empty__title">No instances registered</p>
-          <p className="sdb-empty__hint">
-            Discover or add a Supabase instance to monitor it here.
+        <div className="ops-wd-empty">
+          <div className="ops-wd-empty__icon">
+            <Database size={22} strokeWidth={1.5} />
+          </div>
+          <h2 className="ops-wd-empty__title">No instances registered</h2>
+          <p className="ops-wd-empty__body">
+            Discover local stacks or add a hosted Supabase project to monitor it here.
           </p>
-          <div className="sdb-empty__actions">
-            <button className="sdb-sel-discover-btn" onClick={handleDiscover} disabled={discoverLoading}>
-              {discoverLoading ? <Loader2 size={11} className="sdb-spin" /> : <Search size={11} />}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="ops-btn" onClick={handleDiscover} disabled={discoverLoading}>
+              {discoverLoading ? <Loader2 size={13} className="ops-spin" /> : <Search size={13} />}
               Discover
             </button>
-            <button className="sdb-sel-add-btn" onClick={() => setModalState({ mode: 'add' })}>
-              <Plus size={11} /> Add Instance
+            <button type="button" className="ops-btn ops-btn--primary" onClick={() => setModalState({ mode: 'add' })}>
+              <Plus size={13} /> Add instance
             </button>
           </div>
         </div>
       ) : (
-        <div className="sdb-split">
-          {/* Left: instance rail */}
-          <InstanceRail
-            instances={instances}
-            selectedId={selectedId}
-            discoverLoading={discoverLoading}
-            onSelect={handleSelect}
-            onEdit={handleEdit}
-            onDelete={handleDeleteStart}
-            onTest={handleTestContext}
-            onDiscover={handleDiscover}
-            onAdd={() => setModalState({ mode: 'add' })}
-          />
+        <div className="ops-sb-split">
+          {/* Left master list */}
+          <div className="ops-sb-master" role="region" aria-label="Supabase instances">
+            {filtered.length === 0 ? (
+              <div className="ops-wd-empty">
+                <div className="ops-wd-empty__icon">
+                  <Database size={20} strokeWidth={1.5} />
+                </div>
+                <h2 className="ops-wd-empty__title">No instances match</h2>
+                <p className="ops-wd-empty__body">
+                  Try another search term or clear the active filter.
+                </p>
+                <button
+                  type="button"
+                  className="ops-btn"
+                  onClick={() => { setSearch(''); setTypeFilter('all'); }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <>
+                {localRows.length > 0 && (
+                  <div className="ops-sb-group">
+                    <div className="ops-sb-group-hdr">Local</div>
+                    {localRows.map(renderInstanceRow)}
+                  </div>
+                )}
+                {hostedRows.length > 0 && (
+                  <div className="ops-sb-group">
+                    <div className="ops-sb-group-hdr">Hosted</div>
+                    {hostedRows.map(renderInstanceRow)}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
-          {/* Right: detail area */}
-          <div className="sdb-detail-area">
+          {/* Right detail pane (desktop split, mobile full-height sheet when open) */}
+          <div className={`ops-sb-detail${mobileDetailOpen ? ' ops-sb-detail--mobile-open' : ''}`}>
             {selectedInstance ? (
               <>
-                <InstanceInfoBar instance={selectedInstance} />
-                <InstanceDetail
-                  instance={selectedInstance}
-                  activeTab={tabs.get(selectedInstance.id) ?? 'overview'}
-                  onTabChange={tab => handleTabChange(selectedInstance.id, tab)}
-                />
+                <div className="ops-sb-detail-hdr">
+                  <div className="ops-sb-detail-hdr__left">
+                    <button
+                      type="button"
+                      className="mg-act ops-sb-back"
+                      onClick={() => setMobileDetailOpen(false)}
+                      aria-label="Back to instances"
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                    <div className="ops-sb-detail-titles">
+                      <div className="ops-sb-detail-title-row">
+                        <span
+                          className={`ops-svc-dot ${statusDotClass(selectedInstance.status)}`}
+                          aria-hidden="true"
+                        />
+                        <h3 className="ops-sb-detail-name">{selectedInstance.name}</h3>
+                        <span className="ops-ds-tag">
+                          {selectedInstance.type === 'hosted' ? 'Hosted' : 'Local'}
+                        </span>
+                      </div>
+                      <div className="ops-sb-url-row">
+                        <span className="ops-sb-url" title={selectedInstance.connection.url}>
+                          {cleanAddress(selectedInstance.connection.url)}
+                        </span>
+                        <button
+                          type="button"
+                          className="mg-act ops-sb-copy-btn"
+                          onClick={() => handleCopyUrl(selectedInstance.connection.url)}
+                          title={copiedUrl ? 'Copied URL' : 'Copy URL'}
+                          aria-label="Copy URL"
+                        >
+                          {copiedUrl ? <Check size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="ops-sb-detail-hdr__right">
+                    <a
+                      href={launchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ops-btn ops-sb-launch-btn"
+                    >
+                      <ExternalLink size={13} />
+                      <span>{selectedInstance.type === 'local' ? 'Studio' : 'Dashboard'}</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Kit .ops-sd__tabs in sentence case — hidden when instance is offline */}
+                {!isSelectedOffline && (
+                  <div className="ops-sd__tabs ops-sb-tabs" role="tablist" aria-label={`${selectedInstance.name} sections`}>
+                    {ALL_TABS.map(tab => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === tab}
+                        className={`ops-sd__tab${activeTab === tab ? ' ops-sd__tab--active' : ''}`}
+                        onClick={() => handleTabChange(selectedInstance.id, tab)}
+                      >
+                        {TAB_LABELS[tab]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Tab body */}
+                <div className="ops-sb-detail-body">
+                  {(isSelectedOffline || activeTab === 'overview') && (
+                    <SupabaseOverviewPanel
+                      instanceId={selectedInstance.id}
+                      instanceName={selectedInstance.name}
+                      instanceStatus={selectedInstance.status}
+                      statusDetail={selectedInstance.statusDetail}
+                      onRetryInstance={() => handleTestContext(selectedInstance.id)}
+                    />
+                  )}
+                  {!isSelectedOffline && activeTab === 'data' && (
+                    <div className="ops-sb-tab-fill">
+                      <TableDataBrowser instanceId={selectedInstance.id} />
+                    </div>
+                  )}
+                  {!isSelectedOffline && activeTab === 'sql' && (
+                    <div className="ops-sb-tab-fill">
+                      <SqlEditorPanel instanceId={selectedInstance.id} />
+                    </div>
+                  )}
+                  {!isSelectedOffline && activeTab === 'schema' && (
+                    <div className="ops-sb-tab-scroll">
+                      <DatabaseBrowserPanel instanceId={selectedInstance.id} />
+                    </div>
+                  )}
+                  {!isSelectedOffline && activeTab === 'backups' && (
+                    <div className="ops-sb-tab-scroll">
+                      <BackupManagementPanel instanceId={selectedInstance.id} />
+                    </div>
+                  )}
+                  {!isSelectedOffline && activeTab === 'auth' && (
+                    <div className="ops-sb-tab-scroll">
+                      <SupabaseAuthPanel instanceId={selectedInstance.id} />
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
-              <div className="sdb-detail-empty">
-                <Database size={24} className="sdb-detail-empty__icon" />
-                <p>Select an instance</p>
+              <div className="ops-wd-empty">
+                <div className="ops-wd-empty__icon">
+                  <Database size={20} strokeWidth={1.5} />
+                </div>
+                <h2 className="ops-wd-empty__title">Select an instance</h2>
+                <p className="ops-wd-empty__body">
+                  Choose a local or hosted Supabase instance on the left to inspect its status and data.
+                </p>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Add/Edit Modal */}
       {modalState !== null && (
         <AddEditModal
           initialData={modalInstance}
@@ -994,7 +1007,6 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
         />
       )}
 
-      {/* Delete Confirm Modal */}
       {deleteModal !== null && (
         <DeleteConfirmModal
           instanceName={deleteModal.name}
@@ -1002,6 +1014,6 @@ export function SupabaseSection({ initialInstanceId, initialTab }: SupabaseSecti
           onCancel={() => setDeleteModal(null)}
         />
       )}
-    </section>
+    </div>
   );
 }

@@ -11,6 +11,8 @@ import os
 import re
 import time
 
+from .finish_check import HELD
+
 MAX_LINKS = 10
 MAX_BYTES = 50 * 1024 * 1024                     # the artifact store's own limit
 SECRET_SCAN_BYTES = 2 * 1024 * 1024
@@ -162,7 +164,8 @@ def transform(text, folders, publish, sleep=time.sleep, aliases=()):
             edits.append((start, end, f"[{link_text}](artifact:{art_id})"))
             results.append({"target": target, "ok": True, "id": art_id})
         else:
-            notes.append(f"{os.path.basename(real)} could not be put in the panel ({err or 'DevFlow refused it'}), so it is only a link.")
+            notes.append(f"{os.path.basename(real)} is getting a last look and will follow." if err == HELD else
+                         f"{os.path.basename(real)} could not be put in the panel ({err or 'DevFlow refused it'}), so it is only a link.")
             results.append({"target": target, "ok": False, "why": err or "refused"})
     out = text
     for start, end, repl in reversed(edits):

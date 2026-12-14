@@ -46,6 +46,7 @@ export const DataPaths = {
   collabImages: path.join(APP_DATA_BASE, 'collab-images'),
   collabTasks: path.join(APP_DATA_BASE, 'collab-tasks.json'),
   collabPtySessions: path.join(APP_DATA_BASE, 'collab-pty-sessions.json'),
+  rolePrompts: path.join(APP_DATA_BASE, 'role-prompts'),
   rileyVoiceSettings: path.join(APP_DATA_BASE, 'riley-voice-settings.json'),
 
   // The account owner's profile and sidebar layout (lib/account-store.ts). Read by agents' scaffolding

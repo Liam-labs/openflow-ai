@@ -1,10 +1,8 @@
 ---
 name: memory-discipline
 description: >
-  Preserve durable context without turning activity history into permanent
-  instructions. Use when deciding whether a lesson is worth saving, choosing
-  between the manager journal, task records, MEMORY.md, Expertise.md, qdrant, or the central KB,
-  pruning stale memory, or troubleshooting cross-session continuity.
+  Deciding what to keep and where: task card, MEMORY.md, Expertise.md, RAG or
+  the KB. Also pruning stale memory and fixing cross-session continuity.
 ---
 
 # Memory Discipline
@@ -28,7 +26,8 @@ already records them.
 |---|---|
 | Conversation to resume | Session Manager journal and recovery outcome |
 | Current assignment, return point or blocker | DevFlow task record |
-| Personal user or workflow preference | `MEMORY.md` |
+| Lesson learned the hard way, likely to recur, not written down yet | Article in the project's `docs/knowledge/`, plus one pointer in `MEMORY.md` |
+| One-line personal or workflow preference | `MEMORY.md` |
 | Project-specific code or debugging pattern | `Expertise.md` |
 | Team-searchable operational fact | qdrant |
 | Maintained platform or system documentation | `central-knowledge-base/` |
@@ -42,7 +41,10 @@ several tiers; link to the authoritative source when another index needs it.
 - State the fact, why it matters, and when it applies in a few lines.
 - Verify the target path and reread the saved entry.
 - Correct or remove stale entries when current state disproves them.
-- Prune and consolidate when a memory file becomes hard to scan.
+- Before writing an article, read your pointers and do one RAG search. If an
+  article exists, update it. Most work teaches nothing new: then write nothing.
+- Keep `MEMORY.md` under 4,000 characters. It is an index: each pointer says when
+  to read an article and gives its path. Merge or drop old pointers to make room.
 
 At startup, use the restored logical conversation and current task record. Read `MEMORY.md`, `Expertise.md`, and
 ownership context. They are part of the agent's functional operating context,

@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { ImageMarkupModal } from '@/components/modals/ImageMarkupModal';
-import { ArrowRightLeft, Code, Loader2, Paperclip, Send, Reply, Sparkles, X } from 'lucide-react';
+import { ArrowRightLeft, Code, Loader2, Paperclip, Send, Reply, Sparkles, Trophy, X } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 import { CollabChannel, CollabMessage, CollabParticipant, CrossChannelTarget } from '@/lib/types';
 import { FormattingToolbar } from './FormattingToolbar';
@@ -169,10 +169,10 @@ export function ColabInput({
     }
   };
 
-  // "Structure" button — DeepSeek-V4-Flash enhancement pass over the pending
-  // draft (owner directive, 11 Jun 2026). Replaces the draft in place so the
-  // human reviews the enhanced prompt before pressing Send.
-  const [isEnhancing, setIsEnhancing] = useState(false);
+  // "Enhance" and "Results" buttons — DeepSeek V4.1 Flash rewrite passes over the
+  // pending draft. Replaces the draft in place so the human reviews it before pressing Send.
+  const [enhancingMode, setEnhancingMode] = useState<'enhance' | 'results' | null>(null);
+  const isEnhancing = enhancingMode !== null;
   const [enhanceError, setEnhanceError] = useState<string | null>(null);
   // Feature switch lives in settings cog → Structure. Refetch when the panel
   // saves (it dispatches 'devflow:enhance-config-changed').
@@ -196,10 +196,10 @@ export function ColabInput({
     };
   }, []);
 
-  const handleEnhance = async () => {
+  const handleEnhance = async (mode: 'enhance' | 'results' = 'enhance') => {
     const draft = inputValue.trim();
     if (!draft || isEnhancing) return;
-    setIsEnhancing(true);
+    setEnhancingMode(mode);
     setEnhanceError(null);
     try {
       const res = await fetch('/api/collab/enhance-prompt', {
@@ -207,6 +207,7 @@ export function ColabInput({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           draft: inputValue,
+          mode,
           channelName: activeChannel.name,
           participants: (activeChannel.participants ?? []).map(p => p.name),
         }),
@@ -223,7 +224,7 @@ export function ColabInput({
     } catch (e) {
       setEnhanceError(e instanceof Error ? e.message : 'Enhancement failed');
     } finally {
-      setIsEnhancing(false);
+      setEnhancingMode(null);
     }
   };
 
@@ -555,18 +556,34 @@ export function ColabInput({
           ) : undefined}
         />
         {structureEnabled && (
-        <button
-          type="button"
-          onClick={handleEnhance}
-          disabled={!inputValue.trim() || isEnhancing}
-          className={`collab-enhance-btn flex items-center gap-1.5 px-2.5 h-7 rounded-full text-xs font-medium flex-shrink-0 ${
-            isEnhancing ? 'collab-enhance-btn--busy' : ''
-          }`}
-          title="Enhance prompt — AI enhancement pass: clarifies intent, fixes grammar, removes ambiguity. Updates the draft for your review before sending."
-        >
-          {isEnhancing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          {!isMobile && <span>{isEnhancing ? 'Enhancing…' : 'Enhance'}</span>}
-        </button>
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => handleEnhance('enhance')}
+            disabled={!inputValue.trim() || isEnhancing}
+            className={`collab-enhance-btn flex items-center gap-1.5 px-2.5 h-7 rounded-full text-xs font-medium flex-shrink-0 ${
+              enhancingMode === 'enhance' ? 'collab-enhance-btn--busy' : ''
+            }`}
+            aria-label="Enhance prompt"
+            title="Enhance prompt — AI enhancement pass: clarifies intent, fixes grammar, removes ambiguity. Updates the draft for your review before sending."
+          >
+            {enhancingMode === 'enhance' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {!isMobile && <span>{enhancingMode === 'enhance' ? 'Enhancing…' : 'Enhance'}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleEnhance('results')}
+            disabled={!inputValue.trim() || isEnhancing}
+            className={`collab-enhance-btn flex items-center gap-1.5 px-2.5 h-7 rounded-full text-xs font-medium flex-shrink-0 ${
+              enhancingMode === 'results' ? 'collab-enhance-btn--busy' : ''
+            }`}
+            aria-label="Results — craft high-bar Studio Craft Doctrine prompt"
+            title="Results — Studio Craft Doctrine pass: applies creative-director framing, high-bar standards, and anti-slop red lines to your draft before sending."
+          >
+            {enhancingMode === 'results' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trophy className="w-3.5 h-3.5 text-amber-400" />}
+            {!isMobile && <span>{enhancingMode === 'results' ? 'Crafting…' : 'Results'}</span>}
+          </button>
+        </div>
         )}
       </div>
       )}

@@ -45,10 +45,32 @@ def apply_fenced_tools(servers, fenced=False):
     return out
 
 
+_CLAUDE_AI_TRANSIENT_HTTP = re.compile(
+    r"\bhttp\s+5(?:02|03|04|2[0-6])\b|developers\.cloudflare\.com/support/troubleshooting/http-status-codes/",
+    re.IGNORECASE,
+)
+
+
 def _is_claude_ai_unauthenticated(name, detail):
     """A claude.ai account connector waiting for sign-in sits on the user's claude.ai account,
     not in any seat's .mcp.json. It must not count as a broken seat tool (SG-1-PSS7M-0261)."""
     return str(name or "").strip().casefold().startswith("claude.ai ") and "needs authentication" in str(detail or "").casefold()
+
+
+def _is_claude_ai_transient_outage(name, detail):
+    """A claude.ai cloud connector sits on Anthropic/Cloudflare, outside any seat's .mcp.json.
+    A transient upstream 5xx (502/503/504/520-526) from Cloudflare/upstream is not a broken local
+    seat tool (SG-1-PSS7M-0507 / incident #171)."""
+    return str(name or "").strip().casefold().startswith("claude.ai ") and bool(_CLAUDE_AI_TRANSIENT_HTTP.search(str(detail or "")))
+
+
+def _is_optional_desktop_app_closed(name, detail):
+    """Paper Desktop is an on-demand Windows GUI app (services/paper-mcp/bridge.py never starts it).
+    When Paper Desktop is simply closed, bridge.py reports URLError; treat that as standby rather than
+    a broken tool server (SG-1-PSS7M-0490 / incident #151), while real wrapper errors still fail."""
+    low_name = str(name or "").strip().casefold()
+    low_detail = str(detail or "").casefold()
+    return low_name == "paper" and "paper desktop request failed (urlerror)" in low_detail
 
 
 def parse_mcp_list(text):
@@ -66,7 +88,12 @@ def parse_mcp_list(text):
         else:
             name = m.group("name")
             detail = rest.split("—", 1)[1].strip() if "—" in rest else rest
-            status = "unauthenticated" if _is_claude_ai_unauthenticated(name, detail) else "failed"
+            if _is_claude_ai_unauthenticated(name, detail):
+                status = "unauthenticated"
+            elif _is_optional_desktop_app_closed(name, detail) or _is_claude_ai_transient_outage(name, detail):
+                status = "standby"
+            else:
+                status = "failed"
             out.append({"name": name, "status": status, "detail": detail[:300]})
     return out
 
@@ -84,6 +111,14 @@ def codex_servers(states):
         if str(name).startswith("codex_apps"):
             continue
         state = (st or {}).get("state")
-        status = "connected" if state == "ready" else "pending" if state == "starting" else "failed"
-        out.append({"name": name, "status": status, "detail": str((st or {}).get("error") or "")[:200] if status == "failed" else ""})
+        err_text = str((st or {}).get("error") or "")[:200]
+        if state == "ready":
+            status = "connected"
+        elif state == "starting":
+            status = "pending"
+        elif _is_optional_desktop_app_closed(name, err_text):
+            status = "standby"
+        else:
+            status = "failed"
+        out.append({"name": name, "status": status, "detail": err_text if status in ("failed", "standby") else ""})
     return out

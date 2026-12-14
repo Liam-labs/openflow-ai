@@ -112,8 +112,8 @@ export function buildMemoryStats(raw: MemoryRaw): MemoryStats {
 
   const configMb = wslConfigMemoryMb(raw.wslconfig);
   const memory = parsePressure(raw.pressure.memory);
-  // The limit WSL was given (when there is one) is the real ceiling; otherwise the kernel's own total.
-  const totalMb = configMb ?? Math.round(memTotalKb / 1024);
+  // Always use the running kernel's MemTotal so usedMb = totalMb - availableMb matches `free -h` (a stale .wslconfig never skews usedMb).
+  const totalMb = memTotalKb > 0 ? Math.round(memTotalKb / 1024) : (configMb ?? 0);
   const availableMb = Math.round(memAvailableKb / 1024);
   const usedMb = Math.max(0, totalMb - availableMb);
   const usagePercent = totalMb > 0 ? Math.round((usedMb / totalMb) * 100) : 0;

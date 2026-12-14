@@ -1,7 +1,10 @@
 /**
  * Computer Use Emergency Kill Switch
  *
- * POST /api/computer-use/emergency { action: 'kill_all' }
+ * POST /api/computer-use/emergency { action: 'kill_all', scope?: 'pc' | 'server' }
+ *   scope 'pc'     — the host PC only (bridge and headless sessions, AI tasks): the chat bar's PC Stop
+ *   scope 'server' — the DevFlow server's own screen only (devflow-screen sessions): the chat bar's server Stop
+ *   no scope       — everything (back-compat for other callers)
  *
  * No authentication required — the kill switch must always work, even if the
  * API token is unavailable. Rate limited to prevent abuse.
@@ -17,6 +20,7 @@ import { readJsonFile, writeJsonFile, withFileLock } from '@/lib/data-io';
 import type { ComputerUseSessionsData } from '@/lib/types';
 import { tracked } from '@/lib/api-tracking';
 import { requireAuthOrLocal } from '@/lib/api-auth';
+import { isServerScreen } from '@/lib/computer-use-server-screen';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,8 +74,12 @@ export const POST = tracked('/api/computer-use/emergency', async (request: NextR
       DEFAULT_DATA
     );
 
-    const activeSessions = data.sessions.filter((s) => s.status === 'active');
-    const runningTasks = data.tasks.filter((t) => t.status === 'running');
+    const scope: 'pc' | 'server' | 'all' = body.scope === 'pc' || body.scope === 'server' ? body.scope : 'all';
+    const inScope = (s: { mode?: string }) =>
+      scope === 'all' || (scope === 'server' ? isServerScreen(s) : !isServerScreen(s));
+    const activeSessions = data.sessions.filter((s) => s.status === 'active' && inScope(s));
+    // AI tasks run against the PC; a server-only stop leaves them alone.
+    const runningTasks = scope === 'server' ? [] : data.tasks.filter((t) => t.status === 'running');
 
     let killedCount = 0;
     const errors: string[] = [];
@@ -95,14 +103,14 @@ export const POST = tracked('/api/computer-use/emergency', async (request: NextR
       );
 
       for (const session of d.sessions) {
-        if (session.status === 'active') {
+        if (session.status === 'active' && inScope(session)) {
           session.status = 'closed';
           session.closedAt = now;
         }
       }
 
       for (const task of d.tasks) {
-        if (task.status === 'running') {
+        if (scope !== 'server' && task.status === 'running') {
           task.status = 'killed';
           task.completedAt = now;
           task.durationMs = Date.now() - new Date(task.startedAt).getTime();
@@ -113,7 +121,7 @@ export const POST = tracked('/api/computer-use/emergency', async (request: NextR
     });
 
     // Attempt graceful bridge shutdown (best-effort, non-critical)
-    const bridgeUrl = data.bridgeStatus?.url;
+    const bridgeUrl = scope === 'server' ? undefined : data.bridgeStatus?.url;
     if (bridgeUrl) {
       try {
         await fetch(`${bridgeUrl}/shutdown`, {

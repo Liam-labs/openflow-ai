@@ -30,6 +30,25 @@ import { TEAM_LEAD_ROLE_ID } from '@/lib/hibernation-rules';
  * unset or its holder left (SG-1-PSS7M-0269). Prefer any present participant
  * whose roster entry holds TEAM_LEAD_ROLE_ID (Jack); fall back to earliest joined.
  */
+/**
+ * True when the channel's designated teamLeadId still belongs to a present
+ * participant OR a non-removed roster member (for example, a hibernating Team
+ * Lead whose participant entry was temporarily removed by pty-kill on sleep).
+ */
+export function isCurrentTeamLeadRetained(
+  channel: Pick<CollabChannel, 'teamLeadId' | 'participants' | 'roster'>,
+): boolean {
+  const leadId = channel.teamLeadId;
+  if (!leadId) return false;
+  if (channel.participants.some((p: CollabParticipant) => p.id === leadId)) return true;
+  return (channel.roster?.agents ?? []).some(
+    (a) =>
+      a.participantId === leadId ||
+      `roster-${a.id}` === leadId ||
+      a.id === leadId,
+  );
+}
+
 export function pickDefaultTeamLead(
   channel: Pick<CollabChannel, 'roster'>,
   agentParticipants: CollabParticipant[],
@@ -44,7 +63,9 @@ export function pickDefaultTeamLead(
     const rosterLead = agentParticipants.find((p) => rosterLeadIds.has(p.id));
     if (rosterLead) return rosterLead;
   }
-  const sortedAgents = [...agentParticipants].sort(
+  const activeAgents = agentParticipants.filter((p) => p.status !== 'offline');
+  const pool = activeAgents.length > 0 ? activeAgents : agentParticipants;
+  const sortedAgents = [...pool].sort(
     (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime(),
   );
   return sortedAgents[0];
@@ -79,6 +100,7 @@ import { dedupeParticipants } from '@/lib/collab-participants';
 import { getDevflowHome } from '@/lib/home-dir';
 import { HUMAN_ROUTING_NAME } from '@/lib/human-identity';
 import { PRODUCT_NAME } from '@/lib/brand';
+import { ensureOwnerInChannel } from '@/lib/channel-owner-participant';
 
 // ---------------------------------------------------------------------------
 // create
@@ -117,6 +139,7 @@ export async function handleCreate(
   };
 
   ensureBrowserUserInChannel(newChannel, data, now);
+  ensureOwnerInChannel(newChannel, data, now);   // the owner's canonical id too, or voice posts to an unopened channel fail (SG-1-PSS7M-0413)
 
   data.channels.push(newChannel);
   await saveChannels(data);
@@ -468,8 +491,7 @@ export async function handleJoin(
 
   const joinSystemMessages: CollabMessage[] = [];
 
-  const currentLeadExists = channel.teamLeadId &&
-    channel.participants.some((p: CollabParticipant) => p.id === channel.teamLeadId);
+  const currentLeadExists = isCurrentTeamLeadRetained(channel);
 
   if (!channel.teamLeadId || !currentLeadExists) {
     const agentParticipants = channel.participants.filter(

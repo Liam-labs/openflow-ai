@@ -1,7 +1,10 @@
-// Hibernation settings: 1 hour idle by default, configurable per channel (0 = Never).
-export const HIBERNATE_DEFAULT_MINUTES = 60;
+// Hibernation settings: 5 minutes idle by default (SG-1-PSS7M-0320, owner default, 6 Dec 2026), configurable per channel (0 = Never).
+export const HIBERNATE_DEFAULT_MINUTES = 5;
 
 export const HIBERNATE_CHOICES: Array<{ minutes: number; label: string }> = [
+  { minutes: 5, label: '5 minutes' },
+  { minutes: 15, label: '15 minutes' },
+  { minutes: 30, label: '30 minutes' },
   { minutes: 60, label: '1 hour' },
   { minutes: 120, label: '2 hours' },
   { minutes: 180, label: '3 hours' },

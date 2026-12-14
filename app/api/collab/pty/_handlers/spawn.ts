@@ -55,11 +55,21 @@ export async function handleSpawn(
   const agentWorkDir = path.join(/*turbopackIgnore: true*/ '/tmp', 'collab-agents', agentSessionId);
   await fs.mkdir(agentWorkDir, { recursive: true });
 
+  console.info('[PTY API] spawn requested', {
+    channelId: body.channelId,
+    agentName,
+    runLocation: body.runLocation ?? null,
+    useCollabWrapper: body.useCollabWrapper ?? false,
+    caller: body.callerName || 'unknown',
+  });
+
   const { session, participant } = await spawnCollabPtySession({
     channelId: body.channelId,
     channelName: channel.name,
     participantName: agentName,
     workingDirectory: agentWorkDir,
+    runLocation: body.runLocation ?? undefined,
+    useCollabWrapper: body.useCollabWrapper,
     onData: async () => {},
     onEnd: async () => {},
     onError: async (error: Error) => {

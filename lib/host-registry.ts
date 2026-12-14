@@ -1,6 +1,6 @@
 /** In-memory queue between DevFlow and agent-hostd (which dials out). Commands are ephemeral by design. */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
-import { readFileSync } from 'fs';
+import { readFileSync, promises as fsp } from 'fs';
 import { DataPaths } from './data-paths';
 
 export interface HostCommand { id: string; op: string; args: Record<string, unknown>; expiresAt?: number }
@@ -102,6 +102,18 @@ export function verifyHostToken(id: string, presented: string | null): boolean {
   if (!presented) return false;
   try {
     const map = JSON.parse(readFileSync(`${DataPaths.base}/host-tokens.json`, 'utf8')) as Record<string, string>;
+    const want = map[id];
+    if (!want) return false;
+    const got = createHash('sha256').update(presented).digest('hex');
+    return want.length === got.length && timingSafeEqual(Buffer.from(want), Buffer.from(got));
+  } catch { return false; }
+}
+
+/** Async version of verifyHostToken for hot /api/hosts/[id]/* route handlers. */
+export async function verifyHostTokenAsync(id: string, presented: string | null): Promise<boolean> {
+  if (!presented) return false;
+  try {
+    const map = JSON.parse(await fsp.readFile(`${DataPaths.base}/host-tokens.json`, 'utf8')) as Record<string, string>;
     const want = map[id];
     if (!want) return false;
     const got = createHash('sha256').update(presented).digest('hex');

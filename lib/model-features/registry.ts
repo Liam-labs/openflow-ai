@@ -10,6 +10,8 @@ export interface Provider {
   label: string;
   /** The name of the secret that holds the key, or null for a model that runs on this computer. */
   secretName: string | null;
+  /** Optional concurrency cap for single-slot local runtimes (e.g. llama-server -np 1). */
+  maxConcurrentSeats?: number;
 }
 
 /** Providers a person can link. A feature never names one of these as required. */
@@ -20,6 +22,7 @@ export const PROVIDERS: Provider[] = [
   { id: 'xai', label: 'xAI (Grok)', secretName: 'XAI_API_KEY' },
   { id: 'openai', label: 'OpenAI', secretName: 'OPENAI_API_KEY' },
   { id: 'ollama', label: 'Local model (Ollama)', secretName: null },
+  { id: 'llamacpp', label: 'Local model (llama.cpp)', secretName: null, maxConcurrentSeats: 1 },
 ];
 
 export interface Recommendation {

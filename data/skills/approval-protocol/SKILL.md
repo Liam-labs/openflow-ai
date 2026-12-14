@@ -1,10 +1,9 @@
 ---
 name: approval-protocol
 description: >
-  Authorization protocol for destructive or materially out-of-scope operations.
-  A clear direct assignment already authorizes normal reversible implementation
-  work; use this skill only when authority is missing for an irreversible,
-  high-blast-radius, external-live, or destructive action.
+  The destructive-operation protocol: deleting data, wipes, migrations without
+  rollback and other irreversible or out-of-scope actions. Ordinary assigned
+  work needs no approval.
 ---
 
 # Authorization Protocol — Destructive Operations

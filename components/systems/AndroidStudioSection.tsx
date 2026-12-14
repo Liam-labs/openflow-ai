@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
-  Smartphone, Plus, Play, Square, RefreshCw, Settings, Trash2,
-  Loader2, CheckCircle2, Terminal, Hammer, Package, SatelliteDish,
-  ArrowRight,
+  AlertTriangle, Check, Copy, Edit2, Loader2, MoreHorizontal,
+  Play, Plus, RefreshCw, SatelliteDish, Search, Smartphone,
+  Square, Terminal, Trash2, X,
 } from 'lucide-react';
 
-// ─── Types ───────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface AndroidProject {
   id: string;
@@ -27,42 +27,86 @@ interface AndroidProject {
   updatedAt: string;
 }
 
-type AndroidCommand = 'build-web' | 'cap-sync' | 'build-apk' | 'start-emulator' | 'start-live-reload' | 'stop-live-reload';
+type AndroidCommand =
+  | 'build-web'
+  | 'cap-sync'
+  | 'build-apk'
+  | 'start-emulator'
+  | 'start-live-reload'
+  | 'stop-live-reload';
 
-// ─── Helpers ─────────────────────────────────────────────────────
+interface AndroidStudioSectionProps {
+  onSummaryChange?: (summary: { total: number; live: number } | null) => void;
+}
 
-function formatTimestamp(ts: string | null): string {
+type StatusFilter = 'all' | 'live';
+type SideMode = null | { kind: 'inspect'; id: string } | { kind: 'create' } | { kind: 'edit'; id: string };
+
+const PIPELINE_STEPS: Array<{ num: number; command: AndroidCommand; title: string; cmdText: string }> = [
+  { num: 1, command: 'build-web', title: 'Build web', cmdText: 'npm run build' },
+  { num: 2, command: 'cap-sync', title: 'Cap sync', cmdText: 'npx cap sync' },
+  { num: 3, command: 'build-apk', title: 'Build APK', cmdText: 'gradlew assembleDebug' },
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatRelative(ts: string | null): string {
   if (!ts) return 'Never';
   const d = new Date(ts);
-  const now = new Date();
-  const diffMin = Math.floor((now.getTime() - d.getTime()) / 60000);
+  const diffMin = Math.floor((Date.now() - d.getTime()) / 60_000);
   if (diffMin < 1) return 'Just now';
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${diffH}h ago`;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (diffH < 24) return `${diffH} ${diffH === 1 ? 'hour' : 'hours'} ago`;
+  const diffD = Math.floor(diffH / 24);
+  if (diffD < 30) return `${diffD} ${diffD === 1 ? 'day' : 'days'} ago`;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function truncatePath(p: string, maxLen: number): string {
+function formatUKDate(ts: string | null): string | undefined {
+  if (!ts) return undefined;
+  try {
+    return new Date(ts).toLocaleString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function shortenMiddle(p: string, maxLen = 28): string {
   if (p.length <= maxLen) return p;
-  const keep = Math.floor((maxLen - 3) / 2);
-  return p.slice(0, keep) + '…' + p.slice(p.length - keep);
+  const keep = Math.floor((maxLen - 1) / 2);
+  return `${p.slice(0, keep)}…${p.slice(p.length - keep)}`;
 }
 
-// ─── Component ───────────────────────────────────────────────────
+function folderTail(p: string): string {
+  const parts = p.replace(/[/\\]+$/, '').split(/[/\\]/).filter(Boolean);
+  return parts[parts.length - 1] || p;
+}
 
-export function AndroidStudioSection() {
+function pathSummary(webPath: string, androidPath: string): string {
+  return `${shortenMiddle(webPath, 28)} → ${folderTail(androidPath)}`;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+export function AndroidStudioSection({ onSummaryChange }: AndroidStudioSectionProps = {}) {
   const [projects, setProjects] = useState<AndroidProject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busyCmd, setBusyCmd] = useState<string | null>(null); // "{id}:{command}"
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [showCreate, setShowCreate] = useState(false);
+  const [busyCmd, setBusyCmd] = useState<string | null>(null);
+  const [sideMode, setSideMode] = useState<SideMode>(null);
   const [showDelete, setShowDelete] = useState<string | null>(null);
-  const [editId, setEditId] = useState<string | null>(null);
   const [outputs, setOutputs] = useState<Record<string, string>>({});
 
-  // Create/edit form
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Create/edit form fields
   const [fName, setFName] = useState('');
   const [fProjectPath, setFProjectPath] = useState('');
   const [fAndroidPath, setFAndroidPath] = useState('');
@@ -70,24 +114,90 @@ export function AndroidStudioSection() {
   const [fBusy, setFBusy] = useState(false);
   const [fError, setFError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const refresh = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
     try {
       const r = await fetch('/api/android-studio', { cache: 'no-store' });
       const j = await r.json();
-      if (j.success) setProjects((j.projects ?? []) as AndroidProject[]);
-      else setError(j.error ?? 'Failed to load');
+      if (j.success) {
+        setProjects((j.projects ?? []) as AndroidProject[]);
+        setError(null);
+      } else {
+        setError(j.error ?? 'Failed to load');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
-    const id = setInterval(refresh, 5000);
+    refresh();
+    const id = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        refresh();
+      }
+    }, 5_000);
     return () => clearInterval(id);
   }, [refresh]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openMenuId]);
+
+  useEffect(() => {
+    if (!sideMode && !showDelete) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showDelete) setShowDelete(null);
+        else setSideMode(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sideMode, showDelete]);
+
+  const liveCount = useMemo(() => projects.filter(p => p.liveReloadActive).length, [projects]);
+
+  useEffect(() => {
+    if (!loading) {
+      onSummaryChange?.({ total: projects.length, live: liveCount });
+    } else {
+      onSummaryChange?.(null);
+    }
+  }, [loading, projects.length, liveCount, onSummaryChange]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return projects.filter(p => {
+      if (filter === 'live' && !p.liveReloadActive) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q)
+        || p.projectPath.toLowerCase().includes(q)
+        || p.androidProjectPath.toLowerCase().includes(q)
+        || (p.emulatorName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [projects, filter, search]);
 
   async function apiCall(body: Record<string, unknown>) {
     const r = await fetch('/api/android-studio', {
@@ -105,7 +215,7 @@ export function AndroidStudioSection() {
       const j = await apiCall({ action: 'execute', id, command });
       if (j.success && j.output) {
         setOutputs(prev => ({ ...prev, [id]: j.output as string }));
-      } else {
+      } else if (!j.success) {
         setError(j.error ?? 'Command failed');
       }
       await refresh();
@@ -116,17 +226,32 @@ export function AndroidStudioSection() {
     }
   }
 
+  function resetForm() {
+    setFName('');
+    setFProjectPath('');
+    setFAndroidPath('');
+    setFEmulatorName('');
+    setFError(null);
+  }
+
+  function openCreate() {
+    resetForm();
+    setSideMode({ kind: 'create' });
+  }
+
   function openEdit(proj: AndroidProject) {
-    setEditId(proj.id);
+    setOpenMenuId(null);
     setFName(proj.name);
     setFProjectPath(proj.projectPath);
     setFAndroidPath(proj.androidProjectPath);
     setFEmulatorName(proj.emulatorName);
     setFError(null);
+    setSideMode({ kind: 'edit', id: proj.id });
   }
 
   async function handleCreate() {
-    setFBusy(true); setFError(null);
+    setFBusy(true);
+    setFError(null);
     try {
       const j = await apiCall({
         action: 'create',
@@ -136,24 +261,43 @@ export function AndroidStudioSection() {
         emulatorName: fEmulatorName,
       });
       if (j.success) {
-        setShowCreate(false);
+        setSideMode(null);
         resetForm();
         refresh();
       } else {
         setFError(j.error ?? 'Create failed');
       }
-    } catch { setFError('Network error'); }
-    finally { setFBusy(false); }
+    } catch {
+      setFError('Network error');
+    } finally {
+      setFBusy(false);
+    }
   }
 
   async function handleEditSave(id: string) {
-    const j = await apiCall({
-      action: 'update', id,
-      name: fName, projectPath: fProjectPath,
-      androidProjectPath: fAndroidPath, emulatorName: fEmulatorName,
-    });
-    if (j.success) { setEditId(null); resetForm(); refresh(); }
-    else setFError(j.error ?? 'Update failed');
+    setFBusy(true);
+    setFError(null);
+    try {
+      const j = await apiCall({
+        action: 'update',
+        id,
+        name: fName,
+        projectPath: fProjectPath,
+        androidProjectPath: fAndroidPath,
+        emulatorName: fEmulatorName,
+      });
+      if (j.success) {
+        setSideMode({ kind: 'inspect', id });
+        resetForm();
+        refresh();
+      } else {
+        setFError(j.error ?? 'Update failed');
+      }
+    } catch {
+      setFError('Network error');
+    } finally {
+      setFBusy(false);
+    }
   }
 
   async function handleDelete(id: string) {
@@ -162,456 +306,690 @@ export function AndroidStudioSection() {
       const j = await apiCall({ action: 'delete', id });
       if (!j.success) setError(j.error ?? 'Delete failed');
       setShowDelete(null);
+      if (sideMode && 'id' in sideMode && sideMode.id === id) {
+        setSideMode(null);
+      }
       await refresh();
-    } finally { setBusyCmd(null); }
+    } finally {
+      setBusyCmd(null);
+    }
   }
 
-  function resetForm() {
-    setFName(''); setFProjectPath(''); setFAndroidPath(''); setFEmulatorName(''); setFError(null);
+  async function handleCopy(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(prev => (prev === key ? null : prev)), 1600);
+    } catch { /* silent */ }
   }
 
-  function renderForm(saveLabel: string, onSave: () => void) {
-    return (
-      <div className="as-form">
-        {fError && <div className="as-error">{fError}</div>}
-        <div className="as-form-grid">
-          <div className="as-field">
-            <label className="as-label">Project Name</label>
-            <input className="as-input" value={fName} onChange={e => setFName(e.target.value)} placeholder="e.g. NeuroStride" />
-          </div>
-          <div className="as-field">
-            <label className="as-label">Emulator AVD Name</label>
-            <input className="as-input" value={fEmulatorName} onChange={e => setFEmulatorName(e.target.value)} placeholder="e.g. Pixel_6_API_34" />
-          </div>
-          <div className="as-field as-field--wide">
-            <label className="as-label">Web Project Path (WSL)</label>
-            <input className="as-input" value={fProjectPath} onChange={e => setFProjectPath(e.target.value)} placeholder="/home/you/my-project" spellCheck={false} />
-          </div>
-          <div className="as-field as-field--wide">
-            <label className="as-label">Android Project Path</label>
-            <input className="as-input" value={fAndroidPath} onChange={e => setFAndroidPath(e.target.value)} placeholder="/home/you/my-project/android" spellCheck={false} />
-          </div>
-        </div>
-        <div className="as-form-actions">
-          <button className="as-btn-ghost" onClick={() => { setShowCreate(false); setEditId(null); resetForm(); }} disabled={fBusy}>Cancel</button>
-          <button className="as-btn-primary" onClick={onSave} disabled={fBusy || !fName || !fProjectPath}>
-            {fBusy ? <><Loader2 size={12} className="as-spin" /> Saving…</> : onSave === handleCreate ? <><Plus size={12} /> Create</> : <><CheckCircle2 size={12} /> Save</>}
-          </button>
-        </div>
+  const inspectedProject = useMemo(() => {
+    if (!sideMode || sideMode.kind !== 'inspect') return null;
+    return projects.find(p => p.id === sideMode.id) ?? null;
+  }, [projects, sideMode]);
+
+  const editingProject = useMemo(() => {
+    if (!sideMode || sideMode.kind !== 'edit') return null;
+    return projects.find(p => p.id === sideMode.id) ?? null;
+  }, [projects, sideMode]);
+
+  const deleteTarget = useMemo(
+    () => (showDelete ? projects.find(p => p.id === showDelete) ?? null : null),
+    [projects, showDelete],
+  );
+
+  const hasSideOpen = sideMode !== null && (sideMode.kind === 'create' || !!inspectedProject || !!editingProject);
+  const hasProjects = projects.length > 0;
+
+  const renderFormFields = (isEdit: boolean, onSubmit: () => void) => (
+    <div className="ops-as-form">
+      {fError && (
+        <div className="ops-ports-conflict-note" role="alert">{fError}</div>
+      )}
+      <div className="ops-as-field">
+        <label className="ops-as-label" htmlFor="as-f-name">Project name</label>
+        <input
+          id="as-f-name"
+          className="ops-lai-pull-input"
+          value={fName}
+          onChange={e => setFName(e.target.value)}
+          placeholder="e.g. NeuroStride"
+          autoFocus
+        />
       </div>
+      <div className="ops-as-field">
+        <label className="ops-as-label" htmlFor="as-f-avd">Emulator AVD name</label>
+        <input
+          id="as-f-avd"
+          className="ops-lai-pull-input"
+          value={fEmulatorName}
+          onChange={e => setFEmulatorName(e.target.value)}
+          placeholder="e.g. Pixel_6_API_34"
+        />
+        <span className="ops-as-hint">Used to launch the emulator and attach live reload.</span>
+      </div>
+      <div className="ops-as-field">
+        <label className="ops-as-label" htmlFor="as-f-web">Web project path (WSL)</label>
+        <input
+          id="as-f-web"
+          className="ops-lai-pull-input ops-as-mono"
+          value={fProjectPath}
+          onChange={e => setFProjectPath(e.target.value)}
+          placeholder="/home/you/my-project"
+          spellCheck={false}
+        />
+        <span className="ops-as-hint">Directory containing package.json and your Capacitor config.</span>
+      </div>
+      <div className="ops-as-field">
+        <label className="ops-as-label" htmlFor="as-f-android">Android project path</label>
+        <input
+          id="as-f-android"
+          className="ops-lai-pull-input ops-as-mono"
+          value={fAndroidPath}
+          onChange={e => setFAndroidPath(e.target.value)}
+          placeholder="/home/you/my-project/android"
+          spellCheck={false}
+        />
+        <span className="ops-as-hint">Directory containing gradlew for APK builds.</span>
+      </div>
+      <div className="ops-as-form-acts">
+        <button
+          type="button"
+          className="ops-btn"
+          disabled={fBusy}
+          onClick={() => {
+            setSideMode(isEdit && editingProject ? { kind: 'inspect', id: editingProject.id } : null);
+            resetForm();
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="ops-btn ops-btn--primary"
+          disabled={fBusy || !fName.trim() || !fProjectPath.trim()}
+          onClick={onSubmit}
+        >
+          {fBusy ? <><Loader2 size={13} className="ops-spin" /> Saving…</> : isEdit ? 'Save' : 'Create'}
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderInspectorBody = (proj: AndroidProject) => {
+    const output = outputs[proj.id] ?? proj.lastOutput;
+    return (
+      <>
+        {/* Copyable full paths */}
+        <div className="ops-as-paths-card">
+          <div className="ops-as-path-row">
+            <span className="ops-as-path-k">Web</span>
+            <code className="ops-as-path-v" title={proj.projectPath}>{proj.projectPath}</code>
+            <button
+              type="button"
+              className="mg-act"
+              onClick={() => handleCopy(`web-${proj.id}`, proj.projectPath)}
+              title="Copy web path"
+              aria-label="Copy web path"
+            >
+              {copiedKey === `web-${proj.id}` ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+          </div>
+          <div className="ops-as-path-row">
+            <span className="ops-as-path-k">Android</span>
+            <code className="ops-as-path-v" title={proj.androidProjectPath}>{proj.androidProjectPath}</code>
+            <button
+              type="button"
+              className="mg-act"
+              onClick={() => handleCopy(`and-${proj.id}`, proj.androidProjectPath)}
+              title="Copy Android path"
+              aria-label="Copy Android path"
+            >
+              {copiedKey === `and-${proj.id}` ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Vertical 3-step Build pipeline */}
+        <div className="ops-as-group">
+          <div className="ops-as-group__title">Build pipeline</div>
+          <div className="ops-as-pipeline">
+            {PIPELINE_STEPS.map(step => {
+              const isThisBusy = busyCmd === `${proj.id}:${step.command}`;
+              const lastResult = step.command === 'build-web'
+                ? (proj.lastBuild ? formatRelative(proj.lastBuild) : null)
+                : step.command === 'cap-sync'
+                  ? (proj.lastSync ? formatRelative(proj.lastSync) : null)
+                  : null;
+              return (
+                <div key={step.command} className="ops-as-step">
+                  <span className="ops-as-step__num">{step.num}</span>
+                  <div className="ops-as-step__text">
+                    <span className="ops-as-step__title">{step.title}</span>
+                    <span className="ops-as-step__cmd">
+                      <code>{step.cmdText}</code>
+                      {lastResult && <span className="ops-as-step__res"> · {lastResult}</span>}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="ops-btn ops-as-run-btn"
+                    disabled={!!busyCmd}
+                    onClick={() => runCommand(proj.id, step.command)}
+                  >
+                    {isThisBusy ? <Loader2 size={12} className="ops-spin" /> : <Play size={11} />}
+                    Run
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Emulator & Live reload group */}
+        <div className="ops-as-group">
+          <div className="ops-as-group__title">Emulator</div>
+          <div className="ops-as-emu-acts">
+            <button
+              type="button"
+              className="ops-btn"
+              disabled={!!busyCmd}
+              onClick={() => runCommand(proj.id, 'start-emulator')}
+            >
+              {busyCmd === `${proj.id}:start-emulator` ? <Loader2 size={13} className="ops-spin" /> : <Play size={12} />}
+              Start emulator{proj.emulatorName ? ` (${proj.emulatorName})` : ''}
+            </button>
+
+            {proj.liveReloadActive ? (
+              <button
+                type="button"
+                className="ops-btn ops-ds-delete-btn"
+                disabled={!!busyCmd}
+                onClick={() => runCommand(proj.id, 'stop-live-reload')}
+              >
+                {busyCmd === `${proj.id}:stop-live-reload` ? <Loader2 size={13} className="ops-spin" /> : <Square size={12} />}
+                Stop live reload
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ops-btn ops-btn--primary"
+                disabled={!!busyCmd || !proj.emulatorName}
+                onClick={() => runCommand(proj.id, 'start-live-reload')}
+              >
+                {busyCmd === `${proj.id}:start-live-reload` ? <Loader2 size={13} className="ops-spin" /> : <SatelliteDish size={13} />}
+                Start live reload
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Framed Last output console */}
+        {output && (
+          <div className="ops-as-console">
+            <div className="ops-as-console__hdr">
+              <div className="ops-as-console__meta">
+                <Terminal size={12} aria-hidden="true" />
+                <span>Last output</span>
+                {proj.lastCommand && <span className="ops-as-console__cmd">· {proj.lastCommand}</span>}
+                {proj.updatedAt && <span className="ops-as-console__cmd">· {formatRelative(proj.updatedAt)}</span>}
+              </div>
+              <button
+                type="button"
+                className="mg-act"
+                onClick={() => handleCopy(`out-${proj.id}`, output)}
+                title="Copy output"
+                aria-label="Copy output"
+              >
+                {copiedKey === `out-${proj.id}` ? <Check size={12} /> : <Copy size={12} />}
+              </button>
+            </div>
+            <pre className="ops-as-console__pre">{output}</pre>
+          </div>
+        )}
+      </>
     );
-  }
+  };
 
   return (
-    <div className="as-section">
-      {/* Header */}
-      <header className="as-header">
-        <div>
-          <div className="as-eyebrow">Systems · Development</div>
-          <h1 className="as-title"><Smartphone size={18} /> Android Studio App</h1>
-          <p className="as-sub">
-            Configure Android/Capacitor projects for build pipeline, live reload, and emulator management.
-          </p>
-        </div>
-        <div className="as-header-actions">
-          <button className="as-btn-ghost" onClick={refresh} disabled={loading}>
-            <RefreshCw size={14} className={loading ? 'as-spin' : ''} /> Refresh
+    <div className={`mg-panel ops-svc-shell ops-as-shell ops-fade-in${!hasProjects && !loading ? ' ops-as-shell--empty' : ''}${hasSideOpen ? ' ops-as-shell--sheet-open' : ''}`}>
+      {/* Services-style toolbar */}
+      <div className="ops-svc-toolbar">
+        {hasProjects && (
+          <>
+            <div className="ops-svc-toolbar__top">
+              <div className="ops-svc-search">
+                <Search size={14} strokeWidth={1.6} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search projects"
+                  aria-label="Search projects"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    className="mg-act"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                    title="Clear search"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className="mg-act ops-svc-toolbar__refresh-mobile"
+                onClick={() => refresh(true)}
+                disabled={refreshing}
+                title="Refresh projects"
+                aria-label="Refresh projects"
+              >
+                <RefreshCw size={14} className={refreshing ? 'ops-spin' : undefined} />
+              </button>
+            </div>
+
+            <div className="ops-svc-filters" role="tablist" aria-label="Filter projects">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'all'}
+                className={`ops-filter-pill${filter === 'all' ? ' ops-filter-pill--active' : ''}`}
+                onClick={() => setFilter('all')}
+              >
+                All <span className="ops-filter-pill__count">{projects.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'live'}
+                className={`ops-filter-pill${filter === 'live' ? ' ops-filter-pill--active' : ''}`}
+                onClick={() => setFilter('live')}
+              >
+                Live <span className="ops-filter-pill__count">{liveCount}</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        <div className="ops-sched-toolbar__right">
+          <button
+            type="button"
+            className="mg-act ops-svc-toolbar__refresh"
+            onClick={() => refresh(true)}
+            disabled={refreshing}
+            title="Refresh projects"
+            aria-label="Refresh projects"
+          >
+            <RefreshCw size={14} className={refreshing ? 'ops-spin' : undefined} />
           </button>
-          <button className="as-btn-primary" onClick={() => setShowCreate(true)}>
-            <Plus size={14} /> Add Project
+          {!hasProjects && (
+            <button
+              type="button"
+              className="mg-act ops-svc-toolbar__refresh-mobile"
+              onClick={() => refresh(true)}
+              disabled={refreshing}
+              title="Refresh projects"
+              aria-label="Refresh projects"
+            >
+              <RefreshCw size={14} className={refreshing ? 'ops-spin' : undefined} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="ops-btn ops-btn--primary ops-sched-new-btn ops-as-add-desktop"
+            onClick={openCreate}
+          >
+            <Plus size={13} /> Add project
           </button>
         </div>
-      </header>
+      </div>
 
-      {error && <div className="as-error">{error}</div>}
-
-      {/* Empty state */}
-      {!loading && projects.length === 0 && !showCreate && (
-        <div className="as-empty">
-          <Smartphone size={32} className="as-empty-icon" />
-          <div className="as-empty-title">No Android projects configured</div>
-          <p className="as-empty-desc">Add an Android/Capacitor project to manage builds, live reload, and emulators from one place.</p>
-          <button className="as-btn-primary" onClick={() => setShowCreate(true)}><Plus size={14} /> Add your first project</button>
-        </div>
-      )}
-
-      {/* Create form */}
-      {showCreate && (
-        <div className="as-card" style={{ marginBottom: 12 }}>
-          <div className="as-card-body">
-            <div className="as-card-title"><Plus size={14} /> New Android Project</div>
-            {renderForm('Create Project', handleCreate)}
+      {error && (
+        <div className="ops-lai-err-wrap">
+          <div className="ops-sb-error-box" role="alert">
+            <AlertTriangle size={16} className="ops-sb-error-box__icon" aria-hidden="true" />
+            <div className="ops-sb-error-box__body">
+              <div className="ops-sb-error-box__title">Android Studio error</div>
+              <p className="ops-sb-error-box__msg">{error}</p>
+            </div>
+            <button type="button" className="mg-act" onClick={() => setError(null)} aria-label="Dismiss error">
+              <X size={13} />
+            </button>
           </div>
         </div>
       )}
 
-      {/* Project cards */}
-      <div className="as-cards">
-        {projects.map(proj => {
-          const output = outputs[proj.id] ?? proj.lastOutput;
-          return (
-            <div key={proj.id} className={`as-card ${!proj.enabled ? 'as-card--disabled' : ''}`}>
-              <div className="as-card-main" onClick={() => setExpandedId(expandedId === proj.id ? null : proj.id)}>
-                <div className="as-card-info">
-                  <div className="as-card-name">
-                    <Smartphone size={14} />
-                    {proj.name}
-                    {proj.liveReloadActive && (
-                      <span className="as-live-badge"><SatelliteDish size={10} /> LIVE</span>
-                    )}
+      {/* Main split: list/empty + optional desktop right inspector/form */}
+      <div className={`ops-ow-split${hasSideOpen ? ' ops-ow-split--with-inspector' : ''}`}>
+        <div className="ops-ow-list-pane">
+          {loading ? (
+            <div className="ops-proc-scroll" aria-busy="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="ops-sb-row-skel">
+                  <span className="ops-skel" style={{ width: 8, height: 8, borderRadius: 999 }} />
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="ops-skel" style={{ width: '40%', height: 13 }} />
+                    <span className="ops-skel" style={{ width: '58%', height: 11 }} />
                   </div>
-                  <div className="as-card-paths">
-                    <span className="as-path-text" title={proj.projectPath}>{truncatePath(proj.projectPath, 42)}</span>
-                    <ArrowRight size={10} className="as-path-arrow" />
-                    <span className="as-path-text" title={proj.androidProjectPath}>{truncatePath(proj.androidProjectPath, 42)}</span>
-                  </div>
+                  <span className="ops-skel" style={{ width: 78, height: 12 }} />
+                  <span className="ops-skel" style={{ width: 78, height: 12 }} />
                 </div>
-                <div className="as-card-meta">
-                  <span className="as-meta-label">Build</span>
-                  <span className="as-meta-value">{formatTimestamp(proj.lastBuild)}</span>
-                </div>
-                <div className="as-card-meta">
-                  <span className="as-meta-label">Sync</span>
-                  <span className="as-meta-value">{formatTimestamp(proj.lastSync)}</span>
-                </div>
-                <div className="as-card-actions" onClick={e => e.stopPropagation()}>
-                  <button className="as-icon-btn" title="Edit" onClick={() => openEdit(proj)}><Settings size={13} /></button>
-                  <button className="as-icon-btn as-icon-btn--danger" title="Delete" onClick={() => setShowDelete(proj.id)}><Trash2 size={13} /></button>
-                </div>
+              ))}
+            </div>
+          ) : !hasProjects ? (
+            <div className="ops-as-empty">
+              <div className="ops-wd-empty__icon">
+                <Smartphone size={22} strokeWidth={1.5} />
+              </div>
+              <h2 className="ops-wd-empty__title">No Android projects yet</h2>
+              <p className="ops-wd-empty__body">
+                Add an Android or Capacitor project to manage builds, live reload and emulators from one place.
+              </p>
+              <button type="button" className="ops-btn" onClick={openCreate}>
+                <Plus size={13} /> Add your first project
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="ops-as-empty">
+              <div className="ops-wd-empty__icon">
+                <Smartphone size={20} strokeWidth={1.5} />
+              </div>
+              <h2 className="ops-wd-empty__title">No projects match</h2>
+              <p className="ops-wd-empty__body">
+                Try another search term or switch back to All.
+              </p>
+              <button type="button" className="ops-btn" onClick={() => { setSearch(''); setFilter('all'); }}>
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop sentence-case header */}
+              <div className="ops-as-hdr">
+                <span className="ops-proc-col-btn">Project</span>
+                <span className="ops-proc-col-btn ops-proc-col-btn--right">Last build</span>
+                <span className="ops-proc-col-btn ops-proc-col-btn--right">Last sync</span>
               </div>
 
-              {expandedId === proj.id && (
-                <div className="as-detail">
-                  {editId === proj.id ? (
-                    /* Edit form */
-                    <div>
-                      <div className="as-card-title"><Settings size={14} /> Edit {proj.name}</div>
-                      {renderForm('Save Changes', () => handleEditSave(proj.id))}
-                    </div>
-                  ) : (
-                    /* Actions */
-                    <>
-                      {/* Pipeline */}
-                      <div className="as-pipeline">
-                        <div className="as-pipeline-label">Build Pipeline</div>
-                        <div className="as-pipeline-steps">
-                          <button
-                            className="as-step-btn"
-                            disabled={!!busyCmd}
-                            onClick={() => runCommand(proj.id, 'build-web')}
-                          >
-                            {busyCmd === `${proj.id}:build-web` ? <Loader2 size={14} className="as-spin" /> : <Hammer size={14} />}
-                            <div className="as-step-text">
-                              <div className="as-step-title">1. Build Web</div>
-                              <div className="as-step-desc">npm run build</div>
+              <div className="ops-proc-scroll">
+                {filtered.map(proj => {
+                  const isSelected = sideMode !== null && 'id' in sideMode && sideMode.id === proj.id;
+                  const isMenuOpen = openMenuId === proj.id;
+                  const buildRel = formatRelative(proj.lastBuild);
+                  const syncRel = formatRelative(proj.lastSync);
+
+                  return (
+                    <React.Fragment key={proj.id}>
+                      {/* Desktop 56px row */}
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className={`mg-row ops-as-row${isSelected ? ' ops-lai-row--selected' : ''}${isMenuOpen ? ' ops-as-row--menu-open' : ''}${!proj.enabled ? ' ops-lai-row--dim' : ''}`}
+                        onClick={() => setSideMode(isSelected ? null : { kind: 'inspect', id: proj.id })}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSideMode(isSelected ? null : { kind: 'inspect', id: proj.id });
+                          }
+                        }}
+                      >
+                        <div className="ops-as-row__left">
+                          <span
+                            className={`ops-svc-dot ${proj.liveReloadActive ? 'ops-svc-dot--launching' : 'ops-svc-dot--hollow'}`}
+                            aria-hidden="true"
+                          />
+                          <div className="ops-lai-row__text">
+                            <div className="ops-as-row__title-line">
+                              <span className="ops-lai-row__name">{proj.name}</span>
+                              {proj.liveReloadActive && (
+                                <span className="ops-as-live-pill">Live reload</span>
+                              )}
                             </div>
-                          </button>
-
-                          <ArrowRight size={16} className="as-step-arrow" />
-
-                          <button
-                            className="as-step-btn"
-                            disabled={!!busyCmd}
-                            onClick={() => runCommand(proj.id, 'cap-sync')}
-                          >
-                            {busyCmd === `${proj.id}:cap-sync` ? <Loader2 size={14} className="as-spin" /> : <Package size={14} />}
-                            <div className="as-step-text">
-                              <div className="as-step-title">2. Cap Sync</div>
-                              <div className="as-step-desc">npx cap sync</div>
-                            </div>
-                          </button>
-
-                          <ArrowRight size={16} className="as-step-arrow" />
-
-                          <button
-                            className="as-step-btn"
-                            disabled={!!busyCmd}
-                            onClick={() => runCommand(proj.id, 'build-apk')}
-                          >
-                            {busyCmd === `${proj.id}:build-apk` ? <Loader2 size={14} className="as-spin" /> : <Smartphone size={14} />}
-                            <div className="as-step-text">
-                              <div className="as-step-title">3. Build APK</div>
-                              <div className="as-step-desc">gradlew assembleDebug</div>
-                            </div>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Live Reload + Emulator row */}
-                      <div className="as-toolbar">
-                        <div className="as-toolbar-group">
-                          <button
-                            className="as-btn-ghost"
-                            disabled={!!busyCmd}
-                            onClick={() => runCommand(proj.id, 'start-emulator')}
-                          >
-                            {busyCmd === `${proj.id}:start-emulator` ? <Loader2 size={12} className="as-spin" /> : <Play size={12} />}
-                            Start Emulator{proj.emulatorName ? ` (${proj.emulatorName})` : ''}
-                          </button>
-                        </div>
-                        <div className="as-toolbar-group">
-                          {proj.liveReloadActive ? (
-                            <button
-                              className="as-btn-danger-soft"
-                              disabled={!!busyCmd}
-                              onClick={() => runCommand(proj.id, 'stop-live-reload')}
+                            <span
+                              className="ops-lai-row__meta"
+                              title={`${proj.projectPath} → ${proj.androidProjectPath}`}
                             >
-                              {busyCmd === `${proj.id}:stop-live-reload` ? <Loader2 size={12} className="as-spin" /> : <Square size={12} />}
-                              Stop Live Reload
-                            </button>
-                          ) : (
-                            <button
-                              className="as-btn-accent"
-                              disabled={!!busyCmd || !proj.emulatorName}
-                              onClick={() => runCommand(proj.id, 'start-live-reload')}
-                            >
-                              {busyCmd === `${proj.id}:start-live-reload` ? <Loader2 size={12} className="as-spin" /> : <SatelliteDish size={12} />}
-                              Start Live Reload
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Output */}
-                      {output && (
-                        <div className="as-output">
-                          <div className="as-output-header">
-                            <Terminal size={12} />
-                            <span>Last Output</span>
-                            <span className="as-output-cmd">({proj.lastCommand ?? 'command'})</span>
+                              {pathSummary(proj.projectPath, proj.androidProjectPath)}
+                            </span>
                           </div>
-                          <pre className="as-output-pre">{output}</pre>
                         </div>
-                      )}
-                    </>
-                  )}
+
+                        <span className="ops-as-col-time" title={formatUKDate(proj.lastBuild)}>
+                          {buildRel}
+                        </span>
+                        <span className="ops-as-col-time" title={formatUKDate(proj.lastSync)}>
+                          {syncRel}
+                        </span>
+
+                        {/* Hover/focus More menu */}
+                        <div
+                          className="ops-as-row__acts"
+                          ref={isMenuOpen ? menuRef : undefined}
+                          onClick={e => e.stopPropagation()}
+                        >
+                          <div className="ops-lai-more-wrap">
+                            <button
+                              type="button"
+                              className="mg-act"
+                              aria-label={`More actions for ${proj.name}`}
+                              aria-expanded={isMenuOpen}
+                              onClick={() => setOpenMenuId(isMenuOpen ? null : proj.id)}
+                            >
+                              <MoreHorizontal size={14} />
+                            </button>
+                            {isMenuOpen && (
+                              <div className="mg-menu ops-sb-row-menu" role="menu">
+                                <button type="button" className="mg-menu-item" role="menuitem" onClick={() => openEdit(proj)}>
+                                  <Edit2 size={12} /> Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mg-menu-item ops-sb-menu-danger"
+                                  role="menuitem"
+                                  onClick={() => { setOpenMenuId(null); setShowDelete(proj.id); }}
+                                >
+                                  <Trash2 size={12} /> Delete
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Mobile 56px two-line row */}
+                      <button
+                        type="button"
+                        className={`ops-lai-mobile-row${isSelected ? ' ops-lai-row--selected' : ''}`}
+                        onClick={() => setSideMode({ kind: 'inspect', id: proj.id })}
+                      >
+                        <span className="ops-lai-mobile-row__top">
+                          <span
+                            className={`ops-svc-dot ${proj.liveReloadActive ? 'ops-svc-dot--launching' : 'ops-svc-dot--hollow'}`}
+                            aria-hidden="true"
+                          />
+                          <span className="ops-lai-row__name">{proj.name}</span>
+                          {proj.liveReloadActive && <span className="ops-as-live-pill">Live reload</span>}
+                        </span>
+                        <span className="ops-lai-mobile-row__meta">
+                          {proj.liveReloadActive ? buildRel : `${buildRel} · Idle`}
+                        </span>
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Desktop right inspector OR create/edit side panel */}
+        {hasSideOpen && (
+          <aside className="ops-ow-inspector ops-as-inspector" aria-label="Android project details">
+            {sideMode.kind === 'inspect' && inspectedProject && (
+              <>
+                <div className="ops-ow-inspector__hdr">
+                  <div className="ops-as-insp-title-row">
+                    <span className="ops-as-insp-name">{inspectedProject.name}</span>
+                    {inspectedProject.liveReloadActive && (
+                      <span className="ops-as-live-pill">Live reload</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <button
+                      type="button"
+                      className="mg-act"
+                      onClick={() => openEdit(inspectedProject)}
+                      title="Edit project"
+                      aria-label="Edit project"
+                    >
+                      <Edit2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="mg-act"
+                      onClick={() => setSideMode(null)}
+                      title="Close"
+                      aria-label="Close"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
-          );
-        })}
+                <div className="ops-ow-inspector__body">
+                  {renderInspectorBody(inspectedProject)}
+                </div>
+              </>
+            )}
+
+            {sideMode.kind === 'create' && (
+              <>
+                <div className="ops-ow-inspector__hdr">
+                  <span className="ops-as-insp-name">New Android project</span>
+                  <button type="button" className="mg-act" onClick={() => { setSideMode(null); resetForm(); }} aria-label="Close">
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="ops-ow-inspector__body">
+                  {renderFormFields(false, handleCreate)}
+                </div>
+              </>
+            )}
+
+            {sideMode.kind === 'edit' && editingProject && (
+              <>
+                <div className="ops-ow-inspector__hdr">
+                  <span className="ops-as-insp-name">Edit {editingProject.name}</span>
+                  <button
+                    type="button"
+                    className="mg-act"
+                    onClick={() => { setSideMode({ kind: 'inspect', id: editingProject.id }); resetForm(); }}
+                    aria-label="Close"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="ops-ow-inspector__body">
+                  {renderFormFields(true, () => handleEditSave(editingProject.id))}
+                </div>
+              </>
+            )}
+          </aside>
+        )}
       </div>
 
-      {/* Delete confirm */}
-      {showDelete && (
-        <div className="as-modal-backdrop" onClick={() => setShowDelete(null)}>
-          <div className="as-modal" onClick={e => e.stopPropagation()}>
-            <div className="as-modal-title">Delete project?</div>
-            <div className="as-modal-body">
-              Remove <strong>{projects.find(p => p.id === showDelete)?.name ?? showDelete}</strong> from Android Studio management. No project files are deleted.
+      {/* Mobile sticky Add project bar */}
+      {!hasSideOpen && (
+        <div className="ops-lai-mobile-bar">
+          <button type="button" className="ops-btn ops-btn--primary" onClick={openCreate}>
+            <Plus size={14} /> Add project
+          </button>
+        </div>
+      )}
+
+      {/* Mobile bottom sheet (inspect) */}
+      {sideMode?.kind === 'inspect' && inspectedProject && (
+        <div
+          className="ops-lai-sheet-overlay ops-as-mobile-only"
+          role="presentation"
+          onClick={e => { if (e.target === e.currentTarget) setSideMode(null); }}
+        >
+          <div className="ops-lai-sheet" role="dialog" aria-label={inspectedProject.name}>
+            <div className="ops-lai-sheet__hdr">
+              <div className="ops-lai-sheet__title-row">
+                <h3 className="ops-lai-sheet__name">{inspectedProject.name}</h3>
+                {inspectedProject.liveReloadActive && <span className="ops-as-live-pill">Live reload</span>}
+              </div>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button type="button" className="mg-act" onClick={() => openEdit(inspectedProject)} aria-label="Edit project">
+                  <Edit2 size={14} />
+                </button>
+                <button type="button" className="mg-act" onClick={() => setShowDelete(inspectedProject.id)} aria-label="Delete project">
+                  <Trash2 size={14} />
+                </button>
+                <button type="button" className="mg-act" onClick={() => setSideMode(null)} aria-label="Close">
+                  <X size={15} />
+                </button>
+              </div>
             </div>
-            <div className="as-modal-actions">
-              <button className="as-btn-ghost" onClick={() => setShowDelete(null)}>Cancel</button>
-              <button className="as-btn-danger" onClick={() => handleDelete(showDelete)} disabled={busyCmd === `delete:${showDelete}`}>
-                {busyCmd === `delete:${showDelete}` ? <><Loader2 size={12} className="as-spin" /> Deleting…</> : <><Trash2 size={12} /> Delete</>}
+            {renderInspectorBody(inspectedProject)}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile full-height sheet (create / edit form) */}
+      {sideMode && (sideMode.kind === 'create' || (sideMode.kind === 'edit' && editingProject)) && (
+        <div
+          className="ops-svc-detail-pane ops-svc-detail-pane--mobile-open"
+          role="dialog"
+          aria-label={sideMode.kind === 'create' ? 'New Android project' : `Edit ${editingProject?.name}`}
+        >
+          <div className="ops-sched-sheet-hdr">
+            <div className="ops-sched-sheet-titles">
+              <h3 className="ops-sched-sheet-name">
+                {sideMode.kind === 'create' ? 'New Android project' : `Edit ${editingProject?.name}`}
+              </h3>
+            </div>
+            <button type="button" className="mg-act" onClick={() => { setSideMode(null); resetForm(); }} aria-label="Close">
+              <X size={15} />
+            </button>
+          </div>
+          <div className="ops-ow-inspector__body">
+            {sideMode.kind === 'create'
+              ? renderFormFields(false, handleCreate)
+              : renderFormFields(true, () => handleEditSave(editingProject!.id))}
+          </div>
+        </div>
+      )}
+
+      {/* Shared delete confirm dialog */}
+      {showDelete && (
+        <div className="ops-as-modal-overlay" role="presentation" onClick={() => setShowDelete(null)}>
+          <div className="ops-as-modal" role="dialog" aria-modal="true" aria-label="Delete project" onClick={e => e.stopPropagation()}>
+            <h3 className="ops-as-modal__title">Delete project?</h3>
+            <p className="ops-as-modal__body">
+              Remove <strong>{deleteTarget?.name ?? showDelete}</strong> from Android Studio management. No project files are deleted.
+            </p>
+            <div className="ops-as-modal__acts">
+              <button type="button" className="ops-btn" onClick={() => setShowDelete(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="ops-btn ops-ds-delete-btn"
+                disabled={busyCmd === `delete:${showDelete}`}
+                onClick={() => handleDelete(showDelete)}
+              >
+                {busyCmd === `delete:${showDelete}`
+                  ? <><Loader2 size={12} className="ops-spin" /> Deleting…</>
+                  : <><Trash2 size={12} /> Delete</>}
               </button>
             </div>
           </div>
         </div>
       )}
-
-      <style jsx>{`
-        .as-section { padding: 24px 28px 48px; max-width: 1280px; }
-
-        /* Header */
-        .as-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-        .as-header-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
-        .as-eyebrow { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--df-text-muted); font-weight: 600; }
-        .as-title { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; margin: 4px 0 6px; color: var(--df-text); letter-spacing: -0.3px; }
-        .as-sub { font-size: 13px; color: var(--df-text-secondary); max-width: 720px; line-height: 1.5; margin: 0; }
-
-        /* Buttons */
-        .as-btn-primary {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 7px 14px; background: var(--df-accent); color: var(--tx-ffffff);
-          border: none; border-radius: 6px; font-size: 12px; font-weight: 600;
-          cursor: pointer; transition: all 140ms ease;
-        }
-        .as-btn-primary:hover { background: var(--df-accent-hover); }
-        .as-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-        .as-btn-ghost {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 7px 12px; background: transparent;
-          border: 1px solid var(--df-border-subtle); border-radius: 6px;
-          color: var(--df-text-secondary); font-size: 12px; cursor: pointer;
-          transition: all 140ms ease;
-        }
-        .as-btn-ghost:hover { background: var(--df-accent-10); color: var(--df-text); }
-        .as-btn-ghost:disabled { opacity: 0.5; cursor: not-allowed; }
-        .as-btn-accent {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 7px 14px; background: rgba(34,197,94,0.15); color: var(--tx-4ade80);
-          border: 1px solid rgba(34,197,94,0.3); border-radius: 6px;
-          font-size: 12px; font-weight: 600; cursor: pointer; transition: all 140ms ease;
-        }
-        .as-btn-accent:hover { background: rgba(34,197,94,0.25); }
-        .as-btn-accent:disabled { opacity: 0.5; cursor: not-allowed; }
-        .as-btn-danger-soft {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 7px 14px; background: rgba(239,68,68,0.12); color: var(--tx-f87171);
-          border: 1px solid rgba(239,68,68,0.25); border-radius: 6px;
-          font-size: 12px; font-weight: 600; cursor: pointer; transition: all 140ms ease;
-        }
-        .as-btn-danger-soft:hover { background: rgba(239,68,68,0.22); }
-        .as-btn-danger-soft:disabled { opacity: 0.5; cursor: not-allowed; }
-        .as-btn-danger {
-          display: inline-flex; align-items: center; gap: 6px;
-          padding: 7px 14px; background: rgba(239,68,68,0.15);
-          border: 1px solid rgba(239,68,68,0.3); border-radius: 6px;
-          color: var(--tx-f87171); font-size: 12px; font-weight: 600; cursor: pointer;
-        }
-        .as-btn-danger:hover { background: rgba(239,68,68,0.25); }
-
-        .as-error { padding: 12px 16px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; color: var(--tx-f87171); font-size: 12px; margin-bottom: 16px; }
-
-        /* Icon button */
-        .as-icon-btn {
-          background: transparent; border: 1px solid var(--df-border-subtle);
-          border-radius: 6px; width: 26px; height: 26px;
-          display: flex; align-items: center; justify-content: center;
-          color: var(--df-text-secondary); cursor: pointer; transition: all 140ms ease;
-        }
-        .as-icon-btn:hover { background: var(--df-accent-10); color: var(--df-text); border-color: var(--df-accent); }
-        .as-icon-btn--danger:hover { background: rgba(239,68,68,0.1); color: var(--tx-f87171); border-color: rgba(239,68,68,0.4); }
-
-        /* Empty state */
-        .as-empty { text-align: center; padding: 64px 24px; }
-        .as-empty-icon { color: var(--df-text-muted); margin-bottom: 12px; opacity: 0.5; }
-        .as-empty-title { font-size: 16px; font-weight: 600; color: var(--df-text); margin-bottom: 6px; }
-        .as-empty-desc { font-size: 12px; color: var(--df-text-secondary); max-width: 420px; margin: 0 auto 20px; line-height: 1.5; }
-
-        /* Cards */
-        .as-cards { display: flex; flex-direction: column; gap: 8px; }
-        .as-card {
-          background: rgba(var(--deep-ch), 0.3); border: 1px solid var(--df-border-subtle);
-          border-radius: 8px; overflow: hidden; transition: border-color 150ms ease;
-        }
-        .as-card:hover { border-color: var(--df-border-hover); }
-        .as-card--disabled { opacity: 0.55; }
-        .as-card-main {
-          display: grid;
-          grid-template-columns: 1.8fr 0.8fr 0.8fr 56px;
-          gap: 12px; padding: 12px 14px; align-items: center; font-size: 12px;
-          cursor: pointer; transition: background 120ms ease;
-        }
-        .as-card-main:hover { background: var(--df-accent-5); }
-        .as-card-body { padding: 18px; }
-        .as-card-title { font-size: 15px; font-weight: 600; color: var(--df-text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-        .as-card-info { min-width: 0; }
-        .as-card-name { font-weight: 600; color: var(--df-text); display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-        .as-card-paths { display: flex; align-items: center; gap: 5px; min-width: 0; }
-        .as-path-text {
-          font-family: var(--font-mono, monospace); font-size: 10px;
-          color: var(--df-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;
-        }
-        .as-path-arrow { color: var(--df-text-dim); flex-shrink: 0; }
-        .as-card-meta { display: flex; flex-direction: column; gap: 1px; }
-        .as-meta-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--df-text-muted); }
-        .as-meta-value { font-size: 11px; color: var(--df-text-secondary); }
-        .as-card-actions { display: flex; gap: 4px; }
-
-        .as-live-badge {
-          display: inline-flex; align-items: center; gap: 4px;
-          padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 600;
-          background: rgba(34,197,94,0.18); color: var(--tx-4ade80);
-        }
-
-        /* Detail */
-        .as-detail { padding: 16px 18px; background: rgba(var(--shade-ch), 0.25); border-top: 1px solid var(--df-border-subtle); }
-
-        /* Pipeline */
-        .as-pipeline { margin-bottom: 20px; }
-        .as-pipeline-label { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--df-text-muted); font-weight: 600; margin-bottom: 10px; }
-        .as-pipeline-steps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .as-step-btn {
-          display: flex; align-items: center; gap: 10px;
-          padding: 10px 14px; background: rgba(var(--deep-ch), 0.5);
-          border: 1px solid var(--df-border-subtle); border-radius: 8px;
-          color: var(--df-text); cursor: pointer; transition: all 140ms ease; text-align: left;
-        }
-        .as-step-btn:hover { background: rgba(var(--glow-ch), 0.1); border-color: rgba(var(--glow-ch), 0.3); }
-        .as-step-btn:disabled { opacity: 0.5; cursor: wait; }
-        .as-step-title { font-size: 12px; font-weight: 600; }
-        .as-step-desc { font-size: 10px; color: var(--df-text-muted); font-family: var(--font-mono, monospace); margin-top: 1px; }
-        .as-step-arrow { color: var(--df-text-dim); flex-shrink: 0; }
-
-        /* Toolbar */
-        .as-toolbar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-        .as-toolbar-group { display: flex; gap: 6px; }
-
-        /* Output */
-        .as-output {
-          margin-top: 4px; background: rgba(var(--shade-ch), 0.4); border: 1px solid var(--df-border-subtle);
-          border-radius: 6px; overflow: hidden;
-        }
-        .as-output-header {
-          display: flex; align-items: center; gap: 6px; padding: 6px 10px;
-          background: rgba(var(--shade-ch), 0.3); font-size: 10px; font-weight: 600;
-          color: var(--df-text-muted); text-transform: uppercase; letter-spacing: 0.5px;
-          border-bottom: 1px solid var(--df-border-subtle);
-        }
-        .as-output-cmd { font-weight: 400; text-transform: none; color: var(--df-text-dim); }
-        .as-output-pre {
-          margin: 0; padding: 10px 12px; font-family: var(--font-mono, monospace);
-          font-size: 11px; color: var(--df-text-secondary); line-height: 1.5;
-          max-height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
-        }
-
-        /* Forms */
-        .as-form { }
-        .as-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .as-field { display: flex; flex-direction: column; gap: 4px; }
-        .as-field--wide { grid-column: span 2; }
-        .as-label { font-size: 11px; font-weight: 500; color: var(--df-text-secondary); }
-        .as-input {
-          height: 32px; padding: 0 10px; background: rgba(var(--deep-ch), 0.4);
-          border: 1px solid var(--df-border-subtle); border-radius: 6px;
-          color: var(--df-text); font-size: 12px; font-family: var(--font-mono, monospace);
-          transition: border-color 150ms ease;
-        }
-        .as-input:focus { outline: none; border-color: var(--df-accent); }
-        .as-input::placeholder { color: var(--df-text-dim); }
-        .as-form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
-
-        /* Modal */
-        .as-modal-backdrop {
-          position: fixed; inset: 0; z-index: 100;
-          background: rgba(var(--shade-ch), 0.6); backdrop-filter: blur(4px);
-          display: flex; align-items: center; justify-content: center;
-        }
-        .as-modal {
-          background: var(--bg-18181d); border: 1px solid var(--df-border);
-          border-radius: 10px; padding: 24px; max-width: 400px; width: 90%;
-          box-shadow: 0 16px 48px rgba(0,0,0,0.6);
-        }
-        .as-modal-title { font-size: 15px; font-weight: 600; color: var(--df-text); margin-bottom: 8px; }
-        .as-modal-body { font-size: 12px; color: var(--df-text-secondary); line-height: 1.5; margin-bottom: 16px; }
-        .as-modal-body strong { color: var(--df-text); }
-        .as-modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-
-        /* Spinner */
-        .as-spin { animation: as-spin 1s linear infinite; }
-        @keyframes as-spin { to { transform: rotate(360deg); } }
-
-        /* Responsive */
-        @media (max-width: 900px) {
-          .as-header { flex-direction: column; }
-          .as-card-main { grid-template-columns: 1fr auto; }
-          .as-card-meta, .as-card-actions { display: none; }
-          .as-form-grid { grid-template-columns: 1fr; }
-          .as-field--wide { grid-column: span 1; }
-          .as-pipeline-steps { flex-direction: column; align-items: stretch; }
-          .as-step-arrow { display: none; }
-        }
-
-        .as-btn-primary:focus-visible,
-        .as-btn-ghost:focus-visible,
-        .as-btn-accent:focus-visible,
-        .as-btn-danger-soft:focus-visible,
-        .as-btn-danger:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 2px; }
-        .as-input:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 0; }
-        .as-icon-btn:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 1px; }
-      `}</style>
     </div>
   );
 }

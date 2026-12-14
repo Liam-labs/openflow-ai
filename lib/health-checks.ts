@@ -1,5 +1,5 @@
 import { exec, execFile } from 'child_process';
-import { promises as fs } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { promisify } from 'util';
 import net from 'net';
 import {
@@ -125,24 +125,24 @@ function cachedSnapshot<T>(
 /** Linux process table from /proc; null where /proc is unavailable. */
 function readProcessTable(): Promise<ProcessEntry[] | null> {
   return cachedSnapshot(processTableCache, async () => {
+    // Plain reads on purpose: /proc answers from memory, so 1,160 processes take about 35 ms. One promise for each file held the main thread for
+    // 110 to 280 ms, every 15 seconds, and slowed the calls that landed on it (SG-1-PSS7M-0699).
     let pids: string[];
     try {
-      pids = (await fs.readdir('/proc')).filter((name) => /^\d+$/.test(name));
+      pids = readdirSync('/proc').filter((name) => /^\d+$/.test(name));
     } catch {
       return null;
     }
-    const entries = await Promise.all(pids.map(async (pid) => {
+    const entries: ProcessEntry[] = [];
+    for (const pid of pids) {
       try {
-        const [comm, cmdline] = await Promise.all([
-          fs.readFile(`/proc/${pid}/comm`, 'utf-8'),
-          fs.readFile(`/proc/${pid}/cmdline`, 'utf-8'),
-        ]);
-        return { comm: comm.trim(), cmdline: cmdline.replace(/\0/g, ' ').trim() };
-      } catch {
-        return null; // exited during the scan
-      }
-    }));
-    return entries.filter((entry): entry is ProcessEntry => entry !== null);
+        entries.push({
+          comm: readFileSync(`/proc/${pid}/comm`, 'utf-8').trim(),
+          cmdline: readFileSync(`/proc/${pid}/cmdline`, 'utf-8').replace(/\0/g, ' ').trim(),
+        });
+      } catch { /* exited during the scan */ }
+    }
+    return entries;
   }, (entry) => { processTableCache = entry; });
 }
 

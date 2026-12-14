@@ -131,6 +131,7 @@ import { ColabInput } from './ColabInput';
 import { ColabSidebar } from './ColabSidebar';
 import { ColabChatView } from './ColabChatView';
 import { TaskBoard } from './TaskBoard';
+import { indexThreadReplies } from '@/lib/collab-thread-view';
 import { HierarchicalTaskBoard } from './HierarchicalTaskBoard';
 import { DirectoryBrowser } from './DirectoryBrowser';
 import { IdeaBoard } from './IdeaBoard';
@@ -718,6 +719,9 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
   const [activeComputerUseSessions, setActiveComputerUseSessions] = useState(0);
   const [killSwitchLoading, setKillSwitchLoading] = useState(false);
   const [killSwitchFlash, setKillSwitchFlash] = useState<'success' | 'error' | null>(null);
+  // An agent driving the DevFlow server's own screen (scripts/devflow-screen): shown beside the PC's Stop, with View.
+  const [serverScreen, setServerScreen] = useState<{ active: number; agents: string[]; viewerUrl: string }>({ active: 0, agents: [], viewerUrl: '' });
+  const [serverStopLoading, setServerStopLoading] = useState(false);
 
   const lastPollTime = useRef<string | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -769,15 +773,14 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
         const enabled = data?.settings?.computerUse?.enabled === true;
         if (!cancelled) setComputerUseEnabled(enabled);
 
-        if (enabled) {
-          const cuRes = await fetch('/api/computer-use?summary=true');
-          if (!cuRes.ok || cancelled) return;
-          const cuData = await cuRes.json() as { activeSessions?: number };
-          const count = cuData?.activeSessions ?? 0;
-          if (!cancelled) setActiveComputerUseSessions(count);
-        } else {
-          if (!cancelled) setActiveComputerUseSessions(0);
-        }
+        // Always read the summary: the server screen is not behind the PC's computer-use switch.
+        const cuRes = await fetch('/api/computer-use?summary=true');
+        if (!cuRes.ok || cancelled) return;
+        const cuData = await cuRes.json() as { activeSessions?: number; serverScreen?: { active?: number; agents?: string[]; viewerUrl?: string } };
+        if (cancelled) return;
+        setActiveComputerUseSessions(enabled ? cuData?.activeSessions ?? 0 : 0);
+        const srv = cuData?.serverScreen;
+        setServerScreen({ active: srv?.active ?? 0, agents: srv?.agents ?? [], viewerUrl: srv?.viewerUrl ?? '' });
       } catch {
         // Ignore — non-critical
       }
@@ -796,7 +799,7 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
       const res = await fetch('/api/computer-use/emergency', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'kill_all' }),
+        body: JSON.stringify({ action: 'kill_all', scope: 'pc' }),
       });
       if (res.ok) {
         setActiveComputerUseSessions(0);
@@ -811,6 +814,23 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
       setTimeout(() => setKillSwitchFlash(null), 3000);
     }
   }, [killSwitchLoading]);
+
+  const handleStopServerScreen = useCallback(async () => {
+    if (serverStopLoading) return;
+    setServerStopLoading(true);
+    try {
+      const res = await fetch('/api/computer-use/emergency', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'kill_all', scope: 'server' }),
+      });
+      if (res.ok) setServerScreen(prev => ({ ...prev, active: 0, agents: [] }));
+    } catch {
+      // The next poll shows the true state.
+    } finally {
+      setServerStopLoading(false);
+    }
+  }, [serverStopLoading]);
 
   // Play notification sound using Web Audio API
   const playNotificationSound = useCallback(() => {
@@ -1177,6 +1197,25 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
       return true;
     }).map(formatCrossChannelMessageForHumans);
   }, [messages, silentMessages, showSilentMessages]);
+
+  // Open message thread state (SG-1-5BDU4-0002)
+  const [activeThreadRootId, setActiveThreadRootId] = useState<string | null>(null);
+  const [threadSending, setThreadSending] = useState(false);
+  const [threadSendError, setThreadSendError] = useState<string | null>(null);
+  useEffect(() => {
+    setActiveThreadRootId(null);
+    setThreadSendError(null);
+  }, [activeChannel?.id]);
+
+  const threadMessagesSource = dedupedMessages;
+  const threadRepliesIndex = React.useMemo(
+    () => indexThreadReplies(threadMessagesSource),
+    [threadMessagesSource],
+  );
+  const activeThreadRootMessage = React.useMemo(() => {
+    if (!activeThreadRootId) return null;
+    return threadMessagesSource.find(m => m.id === activeThreadRootId) ?? null;
+  }, [activeThreadRootId, threadMessagesSource]);
 
   // Apply per-agent and @owner-only filters (system messages are never hidden)
   const participantAndMentionFilteredMessages = React.useMemo(() => {
@@ -3462,6 +3501,163 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
     } catch { /* silently ignore */ }
   };
 
+  // Save or clear the title on the currently open thread root message (SG-1-PSS7M-0457)
+  const handleUpdateThreadTitle = async (rawTitle: string): Promise<boolean> => {
+    if (!activeChannel || !activeThreadRootId) return false;
+    let sendAsId = participantId;
+    if (!sendAsId) {
+      sendAsId = localStorage.getItem('devflow-collab-participantId');
+      if (sendAsId) setParticipantId(sendAsId);
+      const rejoinedId = await rejoinChannel(activeChannel.id);
+      if (rejoinedId) sendAsId = rejoinedId;
+    }
+    if (!sendAsId) {
+      setThreadSendError('Join this channel before renaming a thread.');
+      return false;
+    }
+
+    const rootId = activeThreadRootId;
+    const cleaned = rawTitle.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const previousTitle = activeThreadRootMessage?.threadTitle;
+    setThreadSendError(null);
+    setMessages(prev => prev.map(m =>
+      m.id === rootId ? { ...m, threadTitle: cleaned || undefined } : m,
+    ));
+
+    try {
+      const res = await fetch('/api/collab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'thread_title',
+          channelId: activeChannel.id,
+          participantId: sendAsId,
+          messageId: rootId,
+          threadTitle: cleaned,
+        }),
+      });
+      if (!res.ok) {
+        setMessages(prev => prev.map(m =>
+          m.id === rootId ? { ...m, threadTitle: previousTitle } : m,
+        ));
+        const errData = await res.json().catch(() => null) as { error?: string } | null;
+        setThreadSendError(errData?.error || `Failed to save thread title (${res.status})`);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      setMessages(prev => prev.map(m =>
+        m.id === rootId ? { ...m, threadTitle: previousTitle } : m,
+      ));
+      setThreadSendError(err instanceof Error ? err.message : 'Failed to save thread title');
+      return false;
+    }
+  };
+
+  // Send a reply inside the currently open message thread (SG-1-5BDU4-0002)
+  const handleSendThreadReply = async (rawContent: string): Promise<boolean> => {
+    const content = convertEmojiShortcodes(rawContent.trim());
+    if (!content || !activeChannel || !activeThreadRootId) return false;
+
+    let sendAsId = participantId;
+    if (!sendAsId) {
+      sendAsId = localStorage.getItem('devflow-collab-participantId');
+      if (sendAsId) setParticipantId(sendAsId);
+      const rejoinedId = await rejoinChannel(activeChannel.id);
+      if (rejoinedId) sendAsId = rejoinedId;
+    }
+    if (!sendAsId) {
+      setThreadSendError('Join this channel before replying in a thread.');
+      return false;
+    }
+
+    const rootId = activeThreadRootId;
+    const optimisticId = `optimistic-thread-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const senderParticipant = activeChannel.participants.find(p => p.id === sendAsId) || {
+      id: sendAsId,
+      type: 'user' as const,
+      name: 'You',
+      source: 'Browser',
+      joinedAt: new Date().toISOString(),
+      lastSeen: new Date().toISOString(),
+    };
+    const optimisticMessage: CollabMessage = {
+      id: optimisticId,
+      channelId: activeChannel.id,
+      from: senderParticipant,
+      content,
+      timestamp: new Date().toISOString(),
+      threadRootId: rootId,
+      metadata: {
+        deliveryMode: extractMentionNames(content).length > 0 ? 'targeted' : 'broadcast',
+        _optimistic: true,
+      },
+    };
+    setThreadSendError(null);
+    setThreadSending(true);
+    setMessages(prev => [...prev, optimisticMessage]);
+
+    try {
+      let res = await fetch('/api/collab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'message',
+          channelId: activeChannel.id,
+          participantId: sendAsId,
+          content,
+          threadRootId: rootId,
+        }),
+      });
+
+      if (res.status === 404) {
+        const rejoinedId = await rejoinChannel(activeChannel.id);
+        if (rejoinedId) {
+          res = await fetch('/api/collab', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'message',
+              channelId: activeChannel.id,
+              participantId: rejoinedId,
+              content,
+              threadRootId: rootId,
+            }),
+          });
+        }
+      }
+
+      if (!res.ok) {
+        setMessages(prev => prev.filter(m => m.id !== optimisticId));
+        const errData = await res.json().catch(() => null) as { error?: string } | null;
+        setThreadSendError(errData?.error || `Failed to send thread reply (${res.status})`);
+        await logFailedResponse('send thread reply', res);
+        return false;
+      }
+
+      const responseData = await res.json().catch(() => null) as { messageId?: string; threadRootId?: string } | null;
+      if (responseData?.messageId) {
+        setMessages(prev => prev.map(m =>
+          m.id === optimisticId
+            ? {
+                ...m,
+                id: responseData.messageId!,
+                threadRootId: responseData.threadRootId || rootId,
+                metadata: { ...m.metadata, _optimistic: undefined },
+              }
+            : m,
+        ));
+      }
+      return true;
+    } catch (err) {
+      setMessages(prev => prev.filter(m => m.id !== optimisticId));
+      setThreadSendError(err instanceof Error ? err.message : 'Failed to send thread reply');
+      return false;
+    } finally {
+      setThreadSending(false);
+    }
+  };
+
   // Send message
   const handleSend = async () => {
     if (pendingAttachmentReads > 0) {
@@ -4645,6 +4841,7 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
                 spellcheckOn={spellcheckEnabled}
                 onToggleSpellcheck={() => { setSpellcheckEnabled(v => !v); setSpellcheckResults([]); }}
                 computerUse={{ running: computerUseEnabled ? activeComputerUseSessions : 0, stopping: killSwitchLoading, onStop: handleKillAllComputerUse }}
+                serverScreen={{ running: serverScreen.active, agents: serverScreen.agents, viewerUrl: serverScreen.viewerUrl, stopping: serverStopLoading, onStop: handleStopServerScreen }}
                 voice={activeChannel.name === 'Commander' && activeView === 'chat' ? <RileyVoiceControl /> : undefined}
               />
             ) : (
@@ -4947,7 +5144,6 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
                 />
               </motion.div>
             )}
-
             {/* Sprints View (Hierarchical Task Board) */}
             {activeView === 'sprints' && activeChannel && participantId && (
               <motion.div
@@ -5633,6 +5829,19 @@ export function ColabPanel({ isOpen, onClose, initialChannelId, mode = 'modal' }
               setLightboxImage={setLightboxImage}
               setReplyingTo={setReplyingTo}
               setInputValue={setInputValue}
+              activeThreadRootId={activeThreadRootId}
+              onOpenThread={(msg) => {
+                setActiveThreadRootId(msg.threadRootId || msg.id);
+                setThreadSendError(null);
+              }}
+              onCloseThread={() => {
+                setActiveThreadRootId(null);
+                setThreadSendError(null);
+              }}
+              onSendThreadReply={handleSendThreadReply}
+              onUpdateThreadTitle={handleUpdateThreadTitle}
+              threadSending={threadSending}
+              threadSendError={threadSendError}
               onCrossChannelReply={(target) => {
                 setCrossChannelTarget(target);
                 inputRef.current?.focus();

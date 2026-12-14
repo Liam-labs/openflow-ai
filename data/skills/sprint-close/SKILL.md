@@ -31,7 +31,7 @@ Then call `sprints.complete`. Do not rerun the whole close sequence after every
 minor correction; rerun only the affected check.
 
 ```bash
-source ~/.secrets
+: "${DEVFLOW_API_TOKEN:=$(cat ~/.config/devflow/agentd-api-token)}"
 curl -s -X POST ${DEVFLOW_URL:-http://localhost:3000}/api/agent \
   -H "Authorization: Bearer $DEVFLOW_API_TOKEN" \
   -d '{"action":"sprints.complete","channelId":"<channel-id>","sprintId":"<sprint-id>"}'

@@ -13,6 +13,8 @@ import {
   Palette,
   Loader2,
   MessageSquare,
+  Archive,
+  RotateCcw,
 } from 'lucide-react';
 import type { Idea } from '@/lib/types';
 
@@ -34,6 +36,8 @@ export function IdeaBoard({ onIdeasCountChange, onDiscuss }: IdeaBoardProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTag, setFilterTag] = useState<string | null>(null);
+  // The Archived view: ideas already posted to a channel (they archive themselves on posting) or archived by hand. Restore brings one back.
+  const [showArchived, setShowArchived] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   // Create form
@@ -60,7 +64,7 @@ export function IdeaBoard({ onIdeasCountChange, onDiscuss }: IdeaBoardProps) {
       const res = await fetch('/api/ideas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'list' }),
+        body: JSON.stringify(showArchived ? { action: 'list', archived: true } : { action: 'list' }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -73,13 +77,34 @@ export function IdeaBoard({ onIdeasCountChange, onDiscuss }: IdeaBoardProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showArchived]);
 
   useEffect(() => { fetchIdeas(); }, [fetchIdeas]);
 
   useEffect(() => {
-    onIdeasCountChange?.(ideas.length);
-  }, [ideas.length, onIdeasCountChange]);
+    if (!showArchived) onIdeasCountChange?.(ideas.length);      // the tab count is the main list, never the archive
+  }, [ideas.length, onIdeasCountChange, showArchived]);
+
+  const handleArchive = async (ideaId: string) => {
+    const previousIdeas = [...ideas];
+    setIdeas(prev => prev.filter(i => i.id !== ideaId));
+    if (expandedId === ideaId) setExpandedId(null);
+    try {
+      const res = await fetch('/api/ideas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'archive', ideaId, archived: true }),
+      });
+      if (!res.ok) setIdeas(previousIdeas);
+    } catch {
+      setIdeas(previousIdeas);
+    }
+  };
+
+  const handleRestore = async (ideaId: string) => {
+    const res = await fetch('/api/ideas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'archive', ideaId, archived: false }) }).catch(() => null);
+    if (res?.ok) setIdeas(prev => prev.filter(i => i.id !== ideaId));
+  };
 
   // Paste images when create modal is open
   useEffect(() => {
@@ -288,7 +313,7 @@ export function IdeaBoard({ onIdeasCountChange, onDiscuss }: IdeaBoardProps) {
   const allTags = Array.from(new Set(ideas.flatMap(i => i.tags))).sort();
 
   const filtered = ideas.filter(idea => {
-    if (idea.archived) return false;
+    if (Boolean(idea.archived) !== showArchived) return false;
     if (filterTag && !idea.tags.includes(filterTag)) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();

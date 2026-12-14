@@ -404,7 +404,7 @@ class StreamGate(unittest.TestCase):
 
 
 class Permission(unittest.IsolatedAsyncioTestCase):
-    async def answer(self, prefixes, name, kind="other"):
+    async def answer(self, prefixes, name, kind="other", args=None, raw_input=None):
         a = object.__new__(AntigravityAdapter)
         sent = []
 
@@ -413,7 +413,12 @@ class Permission(unittest.IsolatedAsyncioTestCase):
                 sent.append(json.loads(text))
         a.ws, a.on_refused, a.bypass = WS(), None, True
         a.service_tool_prefix = prefixes
-        await a._permission({"id": 7, "params": {"toolCall": {"name": name, "kind": kind},
+        call = {"name": name, "kind": kind}
+        if args is not None:
+            call["args"] = args
+        if raw_input is not None:
+            call["rawInput"] = raw_input
+        await a._permission({"id": 7, "params": {"toolCall": call,
                                                   "options": [{"optionId": "y", "kind": "allow_once"}, {"optionId": "n", "kind": "reject_once"}]}})
         return sent[0]["result"]["outcome"].get("optionId")
 
@@ -422,6 +427,21 @@ class Permission(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.answer(("mcp_voice_", "mcp_x_"), "mcp_x_y"), "y")
         for name, kind in (("mcp_voice_", "other"), ("mcp_voicex_note", "other"), ("run_command", "execute"), ("mcp_voice_note", "execute"), ("", "other")):
             self.assertEqual(await self.answer(("mcp_voice_",), name, kind), "n", (name, kind))
+
+    async def test_lazy_call_mcp_tool_allowed_only_for_service_servers(self):
+        self.assertEqual(await self.answer(("mcp_voice_",), "call_mcp_tool", "execute", args={"ServerName": "voice", "ToolName": "post_message", "Arguments": {}}), "y")
+        self.assertEqual(await self.answer(("mcp_voice_",), "call_mcp_tool", "other", raw_input={"ServerName": "voice", "ToolName": "post_message"}), "y")
+        self.assertEqual(await self.answer(("mcp_voice_", "mcp_x_"), "call_mcp_tool", "execute", args={}, raw_input={"ServerName": "x", "ToolName": "ping"}), "y")
+        for kind, args, raw_input in (
+            ("execute", {"ServerName": "voicex", "ToolName": "post_message"}, None),
+            ("execute", {"ServerName": "outlook", "ToolName": "send_email"}, None),
+            ("execute", {"ServerName": "voice", "ToolName": ""}, None),
+            ("execute", {"ServerName": "voice", "ToolName": "   "}, None),
+            ("execute", {"ServerName": "", "ToolName": "post_message"}, None),
+            ("execute", None, None),
+            ("read", {"ServerName": "voice", "ToolName": "post_message"}, None),
+        ):
+            self.assertEqual(await self.answer(("mcp_voice_",), "call_mcp_tool", kind, args=args, raw_input=raw_input), "n", (kind, args, raw_input))
 
     async def test_a_seat_that_is_not_a_service_seat_still_takes_the_grok_path(self):
         a = object.__new__(AntigravityAdapter)

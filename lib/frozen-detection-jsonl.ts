@@ -17,6 +17,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CollabParticipant } from '@/lib/types';
 import { getHomeDir } from '@/lib/home-dir';
@@ -156,4 +157,92 @@ export function enrichParticipantsJsonlMtime(participants: CollabParticipant[]):
       // Best-effort — leave undefined
     }
   }
+}
+
+async function readScratchFileAsync(agentDir: string, filename: string): Promise<string | null> {
+  try {
+    const raw = await readFile(join(/*turbopackIgnore: true*/ agentDir, '.session-scratch', filename), 'utf-8');
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function newestJsonlMtimeMsAsync(projectsDir: string): Promise<number | null> {
+  let entries: string[];
+  try {
+    entries = await readdir(projectsDir);
+  } catch {
+    return null;
+  }
+  const jsonlNames = entries.filter((n) => n.endsWith('.jsonl'));
+  if (jsonlNames.length === 0) return null;
+
+  let latest: number | null = null;
+  const stats = await Promise.all(
+    jsonlNames.map(async (name) => {
+      try {
+        return (await stat(join(/*turbopackIgnore: true*/ projectsDir, name))).mtimeMs;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  for (const ms of stats) {
+    if (ms !== null && (latest === null || ms > latest)) latest = ms;
+  }
+  return latest;
+}
+
+async function resolveLocalJsonlMtimeMsAsync(projectPath: string, sessionId?: string): Promise<number | null> {
+  const home = getHomeDir();
+  const projectKey = encodeProjectKey(projectPath);
+  const projectsDir = join(/*turbopackIgnore: true*/ home, '.claude', 'projects', projectKey);
+
+  // Tier 1 — absolute transcript-path from SessionStart hook
+  const transcriptPath = await readScratchFileAsync(projectPath, 'transcript-path');
+  if (transcriptPath) {
+    try {
+      return (await stat(/*turbopackIgnore: true*/ transcriptPath)).mtimeMs;
+    } catch {
+      // Fall through
+    }
+  }
+
+  // Tier 2 — session-id + project-key join
+  const sid = sessionId ?? (await readScratchFileAsync(projectPath, 'session-id'));
+  if (sid) {
+    const candidate = join(/*turbopackIgnore: true*/ projectsDir, `${sid}.jsonl`);
+    try {
+      return (await stat(candidate)).mtimeMs;
+    } catch {
+      // Fall through
+    }
+  }
+
+  // Tier 3 — newest .jsonl by mtime (fallback)
+  return newestJsonlMtimeMsAsync(projectsDir);
+}
+
+/** Async version of resolveJsonlMtimeMs: keeps filesystem lookups off the Node event loop. */
+export async function resolveJsonlMtimeMsAsync(projectPath: string, sessionId?: string): Promise<number | null> {
+  const local = await resolveLocalJsonlMtimeMsAsync(projectPath, sessionId);
+  const remote = remoteTranscriptMtime(projectPath, sessionId);
+  if (typeof remote === 'number') return local === null ? remote : Math.max(local, remote);
+  return local;
+}
+
+/** Async version of enrichParticipantsJsonlMtime for async route handlers. */
+export async function enrichParticipantsJsonlMtimeAsync(participants: CollabParticipant[]): Promise<void> {
+  await Promise.all(
+    participants.map(async (p) => {
+      if (!p.projectPath) return;
+      try {
+        (p as unknown as Record<string, unknown>).jsonlMtimeMs = await resolveJsonlMtimeMsAsync(p.projectPath, p.sessionId);
+      } catch {
+        // Best-effort — leave undefined
+      }
+    }),
+  );
 }

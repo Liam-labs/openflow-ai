@@ -11,7 +11,7 @@ vi.mock('@/slack-integration/lib/slack-auto-sync', () => ({ onChannelCreated: vi
 vi.mock('@/lib/channels-registry', () => ({
   onChannelCreated: vi.fn(), onChannelArchived: vi.fn(), onChannelRestored: vi.fn(), onChannelDeleted: vi.fn(),
 }));
-vi.mock('@/lib/frozen-detection-jsonl', () => ({ enrichParticipantsJsonlMtime: vi.fn() }));
+vi.mock('@/lib/frozen-detection-jsonl', () => ({ enrichParticipantsJsonlMtime: vi.fn(), enrichParticipantsJsonlMtimeAsync: vi.fn() }));
 vi.mock('@/app/api/collab/_collab-shared', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   writeData: vi.fn(),

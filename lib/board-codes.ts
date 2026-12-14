@@ -16,7 +16,7 @@ import type { CollabSprint, CollabTask } from '@/lib/types';
 
 import { CODE_ALPHABET, SPRINT_CODE_LENGTH } from './board-code-refs';
 
-export { CODE_ALPHABET, SPRINT_CODE_LENGTH, resolveTaskRef, resolveSprintRef } from './board-code-refs';
+export { CODE_ALPHABET, SPRINT_CODE_LENGTH, resolveTaskRef, resolveTaskRefs, resolveSprintRef } from './board-code-refs';
 export type { TaskRefResult } from './board-code-refs';
 
 type ChannelLike = { id: string; name?: string; code?: string };

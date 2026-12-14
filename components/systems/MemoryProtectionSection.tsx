@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { Brain, Shield, Cpu, HardDrive, AlertTriangle, RefreshCw, CheckCircle2, XCircle, Activity, Database, RotateCcw } from 'lucide-react';
-import { DataTable, StatusBadge, MetricCard } from './DataTable';
-import type { ColumnDef } from './DataTable';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import {
+  Shield, RefreshCw, RotateCcw, Info, ArrowLeft, ArrowUp, ArrowDown, Clock,
+} from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -59,6 +59,16 @@ interface LiveState {
   };
 }
 
+interface MemoryProtectionSectionProps {
+  onSummaryChange?: (summary: { ramPct: number; swapPct: number | null }) => void;
+}
+
+type ProcSortKey = 'name' | 'rss' | 'band' | 'score';
+type EventSortKey = 'timestamp' | 'severity' | 'process' | 'mem';
+
+const RESTART_DENYLIST = new Set(['devflow', 'next-server', 'qdrant', 'postgrest', 'ollama']);
+const INITIAL_EVENTS = 10;
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatRelative(iso: string): string {
@@ -66,7 +76,24 @@ function formatRelative(iso: string): string {
   if (diff < 60_000) return 'just now';
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
+  const days = Math.floor(diff / 86_400_000);
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+}
+
+function formatFullUK(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+  } catch {
+    return iso;
+  }
 }
 
 function formatMB(mb: number): string {
@@ -79,311 +106,61 @@ function formatKB(kb: number): string {
 }
 
 function formatDuration(seconds: number | null): string {
-  if (seconds === null) return '—';
+  if (seconds === null) return '-';
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
   if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`;
   return `${Math.floor(seconds / 86400)}d`;
 }
 
-// Bias colour for oom_score_adj. Negative = protected (green), positive = kill candidate.
-function adjColor(adj: number | null): string {
-  if (adj === null) return 'var(--muted)';
-  if (adj <= -200) return '#22c55e';   // green: protected
-  if (adj <= 0) return '#94a3b8';      // grey: default
-  if (adj <= 300) return '#eab308';    // yellow: idle
-  return '#ef4444';                    // red: stale, first to die
-}
-
 function shortName(p: ProcInfo): string {
-  // Try to extract --name X from cmdline (collab agents).
   const m = p.cmdline.match(/--name\s+(\S+)/);
   if (m) return `${p.comm} (${m[1]})`;
-  // For next-server show port if present.
   if (p.comm.startsWith('next-server')) return p.comm;
   return p.comm || '(unnamed)';
 }
 
-// ─── Columns ──────────────────────────────────────────────────────────────────
-
-const COLS: ColumnDef<MemoryEvent>[] = [
-  {
-    key: 'timestamp',
-    header: 'Time',
-    sortable: true,
-    width: '110px',
-    getValue: e => e.timestamp,
-    render: e => (
-      <span title={new Date(e.timestamp).toLocaleString()} style={{ color: 'var(--muted)', fontSize: '11.5px' }}>
-        {formatRelative(e.timestamp)}
-      </span>
-    ),
-  },
-  {
-    key: 'severity',
-    header: 'Severity',
-    sortable: true,
-    width: '100px',
-    getValue: e => e.severity,
-    render: e => <StatusBadge status={e.severity === 'critical' ? 'errored' : e.severity === 'warning' ? 'warning' : 'configured'} label={e.severity} />,
-  },
-  {
-    key: 'type',
-    header: 'Type',
-    sortable: true,
-    width: '160px',
-    getValue: e => e.type,
-    render: e => (
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '12px' }}>
-        {e.type === 'earlyoom_kill' ? <Shield size={12} style={{ color: 'var(--tx-ef4444)' }} /> : <Brain size={12} style={{ color: 'var(--tx-a855f7)' }} />}
-        {e.type === 'earlyoom_kill' ? 'OOM Kill' : 'Ollama Unload'}
-      </span>
-    ),
-  },
-  {
-    key: 'killedProcess',
-    header: 'Process',
-    sortable: true,
-    width: '160px',
-    getValue: e => e.killedProcess ?? e.model ?? '',
-    render: e => {
-      const val = e.killedProcess || e.model;
-      return val
-        ? <span style={{ color: 'var(--tx-60a5fa)', fontFamily: 'monospace', fontSize: '11.5px' }}>{val}</span>
-        : <span style={{ color: 'var(--muted)' }}>—</span>;
-    },
-  },
-  {
-    key: 'memAvailPercent',
-    header: 'Mem %',
-    sortable: true,
-    width: '80px',
-    align: 'right',
-    getValue: e => e.memAvailPercent ?? '',
-    render: e => e.memAvailPercent
-      ? <span style={{ color: parseFloat(e.memAvailPercent) < 5 ? '#ef4444' : '#eab308', fontVariantNumeric: 'tabular-nums' }}>{e.memAvailPercent}%</span>
-      : <span style={{ color: 'var(--muted)' }}>—</span>,
-  },
-  {
-    key: 'message',
-    header: 'Message',
-    getValue: e => e.message,
-    render: e => <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{e.message}</span>,
-  },
-];
-
-// ─── Top processes table columns ──────────────────────────────────────────────
-
-// Critical infra we never offer a one-click restart for, even if PM2-managed.
-// Restarting these is high-risk; force the user to use the proper Services panel.
-const RESTART_DENYLIST = new Set(['devflow', 'next-server', 'qdrant', 'postgrest', 'ollama']);
-
-function buildTopCols(onRestart: (p: ProcInfo) => void): ColumnDef<ProcInfo>[] {
-  const cols: ColumnDef<ProcInfo>[] = [
-  {
-    key: 'name',
-    header: 'Process',
-    sortable: true,
-    width: '220px',
-    getValue: p => p.comm,
-    render: p => (
-      <span style={{ fontFamily: 'monospace', fontSize: '11.5px', color: 'var(--tx-e2e8f0)' }}>
-        {shortName(p)}
-      </span>
-    ),
-  },
-  {
-    key: 'pid',
-    header: 'PID',
-    sortable: true,
-    width: '80px',
-    align: 'right',
-    getValue: p => p.pid,
-    render: p => <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', color: 'var(--muted)' }}>{p.pid}</span>,
-  },
-  {
-    key: 'rss',
-    header: 'RSS',
-    sortable: true,
-    width: '90px',
-    align: 'right',
-    getValue: p => p.rssKb,
-    render: p => <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: '12px', color: 'var(--tx-60a5fa)' }}>{formatKB(p.rssKb)}</span>,
-  },
-  {
-    key: 'adj',
-    header: 'oom_score_adj',
-    sortable: true,
-    width: '120px',
-    align: 'right',
-    getValue: p => p.oomScoreAdj ?? 0,
-    render: p => (
-      <span
-        style={{ fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', color: adjColor(p.oomScoreAdj), fontWeight: 600 }}
-        title="oom_score_adj — lower = protected, higher = first to die under memory pressure"
-      >
-        {p.oomScoreAdj === null ? '—' : (p.oomScoreAdj >= 0 ? `+${p.oomScoreAdj}` : `${p.oomScoreAdj}`)}
-      </span>
-    ),
-  },
-  {
-    key: 'oomScore',
-    header: 'oom_score',
-    sortable: true,
-    width: '90px',
-    align: 'right',
-    getValue: p => p.oomScore ?? 0,
-    render: p => (
-      <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', color: 'var(--muted)' }} title="kernel-computed kill priority (higher = more likely victim)">
-        {p.oomScore ?? '—'}
-      </span>
-    ),
-  },
-  {
-    key: 'action',
-    header: '',
-    width: '110px',
-    sortable: false,
-    align: 'right',
-    getValue: () => '',
-    render: p => {
-      if (!p.pm2Name) return <span style={{ color: 'var(--muted)', fontSize: '11px' }}>—</span>;
-      if (RESTART_DENYLIST.has(p.pm2Name)) {
-        return (
-          <span style={{ color: 'var(--muted)', fontSize: '11px' }} title="Critical service — restart from Services panel">
-            critical
-          </span>
-        );
-      }
-      return (
-        <button
-          onClick={() => onRestart(p)}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 4,
-            background: 'rgba(96, 165, 250, 0.08)',
-            border: '1px solid rgba(96, 165, 250, 0.25)',
-            color: 'var(--tx-60a5fa)',
-            fontSize: '11px',
-            padding: '3px 8px',
-            borderRadius: 4,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-          }}
-          title={`Restart ${p.pm2Name} via PM2`}
-        >
-          <RotateCcw size={11} /> restart
-        </button>
-      );
-    },
-  },
-];
-  return cols;
+function getProtectionBand(adj: number | null): { label: string; dotClass: string; rank: number } {
+  if (adj === null) return { label: 'Default', dotClass: 'ops-drops-dot--idle', rank: 1 };
+  if (adj <= -200) return { label: 'Protected', dotClass: 'ops-svc-dot--online', rank: 0 };
+  if (adj <= 0) return { label: 'Default', dotClass: 'ops-drops-dot--idle', rank: 1 };
+  if (adj <= 300) return { label: 'Idle agent', dotClass: 'ops-wd-dot--warn', rank: 2 };
+  return { label: 'Stale', dotClass: 'ops-svc-dot--errored', rank: 3 };
 }
 
-// ─── Defense status indicator (3 lights) ──────────────────────────────────────
-
-function DefenseLight({ label, active, detail, icon }: { label: string; active: boolean; detail: string; icon: React.ReactNode }) {
-  const color = active ? '#22c55e' : '#ef4444';
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '12px 14px',
-        background: active ? 'rgba(34, 197, 94, 0.06)' : 'rgba(239, 68, 68, 0.06)',
-        border: `1px solid ${active ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`,
-        borderRadius: 8,
-        flex: 1,
-        minWidth: 0,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color }}>
-        {active ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-        {icon}
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--tx-e2e8f0)' }}>{label}</div>
-        <div style={{ fontSize: '11px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={detail}>
-          {detail}
-        </div>
-      </div>
-    </div>
-  );
+function formatAdjRaw(adj: number | null): string {
+  if (adj === null) return 'oom_score_adj: unknown';
+  return `oom_score_adj: ${adj >= 0 ? `+${adj}` : adj}`;
 }
 
-function EmbeddingServerCard({ s, onRestart }: { s: LiveState['embeddingServer']; onRestart: () => void }) {
-  const pct = s.pctOfCeiling ?? 0;
-  const barColor = pct < 50 ? '#22c55e' : pct < 80 ? '#eab308' : '#ef4444';
-  return (
-    <div
-      style={{
-        padding: '14px 16px',
-        background: 'rgba(168, 85, 247, 0.04)',
-        border: '1px solid rgba(168, 85, 247, 0.18)',
-        borderRadius: 8,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Database size={14} style={{ color: 'var(--tx-a855f7)' }} />
-          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--tx-e2e8f0)' }}>Embedding Server</span>
-          <span style={{ fontSize: '11px', color: 'var(--muted)' }}>(rag-qdrant-memory)</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: '11px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
-            uptime {formatDuration(s.uptimeSeconds)}
-            {s.pid !== null && <> · pid {s.pid}</>}
-          </span>
-          <button
-            onClick={onRestart}
-            disabled={s.pid === null}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 4,
-              background: 'rgba(168, 85, 247, 0.10)',
-              border: '1px solid rgba(168, 85, 247, 0.30)',
-              color: 'var(--tx-c084fc)',
-              fontSize: '11px',
-              padding: '3px 8px',
-              borderRadius: 4,
-              cursor: s.pid === null ? 'not-allowed' : 'pointer',
-              opacity: s.pid === null ? 0.5 : 1,
-              fontFamily: 'inherit',
-            }}
-            title={s.pid === null ? 'Wrapper not running' : 'Restart the rag-qdrant-memory wrapper (will reload models, ~10s downtime)'}
-          >
-            <RotateCcw size={11} /> restart
-          </button>
-        </div>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums', color: 'var(--tx-e2e8f0)', minWidth: 110 }}>
-          {s.rssMb !== null ? `${s.rssMb} MB` : '—'} / {s.ceilingMb} MB
-        </span>
-        <div style={{ flex: 1, height: 6, background: 'rgba(var(--ink-ch), 0.06)', borderRadius: 3, overflow: 'hidden' }}>
-          <div style={{ width: `${Math.min(100, pct)}%`, height: '100%', background: barColor, transition: 'width 0.4s ease' }} />
-        </div>
-        <span style={{ fontSize: '11.5px', color: barColor, fontVariantNumeric: 'tabular-nums', minWidth: 38, textAlign: 'right' }}>
-          {pct}%
-        </span>
-      </div>
-      <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-        Wrapper polls every 30s; force-restart triggers above 4 GB ceiling. Prevents the 23 GB leak that nuked the fleet on 26 Apr.
-      </div>
-    </div>
-  );
+function thresholdTone(pct: number): 'normal' | 'warn' | 'danger' {
+  if (pct >= 95) return 'danger';
+  if (pct >= 80) return 'warn';
+  return 'normal';
+}
+
+function formatMemPct(val?: string): string {
+  if (!val) return '';
+  const cleaned = val.trim().toLowerCase();
+  if (!cleaned || cleaned === 'unknown' || cleaned === 'n/a') return '';
+  return cleaned.endsWith('%') ? val.trim() : `${val.trim()}%`;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function MemoryProtectionSection() {
+export function MemoryProtectionSection({ onSummaryChange }: MemoryProtectionSectionProps) {
   const [events, setEvents] = useState<MemoryEvent[]>([]);
   const [memoryInfo, setMemoryInfo] = useState<MemoryInfo | null>(null);
   const [liveState, setLiveState] = useState<LiveState | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const [procSortKey, setProcSortKey] = useState<ProcSortKey>('rss');
+  const [procSortDir, setProcSortDir] = useState<'asc' | 'desc'>('desc');
+  const [evtSortKey, setEvtSortKey] = useState<EventSortKey>('timestamp');
+  const [evtSortDir, setEvtSortDir] = useState<'asc' | 'desc'>('desc');
+  const [showAllEvents, setShowAllEvents] = useState(false);
+  const [mobileProc, setMobileProc] = useState<ProcInfo | null>(null);
+  const [mobileEvt, setMobileEvt] = useState<MemoryEvent | null>(null);
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -406,28 +183,27 @@ export function MemoryProtectionSection() {
         setLiveState(data);
       }
     } catch {
-      // silently fail — endpoint optional, page still renders
+      // optional endpoint
     }
   }, []);
 
-  useEffect(() => {
-    fetchEvents();
-    fetchLive();
-    const id = setInterval(() => {
-      fetchEvents();
-      fetchLive();
-    }, 30_000);
-    return () => clearInterval(id);
+  const refreshAll = useCallback(() => {
+    void fetchEvents();
+    void fetchLive();
   }, [fetchEvents, fetchLive]);
+
+  useEffect(() => {
+    refreshAll();
+    const id = setInterval(refreshAll, 30_000);
+    return () => clearInterval(id);
+  }, [refreshAll]);
 
   const restartProcess = useCallback(async (p: ProcInfo) => {
     if (!p.pm2Name) return;
     if (RESTART_DENYLIST.has(p.pm2Name)) {
-      // eslint-disable-next-line no-alert
       alert(`${p.pm2Name} is in the critical service list — restart it from the Services panel.`);
       return;
     }
-    // eslint-disable-next-line no-alert
     const ok = confirm(
       `Restart "${p.pm2Name}" (PID ${p.pid}, RSS ${formatKB(p.rssKb)}) via PM2?\n\nThis will briefly take the process offline.`
     );
@@ -440,22 +216,16 @@ export function MemoryProtectionSection() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body?.success === false) {
-        // eslint-disable-next-line no-alert
         alert(`Restart failed: ${body?.error ?? res.statusText}`);
       } else {
-        // Refresh after a beat so the new PID + RSS show up.
-        setTimeout(fetchLive, 1500);
+        setTimeout(() => { void fetchLive(); }, 1500);
       }
     } catch (err) {
-      // eslint-disable-next-line no-alert
       alert(`Restart failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }, [fetchLive]);
 
-  const topCols = buildTopCols(restartProcess);
-
   const restartEmbedding = useCallback(async () => {
-    // eslint-disable-next-line no-alert
     const ok = confirm('Restart the embedding server (rag-qdrant-memory)?\n\nWill take ~10s while models reload. RAG queries will fail during that window.');
     if (!ok) return;
     try {
@@ -466,19 +236,14 @@ export function MemoryProtectionSection() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body?.success === false) {
-        // eslint-disable-next-line no-alert
         alert(`Restart failed: ${body?.error ?? res.statusText}`);
       } else {
-        setTimeout(fetchLive, 2500);
+        setTimeout(() => { void fetchLive(); }, 2500);
       }
     } catch (err) {
-      // eslint-disable-next-line no-alert
       alert(`Restart failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }, [fetchLive]);
-
-  const criticalCount = events.filter(e => e.severity === 'critical').length;
-  const oomKills = events.filter(e => e.type === 'earlyoom_kill').length;
 
   const memUsedPct = memoryInfo
     ? Math.round(((memoryInfo.totalMB - memoryInfo.availableMB) / memoryInfo.totalMB) * 100)
@@ -488,143 +253,634 @@ export function MemoryProtectionSection() {
     ? Math.round(((memoryInfo.swapTotalMB - memoryInfo.swapFreeMB) / memoryInfo.swapTotalMB) * 100)
     : null;
 
-  if (isLoading) return <div className="systems-section__loading">Loading memory data…</div>;
+  useEffect(() => {
+    if (memUsedPct !== null) {
+      onSummaryChange?.({ ramPct: memUsedPct, swapPct: swapUsedPct });
+    }
+  }, [memUsedPct, swapUsedPct, onSummaryChange]);
+
+  const oomKills = useMemo(() => events.filter(e => e.type === 'earlyoom_kill').length, [events]);
+  const recentKills24h = useMemo(() => {
+    const cutoff = Date.now() - 86_400_000;
+    return events.filter(e => e.type === 'earlyoom_kill' && new Date(e.timestamp).getTime() >= cutoff).length;
+  }, [events]);
+
+  const sortedProcs = useMemo(() => {
+    const list = liveState?.topProcesses ?? [];
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (procSortKey === 'name') cmp = shortName(a).localeCompare(shortName(b));
+      else if (procSortKey === 'rss') cmp = a.rssKb - b.rssKb;
+      else if (procSortKey === 'band') cmp = getProtectionBand(a.oomScoreAdj).rank - getProtectionBand(b.oomScoreAdj).rank;
+      else if (procSortKey === 'score') cmp = (a.oomScore ?? 0) - (b.oomScore ?? 0);
+      return procSortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [liveState?.topProcesses, procSortKey, procSortDir]);
+
+  const maxRssKb = useMemo(
+    () => Math.max(...(liveState?.topProcesses ?? []).map(p => p.rssKb), 1),
+    [liveState?.topProcesses]
+  );
+
+  const sortedEvents = useMemo(() => {
+    const sevRank = (s: MemoryEvent['severity']) => (s === 'critical' ? 0 : s === 'warning' ? 1 : 2);
+    return [...events].sort((a, b) => {
+      let cmp = 0;
+      if (evtSortKey === 'timestamp') cmp = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+      else if (evtSortKey === 'severity') cmp = sevRank(a.severity) - sevRank(b.severity);
+      else if (evtSortKey === 'process') cmp = (a.killedProcess || a.model || '').localeCompare(b.killedProcess || b.model || '');
+      else if (evtSortKey === 'mem') cmp = (parseFloat(a.memAvailPercent || '999') || 999) - (parseFloat(b.memAvailPercent || '999') || 999);
+      return evtSortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [events, evtSortKey, evtSortDir]);
+
+  const visibleEvents = showAllEvents ? sortedEvents : sortedEvents.slice(0, INITIAL_EVENTS);
+
+  const toggleProcSort = (key: ProcSortKey) => {
+    if (procSortKey === key) setProcSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setProcSortKey(key);
+      setProcSortDir(key === 'name' || key === 'band' ? 'asc' : 'desc');
+    }
+  };
+
+  const toggleEvtSort = (key: EventSortKey) => {
+    if (evtSortKey === key) setEvtSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setEvtSortKey(key);
+      setEvtSortDir(key === 'timestamp' ? 'desc' : 'asc');
+    }
+  };
+
+  const ProcSortIcon = ({ col }: { col: ProcSortKey }) => {
+    if (procSortKey !== col) return null;
+    return procSortDir === 'asc' ? <ArrowUp size={11} strokeWidth={1.75} /> : <ArrowDown size={11} strokeWidth={1.75} />;
+  };
+
+  const EvtSortIcon = ({ col }: { col: EventSortKey }) => {
+    if (evtSortKey !== col) return null;
+    return evtSortDir === 'asc' ? <ArrowUp size={11} strokeWidth={1.75} /> : <ArrowDown size={11} strokeWidth={1.75} />;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="mg-panel ops-mem-shell" aria-busy="true" aria-label="Loading memory data">
+        <div className="ops-mem-tiles">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="ops-mem-skeleton__card" style={{ height: 92, borderRadius: 12 }} />
+          ))}
+        </div>
+        <div className="ops-mem-skeleton__card" style={{ height: 180, borderRadius: 12, marginTop: 16 }} />
+        <div className="ops-mem-skeleton__card" style={{ height: 260, borderRadius: 12, marginTop: 16 }} />
+      </div>
+    );
+  }
+
+  const ramTone = memUsedPct !== null ? thresholdTone(memUsedPct) : 'normal';
+  const swapTone = swapUsedPct !== null ? thresholdTone(swapUsedPct) : 'normal';
+  const emb = liveState?.embeddingServer;
+  const embPct = emb?.pctOfCeiling ?? 0;
 
   return (
-    <div className="systems-section">
-      {/* Header */}
-      <div className="systems-section__header">
-        <div className="systems-section__header-left">
-          <Brain size={16} style={{ color: 'var(--tx-a855f7)', flexShrink: 0 }} />
-          <h2 className="systems-section__title">Memory Protection</h2>
-          <span className="systems-stat-pill systems-stat-pill--muted">
-            <span className="systems-stat-pill__value">{events.length}</span> events
-          </span>
-          {criticalCount > 0 && (
-            <span className="systems-stat-pill systems-stat-pill--error">
-              <span className="systems-stat-pill__value">{criticalCount}</span> critical
-            </span>
-          )}
+    <div className="mg-panel ops-mem-shell">
+      <div className="ops-mem-scroll">
+        {/* Top bar inside frame: four soft glass tiles + Refresh icon */}
+        <div className="ops-mem-top-row">
+          <div className="ops-mem-sec-hdr__left">
+            <h2 className="ops-mem-sec-title">Memory overview</h2>
+          </div>
+          <button
+            type="button"
+            className="mg-iconbtn"
+            onClick={refreshAll}
+            aria-label="Refresh memory data"
+            title="Refresh"
+          >
+            <RefreshCw size={15} strokeWidth={1.5} />
+          </button>
         </div>
-        <button className="systems-filter-bar__action" onClick={fetchEvents} title="Refresh">
-          <RefreshCw size={13} />
-        </button>
+
+        {memoryInfo && (
+          <div className="ops-mem-tiles">
+            <div className={`ops-tile ops-mem-tile ops-mem-tile--${ramTone}`}>
+              <div className="ops-tile__label">RAM used</div>
+              <div className="ops-mem-tile__val">{memUsedPct}%</div>
+              <div className="ops-mem-tile__sub">
+                {formatMB(memoryInfo.totalMB - memoryInfo.availableMB)} / {formatMB(memoryInfo.totalMB)}
+              </div>
+              <div className="ops-mem-tile__bar">
+                <i style={{ width: `${Math.min(100, memUsedPct ?? 0)}%` }} />
+              </div>
+            </div>
+
+            <div className="ops-tile ops-mem-tile">
+              <div className="ops-tile__label">RAM available</div>
+              <div className="ops-mem-tile__val">{formatMB(memoryInfo.availableMB)}</div>
+              <div className="ops-mem-tile__sub">available now</div>
+            </div>
+
+            <div className={`ops-tile ops-mem-tile ops-mem-tile--${swapTone}`}>
+              <div className="ops-tile__label">Swap used</div>
+              <div className="ops-mem-tile__val">{swapUsedPct !== null ? `${swapUsedPct}%` : '0%'}</div>
+              <div className="ops-mem-tile__sub">
+                {memoryInfo.swapTotalMB > 0
+                  ? `${formatMB(memoryInfo.swapTotalMB - memoryInfo.swapFreeMB)} / ${formatMB(memoryInfo.swapTotalMB)}`
+                  : 'no swap configured'}
+              </div>
+              {memoryInfo.swapTotalMB > 0 && (
+                <div className="ops-mem-tile__bar">
+                  <i style={{ width: `${Math.min(100, swapUsedPct ?? 0)}%` }} />
+                </div>
+              )}
+            </div>
+
+            <div className={`ops-tile ops-mem-tile${recentKills24h > 0 ? ' ops-mem-tile--danger' : ''}`}>
+              <div className="ops-tile__label">OOM kills</div>
+              <div className="ops-mem-tile__val">{oomKills}</div>
+              <div className="ops-mem-tile__sub">
+                {recentKills24h > 0 ? `${recentKills24h} in last 24h` : 'earlyoom kills'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Protection — one compact list card */}
+        {liveState && (
+          <section className="ops-mem-section">
+            <div className="ops-mem-sec-hdr">
+              <div className="ops-mem-sec-hdr__left">
+                <h2 className="ops-mem-sec-title">Protection</h2>
+              </div>
+            </div>
+
+            <div className="ops-mem-prot-card">
+              {/* Row 1: Embedding ceiling + integrated Embedding Server sub-row */}
+              <div className="ops-mem-prot-group">
+                <div className="ops-mem-prot-row">
+                  <span
+                    className={`ops-svc-dot ${liveState.defenseStatus.embeddingCeiling.active ? 'ops-svc-dot--online' : 'ops-svc-dot--errored'}`}
+                    aria-hidden="true"
+                  />
+                  <span className="ops-mem-prot-name">Embedding ceiling</span>
+                  <span className="ops-mem-prot-detail" title={liveState.defenseStatus.embeddingCeiling.detail}>
+                    {liveState.defenseStatus.embeddingCeiling.detail}
+                  </span>
+                  <span className={`ops-mem-prot-state${liveState.defenseStatus.embeddingCeiling.active ? '' : ' ops-mem-prot-state--danger'}`}>
+                    {liveState.defenseStatus.embeddingCeiling.active ? 'Running' : 'Not running'}
+                  </span>
+                </div>
+
+                {emb && (
+                  <div className="ops-mem-emb-sub">
+                    <div className="ops-mem-emb-sub__info">
+                      <span className="ops-mem-emb-sub__name">Embedding Server</span>
+                      <span className="ops-mem-emb-sub__meta">
+                        {emb.rssMb !== null ? `${emb.rssMb} MB` : '-'} / {emb.ceilingMb} MB
+                      </span>
+                      {embPct >= 1 && (
+                        <div className="ops-mem-emb-sub__bar" title={`${embPct}% of ceiling`}>
+                          <i style={{ width: `${Math.min(100, embPct)}%` }} />
+                        </div>
+                      )}
+                      <span className="ops-mem-emb-sub__meta">
+                        uptime {formatDuration(emb.uptimeSeconds)}
+                        {emb.pid !== null ? ` · pid ${emb.pid}` : ''}
+                      </span>
+                    </div>
+                    <div className="ops-mem-emb-sub__acts">
+                      <span
+                        className="ops-mem-info-icon"
+                        title="Wrapper polls every 30s. Force-restart triggers above 4 GB ceiling to prevent memory leaks."
+                        aria-label="Wrapper details"
+                      >
+                        <Info size={13} strokeWidth={1.6} />
+                      </span>
+                      <button
+                        type="button"
+                        className="mg-act"
+                        disabled={emb.pid === null}
+                        onClick={() => void restartEmbedding()}
+                        title={emb.pid === null ? 'Wrapper not running' : 'Restart'}
+                        aria-label="Restart Embedding Server"
+                      >
+                        <RotateCcw size={13} strokeWidth={1.6} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Row 2: earlyoom */}
+              <div className="ops-mem-prot-row">
+                <span
+                  className={`ops-svc-dot ${liveState.defenseStatus.earlyoom.active ? 'ops-svc-dot--online' : 'ops-svc-dot--errored'}`}
+                  aria-hidden="true"
+                />
+                <span className="ops-mem-prot-name">earlyoom</span>
+                <span className="ops-mem-prot-detail">
+                  {liveState.defenseStatus.earlyoom.args
+                    ? liveState.defenseStatus.earlyoom.args.replace(/^\S*earlyoom\s+/, '')
+                    : 'Process killer inactive'}
+                </span>
+                <span className={`ops-mem-prot-state${liveState.defenseStatus.earlyoom.active ? '' : ' ops-mem-prot-state--danger'}`}>
+                  {liveState.defenseStatus.earlyoom.active ? 'Running' : 'Not running'}
+                </span>
+              </div>
+
+              {/* Row 3: oom-score-manager */}
+              <div className="ops-mem-prot-row">
+                <span
+                  className={`ops-svc-dot ${liveState.defenseStatus.oomScoreManager.active ? 'ops-svc-dot--online' : 'ops-wd-dot--warn'}`}
+                  aria-hidden="true"
+                />
+                <span className="ops-mem-prot-name">oom-score-manager</span>
+                <span className="ops-mem-prot-detail">
+                  {liveState.defenseStatus.oomScoreManager.active
+                    ? `${liveState.defenseStatus.oomScoreManager.agentsTagged ?? '?'} agents tagged · last tick ${formatDuration(liveState.defenseStatus.oomScoreManager.lastTickAgo)} ago`
+                    : 'Waiting for next score tick'}
+                </span>
+                <span className={`ops-mem-prot-state${liveState.defenseStatus.oomScoreManager.active ? '' : ' ops-mem-prot-state--warn'}`}>
+                  {liveState.defenseStatus.oomScoreManager.active ? 'Running' : 'No recent ticks'}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Top memory consumers */}
+        {liveState && (
+          <section className="ops-mem-section">
+            <div className="ops-mem-sec-hdr">
+              <div className="ops-mem-sec-hdr__left">
+                <span className="ops-svc-dot ops-svc-dot--online" aria-hidden="true" />
+                <h2 className="ops-mem-sec-title">Top memory consumers</h2>
+                <span className="ops-mem-sec-sub">Sorted by memory use</span>
+              </div>
+              <div className="ops-mem-legend" aria-label="Protection band legend">
+                <span><i className="ops-svc-dot ops-svc-dot--online" /> Protected</span>
+                <span><i className="ops-svc-dot ops-wd-dot--warn" /> Idle agent</span>
+                <span><i className="ops-svc-dot ops-svc-dot--errored" /> Stale</span>
+              </div>
+            </div>
+
+            {sortedProcs.length === 0 ? (
+              <div className="ops-wd-empty ops-mem-empty-sm">
+                <div className="ops-wd-empty__icon" aria-hidden="true">
+                  <Shield size={22} strokeWidth={1.6} />
+                </div>
+                <h3 className="ops-wd-empty__title">No process data</h3>
+                <p className="ops-wd-empty__desc">Live memory consumer readings are not available right now.</p>
+              </div>
+            ) : (
+              <div className="ops-mem-table-card">
+                <div className="ops-mem-proc-hdr" role="row">
+                  <button type="button" className={`ops-proc-col-btn${procSortKey === 'name' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleProcSort('name')}>
+                    Process <ProcSortIcon col="name" />
+                  </button>
+                  <button type="button" className={`ops-proc-col-btn ops-proc-col-btn--right${procSortKey === 'rss' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleProcSort('rss')}>
+                    Memory <ProcSortIcon col="rss" />
+                  </button>
+                  <button type="button" className={`ops-proc-col-btn${procSortKey === 'band' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleProcSort('band')}>
+                    Protection <ProcSortIcon col="band" />
+                  </button>
+                  <button type="button" className={`ops-proc-col-btn ops-proc-col-btn--right${procSortKey === 'score' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleProcSort('score')}>
+                    Score <ProcSortIcon col="score" />
+                  </button>
+                </div>
+
+                {sortedProcs.slice(0, 15).map(p => {
+                  const name = shortName(p);
+                  const band = getProtectionBand(p.oomScoreAdj);
+                  const memPct = Math.max(4, Math.round((p.rssKb / maxRssKb) * 100));
+                  const canRestart = Boolean(p.pm2Name && !RESTART_DENYLIST.has(p.pm2Name));
+
+                  return (
+                    <React.Fragment key={p.pid}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="mg-row ops-mem-proc-row"
+                        onClick={() => {
+                          if (typeof window !== 'undefined' && window.innerWidth <= 768) setMobileProc(p);
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setMobileProc(p);
+                          }
+                        }}
+                      >
+                        <div className="ops-mem-proc-name-cell">
+                          <span className="ops-proc-name" title={`${name} (PID ${p.pid})`}>{name}</span>
+                          <span className="ops-proc-pid-chip">PID {p.pid}</span>
+                          {canRestart && (
+                            <button
+                              type="button"
+                              className="mg-act ops-mem-proc-restart"
+                              onClick={e => { e.stopPropagation(); void restartProcess(p); }}
+                              title={`Restart ${p.pm2Name} via PM2`}
+                              aria-label={`Restart ${p.pm2Name}`}
+                            >
+                              <RotateCcw size={12} strokeWidth={1.6} />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="ops-mem-rss-cell">
+                          <span className="ops-mem-rss-val">{formatKB(p.rssKb)}</span>
+                          <div className="ops-mem-rss-bar">
+                            <i style={{ width: `${memPct}%` }} />
+                          </div>
+                        </div>
+
+                        <div className="ops-mem-band-cell" title={formatAdjRaw(p.oomScoreAdj)}>
+                          <span className={`ops-svc-dot ${band.dotClass}`} aria-hidden="true" />
+                          <span>{band.label}</span>
+                        </div>
+
+                        <span className="ops-proc-num" title="Kernel OOM kill priority (higher = more likely victim)">
+                          {p.oomScore ?? '-'}
+                        </span>
+                      </div>
+
+                      {/* Mobile 2-line row */}
+                      <button
+                        type="button"
+                        className="ops-sched-mobile-row"
+                        onClick={() => setMobileProc(p)}
+                      >
+                        <div className="ops-proc-mobile-row__top">
+                          <span className={`ops-svc-dot ${band.dotClass}`} aria-hidden="true" />
+                          <span className="ops-proc-mobile-row__name">{name}</span>
+                          <span className="ops-mem-mobile-val">{formatKB(p.rssKb)}</span>
+                        </div>
+                        <div className="ops-proc-mobile-row__meta ops-sched-mobile-meta">
+                          {band.label} · score {p.oomScore ?? '-'}
+                        </div>
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Recent OOM events */}
+        <section className="ops-mem-section">
+          <div className="ops-mem-sec-hdr">
+            <div className="ops-mem-sec-hdr__left">
+              <h2 className="ops-mem-sec-title">Recent OOM events</h2>
+              <span className="ops-mem-count-tag">{events.length}</span>
+            </div>
+          </div>
+
+          {events.length === 0 ? (
+            <div className="ops-wd-empty ops-mem-empty-sm">
+              <div className="ops-wd-empty__icon" aria-hidden="true">
+                <Clock size={22} strokeWidth={1.6} />
+              </div>
+              <h3 className="ops-wd-empty__title">No OOM events recorded</h3>
+              <p className="ops-wd-empty__desc">Earlyoom kills and Ollama idle unloads will appear here.</p>
+            </div>
+          ) : (
+            <div className="ops-mem-table-card">
+              <div className="ops-mem-evt-hdr" role="row">
+                <button type="button" className={`ops-proc-col-btn${evtSortKey === 'timestamp' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleEvtSort('timestamp')}>
+                  Time <EvtSortIcon col="timestamp" />
+                </button>
+                <button type="button" className={`ops-proc-col-btn${evtSortKey === 'severity' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleEvtSort('severity')}>
+                  Severity <EvtSortIcon col="severity" />
+                </button>
+                <button type="button" className={`ops-proc-col-btn${evtSortKey === 'process' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleEvtSort('process')}>
+                  Process <EvtSortIcon col="process" />
+                </button>
+                <button type="button" className={`ops-proc-col-btn ops-proc-col-btn--right${evtSortKey === 'mem' ? ' ops-proc-col-btn--active' : ''}`} onClick={() => toggleEvtSort('mem')}>
+                  Mem % <EvtSortIcon col="mem" />
+                </button>
+                <span className="ops-proc-col-btn" style={{ cursor: 'default' }}>Message</span>
+              </div>
+
+              {visibleEvents.map(evt => {
+                const rel = formatRelative(evt.timestamp);
+                const fullTs = formatFullUK(evt.timestamp);
+                const procName = evt.killedProcess || evt.model || '-';
+                const memStr = formatMemPct(evt.memAvailPercent);
+                const isOldEvent = Date.now() - new Date(evt.timestamp).getTime() > 30 * 86_400_000;
+                const sevDot = isOldEvent
+                  ? 'ops-drops-dot--idle'
+                  : evt.severity === 'critical'
+                    ? 'ops-svc-dot--errored'
+                    : evt.severity === 'warning'
+                      ? 'ops-wd-dot--warn'
+                      : 'ops-drops-dot--idle';
+
+                return (
+                  <React.Fragment key={evt.id}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className="mg-row ops-mem-evt-row"
+                      onClick={() => {
+                        if (typeof window !== 'undefined' && window.innerWidth <= 768) setMobileEvt(evt);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setMobileEvt(evt);
+                        }
+                      }}
+                    >
+                      <span className="ops-ai-created" title={fullTs}>{rel}</span>
+                      <div className="ops-mem-sev-cell">
+                        <span className={`ops-svc-dot ${sevDot}`} aria-hidden="true" />
+                        {evt.severity === 'critical' && !isOldEvent ? (
+                          <span className="ops-pill ops-pill--danger">Critical</span>
+                        ) : (
+                          <span className="ops-wd-healthy-text">
+                            {evt.severity === 'critical' ? 'Critical' : evt.severity === 'warning' ? 'Warning' : 'Info'}
+                          </span>
+                        )}
+                      </div>
+                      <span className="ops-wd-evt-svc" title={procName}>{procName}</span>
+                      <span className="ops-proc-num">{memStr}</span>
+                      <span className="ops-wd-evt-msg" title={evt.message}>{evt.message}</span>
+                    </div>
+
+                    {/* Mobile 2-line row */}
+                    <button
+                      type="button"
+                      className="ops-sched-mobile-row"
+                      onClick={() => setMobileEvt(evt)}
+                    >
+                      <div className="ops-proc-mobile-row__top">
+                        <span className={`ops-svc-dot ${sevDot}`} aria-hidden="true" />
+                        <span className="ops-proc-mobile-row__name">{procName}</span>
+                        <span className="ops-wd-evt-rel-mobile">{rel}</span>
+                      </div>
+                      <div className="ops-proc-mobile-row__meta ops-sched-mobile-meta">
+                        {evt.message}
+                      </div>
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+
+              {sortedEvents.length > INITIAL_EVENTS && (
+                <div className="ops-mem-show-more">
+                  <button
+                    type="button"
+                    className="ops-btn"
+                    onClick={() => setShowAllEvents(v => !v)}
+                  >
+                    {showAllEvents ? `Show latest ${INITIAL_EVENTS}` : `Show all ${sortedEvents.length}`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Metrics strip */}
-      <p className="systems-section__desc">OOM kill events from earlyoom and Ollama idle unloads. Shows memory pressure history and kill triggers.</p>
-      {memoryInfo && (
-        <div className="systems-section__metrics">
-          <MetricCard
-            label="RAM Used"
-            value={`${memUsedPct}%`}
-            sub={`${formatMB(memoryInfo.totalMB - memoryInfo.availableMB)} / ${formatMB(memoryInfo.totalMB)}`}
-            variant={memUsedPct! > 90 ? 'error' : memUsedPct! > 75 ? 'warning' : 'success'}
-            icon={<Cpu size={14} />}
-          />
-          <MetricCard
-            label="RAM Available"
-            value={formatMB(memoryInfo.availableMB)}
-            sub="available now"
-            variant="info"
-            icon={<HardDrive size={14} />}
-          />
-          {memoryInfo.swapTotalMB > 0 && (
-            <MetricCard
-              label="Swap Used"
-              value={`${swapUsedPct}%`}
-              sub={`${formatMB(memoryInfo.swapTotalMB - memoryInfo.swapFreeMB)} / ${formatMB(memoryInfo.swapTotalMB)}`}
-              variant={swapUsedPct! > 80 ? 'warning' : 'default'}
-              icon={<HardDrive size={14} />}
-            />
-          )}
-          <MetricCard
-            label="OOM Kills"
-            value={oomKills}
-            sub="earlyoom kills"
-            variant={oomKills > 0 ? 'error' : 'success'}
-            icon={<AlertTriangle size={14} />}
-          />
-        </div>
-      )}
+      {/* Mobile detail sheet — Process */}
+      {mobileProc && (() => {
+        const name = shortName(mobileProc);
+        const band = getProtectionBand(mobileProc.oomScoreAdj);
+        const canRestart = Boolean(mobileProc.pm2Name && !RESTART_DENYLIST.has(mobileProc.pm2Name));
 
-      {/* Defense Status — three lights showing each defense layer is active */}
-      {liveState && (
-        <div style={{ marginTop: 16, marginBottom: 8 }}>
-          <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-            Defense Status
-          </h3>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <DefenseLight
-              label="Embedding Ceiling"
-              active={liveState.defenseStatus.embeddingCeiling.active}
-              detail={liveState.defenseStatus.embeddingCeiling.detail}
-              icon={<Database size={13} />}
-            />
-            <DefenseLight
-              label="earlyoom"
-              active={liveState.defenseStatus.earlyoom.active}
-              detail={liveState.defenseStatus.earlyoom.args
-                ? liveState.defenseStatus.earlyoom.args.replace(/^\S*earlyoom\s+/, '')
-                : 'not running'}
-              icon={<Shield size={13} />}
-            />
-            <DefenseLight
-              label="oom-score-manager"
-              active={liveState.defenseStatus.oomScoreManager.active}
-              detail={
-                liveState.defenseStatus.oomScoreManager.active
-                  ? `${liveState.defenseStatus.oomScoreManager.agentsTagged ?? '?'} agents tagged · last tick ${formatDuration(liveState.defenseStatus.oomScoreManager.lastTickAgo)} ago`
-                  : 'no recent ticks'
-              }
-              icon={<Activity size={13} />}
-            />
+        return (
+          <div className="ops-svc-detail-pane ops-svc-detail-pane--mobile-open" role="dialog" aria-label={name}>
+            <div className="ops-sd">
+              <div className="ops-sched-sheet-hdr">
+                <button
+                  type="button"
+                  className="mg-iconbtn ops-sched-sheet-back"
+                  onClick={() => setMobileProc(null)}
+                  aria-label="Back to memory"
+                >
+                  <ArrowLeft size={16} strokeWidth={1.6} />
+                </button>
+                <div className="ops-sched-sheet-titles">
+                  <div className="ops-sched-sheet-title-row">
+                    <span className={`ops-svc-dot ${band.dotClass}`} aria-hidden="true" />
+                    <h2 className="ops-sched-sheet-name">{name}</h2>
+                  </div>
+                  <span className="ops-sched-sheet-sub">{band.label} · PID {mobileProc.pid}</span>
+                </div>
+              </div>
+
+              <div className="ops-sd__body">
+                <div className="ops-sd__metrics ops-sched-sheet-metrics">
+                  <div className="ops-tile">
+                    <div className="ops-tile__label">Memory</div>
+                    <div className="ops-tile__value">{formatKB(mobileProc.rssKb)}</div>
+                  </div>
+                  <div className="ops-tile">
+                    <div className="ops-tile__label">Protection</div>
+                    <div className="ops-tile__value">{band.label}</div>
+                  </div>
+                  <div className="ops-tile">
+                    <div className="ops-tile__label">Score</div>
+                    <div className="ops-tile__value">{mobileProc.oomScore ?? '-'}</div>
+                  </div>
+                  <div className="ops-tile">
+                    <div className="ops-tile__label">PID</div>
+                    <div className="ops-tile__value">{mobileProc.pid}</div>
+                  </div>
+                </div>
+
+                <div className="ops-sched-sheet-card">
+                  <div className="ops-sched-sheet-row">
+                    <span className="ops-sched-sheet-k">oom_score_adj</span>
+                    <span className="ops-sched-sheet-v">
+                      {mobileProc.oomScoreAdj === null ? '-' : (mobileProc.oomScoreAdj >= 0 ? `+${mobileProc.oomScoreAdj}` : mobileProc.oomScoreAdj)}
+                    </span>
+                  </div>
+                  {mobileProc.pm2Name && (
+                    <div className="ops-sched-sheet-row">
+                      <span className="ops-sched-sheet-k">PM2 service</span>
+                      <span className="ops-sched-sheet-v">{mobileProc.pm2Name}</span>
+                    </div>
+                  )}
+                  <div className="ops-sched-sheet-row ops-sched-sheet-row--stack">
+                    <span className="ops-sched-sheet-k">Command</span>
+                    <code className="ops-sched-sheet-code">{mobileProc.cmdline || mobileProc.comm}</code>
+                  </div>
+                </div>
+              </div>
+
+              {canRestart && (
+                <div className="ops-sd__mobile-bar">
+                  <button
+                    type="button"
+                    className="ops-btn ops-btn--primary"
+                    onClick={() => void restartProcess(mobileProc)}
+                  >
+                    <RotateCcw size={14} strokeWidth={1.6} />
+                    <span>Restart {mobileProc.pm2Name}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Mobile detail sheet — OOM Event */}
+      {mobileEvt && (
+        <div className="ops-svc-detail-pane ops-svc-detail-pane--mobile-open" role="dialog" aria-label={mobileEvt.killedProcess || 'OOM event'}>
+          <div className="ops-sd">
+            <div className="ops-sched-sheet-hdr">
+              <button
+                type="button"
+                className="mg-iconbtn ops-sched-sheet-back"
+                onClick={() => setMobileEvt(null)}
+                aria-label="Back to memory"
+              >
+                <ArrowLeft size={16} strokeWidth={1.6} />
+              </button>
+              <div className="ops-sched-sheet-titles">
+                <div className="ops-sched-sheet-title-row">
+                  <span
+                    className={`ops-svc-dot ${mobileEvt.severity === 'critical' ? 'ops-svc-dot--errored' : 'ops-wd-dot--warn'}`}
+                    aria-hidden="true"
+                  />
+                  <h2 className="ops-sched-sheet-name">{mobileEvt.killedProcess || mobileEvt.model || 'OOM event'}</h2>
+                </div>
+                <span className="ops-sched-sheet-sub">{formatFullUK(mobileEvt.timestamp)}</span>
+              </div>
+            </div>
+
+            <div className="ops-sd__body">
+              <p className="ops-sched-sheet-desc">{mobileEvt.message}</p>
+              <div className="ops-sched-sheet-card">
+                <div className="ops-sched-sheet-row">
+                  <span className="ops-sched-sheet-k">Severity</span>
+                  <span className="ops-sched-sheet-v">{mobileEvt.severity}</span>
+                </div>
+                <div className="ops-sched-sheet-row">
+                  <span className="ops-sched-sheet-k">Type</span>
+                  <span className="ops-sched-sheet-v">
+                    {mobileEvt.type === 'earlyoom_kill' ? 'OOM kill' : 'Ollama unload'}
+                  </span>
+                </div>
+                {formatMemPct(mobileEvt.memAvailPercent) && (
+                  <div className="ops-sched-sheet-row">
+                    <span className="ops-sched-sheet-k">Mem available</span>
+                    <span className="ops-sched-sheet-v">{formatMemPct(mobileEvt.memAvailPercent)}</span>
+                  </div>
+                )}
+                {mobileEvt.killedPid && (
+                  <div className="ops-sched-sheet-row">
+                    <span className="ops-sched-sheet-k">Killed PID</span>
+                    <span className="ops-sched-sheet-v">{mobileEvt.killedPid}</span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
-
-      {/* Embedding Server card */}
-      {liveState && (
-        <div style={{ marginTop: 16, marginBottom: 8 }}>
-          <EmbeddingServerCard s={liveState.embeddingServer} onRestart={restartEmbedding} />
-        </div>
-      )}
-
-      {/* Top RSS consumers — proves oom-score-manager is biasing victims */}
-      {liveState && liveState.topProcesses.length > 0 && (
-        <div style={{ marginTop: 18 }}>
-          <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-            Top Memory Consumers (Live)
-          </h3>
-          <p style={{ fontSize: '11.5px', color: 'var(--muted)', marginBottom: 8 }}>
-            Sorted by RSS. <span style={{ color: 'var(--tx-22c55e)' }}>Green</span> oom_score_adj = protected (active agent or pinned infra). {' '}
-            <span style={{ color: 'var(--tx-eab308)' }}>Yellow</span> = idle agent. <span style={{ color: 'var(--tx-ef4444)' }}>Red</span> = stale, first picked under pressure.
-          </p>
-          <DataTable<ProcInfo>
-            columns={topCols}
-            data={liveState.topProcesses}
-            rowKey={p => String(p.pid)}
-            pageSize={15}
-            initialSort={{ key: 'rss', direction: 'desc' }}
-            emptyMessage="No process data."
-          />
-        </div>
-      )}
-
-      {/* Events table */}
-      <div style={{ marginTop: 18 }}>
-        <h3 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-          Recent OOM Events
-        </h3>
-        <DataTable<MemoryEvent>
-          columns={COLS}
-          data={events}
-          rowKey={e => e.id}
-          pageSize={25}
-          initialSort={{ key: 'timestamp', direction: 'desc' }}
-          emptyMessage="No memory protection events recorded."
-        />
-      </div>
     </div>
   );
 }

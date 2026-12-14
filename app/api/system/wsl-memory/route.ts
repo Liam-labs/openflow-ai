@@ -136,8 +136,8 @@ export const GET = tracked('/api/system/wsl-memory', async (request: NextRequest
     // Non-fatal — older kernels may not expose pressure files
   }
 
-  // total = WSL config limit (preferred) else MemTotal from /proc
-  const totalMb = wslConfigMemoryMb ?? Math.round(memTotalKb / 1024);
+  // Always use the running kernel's MemTotal so usedMb = totalMb - availableMb matches `free -h` (a stale .wslconfig never skews usedMb)
+  const totalMb = memTotalKb > 0 ? Math.round(memTotalKb / 1024) : (wslConfigMemoryMb ?? 0);
   const availableMb = Math.round(memAvailableKb / 1024);
   const usedMb = Math.max(0, totalMb - availableMb);
   const usagePercent = totalMb > 0 ? Math.round((usedMb / totalMb) * 100) : 0;

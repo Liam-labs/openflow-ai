@@ -8,7 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { exec } from 'child_process';
-import { requireTokenOrLocal } from '@/lib/api-auth';
+import { requireAuthOrLocal } from '@/lib/api-auth';
 import { tracked } from '@/lib/api-tracking';
 import { defaultHost, hostCall } from '@/lib/host-executor';
 import { PRODUCT_NAME } from '@/lib/brand';
@@ -16,7 +16,7 @@ import { PRODUCT_NAME } from '@/lib/brand';
 export const dynamic = 'force-dynamic';
 
 export const POST = tracked('/api/settings/wsl/restart', async (request: NextRequest) => {
-  const authDenied = await requireTokenOrLocal(request, 'admin');
+  const authDenied = await requireAuthOrLocal(request, 'admin');
   if (authDenied) return authDenied;
 
   // DevFlow on the server: the PC's agent-hostd schedules the shutdown there.

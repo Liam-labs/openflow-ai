@@ -261,6 +261,13 @@ export function resolveModelFromRegistry(
   return undefined;
 }
 
+/** A model the given agent type can run: `preferred` (a registry id or the name the program reports) when the registry lists it for that type, else the type's default. */
+export function modelForAgentType(agentType: string, preferred?: string): string | undefined {
+  const models = readJsonSync<ModelsData>(path.join(/*turbopackIgnore: true*/ appPath('.AppData'), 'models.json'))?.models;
+  const fits = models?.filter(m => m.agentTypes.includes(agentType)) ?? [];
+  return ((preferred ? findExactModelEntry(fits, preferred) : undefined) ?? fits.find(m => m.isDefault) ?? fits[0])?.id;
+}
+
 /**
  * Given a user-facing short model ID (e.g. "sonnet", "opus"), return the
  * canonical downstream `apiId` if the registry has one, else the input

@@ -6,7 +6,7 @@ import time
 from . import PROTOCOL
 
 
-READ_ONLY = frozenset(("seat.list", "who", "job.get", "job.list", "seat.screen", "seat.tools", "tool.stats", "usage.stats", "usage.quota", "peer.status", "seat.terminal_read"))
+READ_ONLY = frozenset(("seat.list", "who", "job.get", "job.list", "seat.screen", "seat.tools", "tool.stats", "usage.stats", "usage.quota", "usage.google", "peer.status", "seat.terminal_read"))
 
 
 class Pending(RuntimeError):
@@ -32,7 +32,7 @@ class Client:
                 continue
             if self.timeout:
                 self.s.settimeout(self.timeout)
-            self.f = self.s.makefile("rwb", buffering=0)
+            self.f = self.s.makefile("rb")                         # buffered: unbuffered, readline asks the kernel for one byte at a time, and the PC's 1.8 MB seat list took 2.6 s
             saved, self.wait_ready = self.wait_ready, 0.0      # the hello itself is never held here: it is answered at once
             try:
                 self.hello = self.call("hello", dict({"protocol": PROTOCOL, "token": self.token}, **({"client_id": self.client_id} if self.client_id else {})))
