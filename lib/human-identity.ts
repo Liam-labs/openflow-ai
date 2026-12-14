@@ -14,7 +14,6 @@
  */
 
 import type { CollabChannelsData, CollabParticipant } from './types';
-import { PRODUCT_NAME } from './brand';
 
 /**
  * The name agents address the account owner by. The profile's display name never replaces it.
@@ -68,13 +67,11 @@ export function applyDisplayNameToHumans(
   return changed;
 }
 
-const BROWSER_SOURCE_RE = new RegExp(`^(?:${PRODUCT_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (?:Browser|UI)|Browser(?: UI)?)$`, 'i');
-
 /** Display-only owner matching for historical browser messages. Never use for authorization. */
 export function isOwnerDisplayParticipant(participant: Pick<CollabParticipant, 'type' | 'name'> & Partial<Pick<CollabParticipant, 'id' | 'source'>>): boolean {
   if (isHumanParticipant(participant)) return true;
   return participant.type === 'user' && participant.name === 'Browser User' &&
-    (participant.id?.startsWith('browser-user-') === true || BROWSER_SOURCE_RE.test(participant.source ?? ''));
+    (participant.id?.startsWith('browser-user-') === true || /^(?:DevFlow Browser|Browser(?: UI)?|DevFlow UI)$/i.test(participant.source ?? ''));
 }
 
 /** Include the configured profile name when deciding whether to draw the owner's mention cue. */

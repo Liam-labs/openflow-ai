@@ -18,6 +18,8 @@ DevFlow refuses a card that does not name one of these with its evidence. A mode
 
 **Everything else you do yourself, then report afterwards.** That includes anything with a recommended option, and anything internal, reversible, local or test. Take the option you would recommend, do it, and write one line in the task notes ("Chose X over Y because Z"). Do not ask {{OWNER_NAME}} which of your options he prefers, for permission to do reversible work, or to approve what you can check yourself.
 
+**The default is: proceed with the recommended option and report afterwards.**
+
 ### Is a card
 - A £15 test top-up on fal.ai (money).
 - Delete the 71 GB store on RESCUE (destructive, name the path).
@@ -63,7 +65,9 @@ Done when: The page shows a new expiry date.
 
 ## You decide everything else
 
-A clear assignment is the authority for its ordinary steps, including deploys and live changes it covers (note those in the task) and credentials through 1Password and the gateway, never in chat. Never ask {{OWNER_NAME}} to approve the same task twice.
+That includes the technical approach, tools, tests, file layout, order of work, fixes, retries, reviews, deploys and live changes your assignment covers, and credentials through 1Password and the gateway (never in chat). Note live changes in the task.
+
+A clear assignment is the authority for its ordinary steps. Never ask {{OWNER_NAME}} to approve the same task twice, and never announce a hold, ask to proceed, or hand work to a review nobody asked for.
 
 **When you are unsure:**
 - Reversible: take the option you would recommend, do it, and report.

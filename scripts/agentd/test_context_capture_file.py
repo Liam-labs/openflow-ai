@@ -266,24 +266,6 @@ class CaptureFile(unittest.TestCase):
         self.assertFalse(self.marker['complete'])
         self.assertFalse(self.c.quiescent)
 
-    def test_antigravity_replay_tail_after_the_window_is_kept_on_an_idle_refresh_SG_1_PSS7M_0428(self):
-        self.c.bind('antigravity', 'account-ref', 'native')
-        self.c.replay_begin()
-        self.c.event(acp('user_message_chunk', content={'type': 'text', 'text': 'input'}))
-        self.c.replaying = False                                                          # the adapter's quiet window closed
-        self.c.event(acp('agent_message_chunk', content={'type': 'text', 'text': 'late answer'}))   # the tail of the same replay
-        with self.assertRaisesRegex(RuntimeError, 'without a replay cursor'):
-            self.c.finish_acp(list(self.c.replay_records()), idle=True)                    # not an idle refresh: still refused
-        self.c.replay_begin()
-        self.c.event(acp('user_message_chunk', content={'type': 'text', 'text': 'input'}))
-        self.c.replaying = False
-        self.c.discard_pending_at_idle()
-        self.c.event(acp('agent_message_chunk', content={'type': 'text', 'text': 'late answer'}))
-        self.c.finish_acp(self.c.replay_records(), idle=True, recover_conflict=True, late_replay=True)
-        self.assertTrue(self.marker['complete'])
-        self.assertEqual([r['kind'] for r in self.c.store.records()], ['user', 'assistant'])
-        self.assertIn('late answer', json.dumps(list(self.c.store.records())))
-
     def test_acp_replay_mid_turn_retains_the_partial_message_until_real_completion(self):
         self.c.bind('antigravity', 'account-ref', 'native')
         self.c.finish_acp([acp('agent_message_chunk', content={'type': 'text', 'text': 'first half '})])

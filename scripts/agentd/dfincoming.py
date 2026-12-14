@@ -63,8 +63,6 @@ def should_deliver(msg, own_id, own_name=None):
     sender = (msg.get("from") or {}).get("id", "")
     if sender == own_id:
         return False, "own message"
-    if (msg.get("metadata") or {}).get("historyOnly"):
-        return False, "history-only copy"
     mentions = msg.get("mentions") or []
     rec = msg.get("recipients")
     reply_from = ((msg.get("replyTo") or {}).get("from") or {}).get("id", "")
