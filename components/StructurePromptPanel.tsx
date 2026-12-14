@@ -13,10 +13,12 @@ interface EnhanceConfig {
   enabled: boolean;
   model: string;
   systemPrompt: string;
+  resultsSystemPrompt: string;
 }
 
 interface EnhanceDefaults {
   systemPrompt: string;
+  resultsSystemPrompt: string;
   model: string;
 }
 
@@ -38,6 +40,12 @@ export function StructurePromptPanel() {
   const [savingPrompt, setSavingPrompt] = useState(false);
   const [saveMsg, setSaveMsg] = useState('');
 
+  // Results (Studio Craft Doctrine) prompt editing state
+  const [resultsDraft, setResultsDraft] = useState('');
+  const [resultsDirty, setResultsDirty] = useState(false);
+  const [savingResults, setSavingResults] = useState(false);
+  const [resultsSaveMsg, setResultsSaveMsg] = useState('');
+
   useEffect(() => {
     fetch('/api/collab/enhance-prompt')
       .then(r => r.json())
@@ -47,6 +55,7 @@ export function StructurePromptPanel() {
           setDefaults(d.defaults || null);
           setModels(Array.isArray(d.models) ? d.models : []);
           setPromptDraft(d.config.systemPrompt || '');
+          setResultsDraft(d.config.resultsSystemPrompt || '');
         } else {
           setError(d.error || 'Failed to load Enhance settings');
         }
@@ -118,6 +127,26 @@ export function StructurePromptPanel() {
     setSaveMsg('');
   }, [defaults]);
 
+  const handleSaveResultsPrompt = useCallback(async () => {
+    setSavingResults(true);
+    setResultsSaveMsg('');
+    const saved = await putConfig({ resultsSystemPrompt: resultsDraft });
+    if (saved) {
+      setConfig(saved);
+      setResultsDirty(false);
+      setResultsSaveMsg('Saved');
+      setTimeout(() => setResultsSaveMsg(''), 2500);
+    }
+    setSavingResults(false);
+  }, [resultsDraft, putConfig]);
+
+  const handleResetResultsToDefault = useCallback(() => {
+    if (!defaults) return;
+    setResultsDraft(defaults.resultsSystemPrompt);
+    setResultsDirty(true);
+    setResultsSaveMsg('');
+  }, [defaults]);
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-white/40 py-6 justify-center">
@@ -162,8 +191,8 @@ export function StructurePromptPanel() {
             <Wand2 style={{ width: 18, height: 18 }} className={config.enabled ? 'text-violet-300' : 'text-white/40'} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-white">Enable Enhance button</p>
-            <p className="text-[12px] text-white/55 mt-0.5">Show the Enhance button next to the chat input</p>
+            <p className="text-sm font-semibold text-white">Enable Enhance &amp; Results buttons</p>
+            <p className="text-[12px] text-white/55 mt-0.5">Show the Enhance and Results buttons next to the chat input</p>
           </div>
         </div>
         <button
@@ -240,6 +269,47 @@ export function StructurePromptPanel() {
           >
             {savingPrompt ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             {savingPrompt ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Results (Studio Craft Doctrine) guide card ── */}
+      <div className="px-4 py-4 rounded-xl bg-white/[0.05] border border-white/10">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <p className="text-sm font-semibold text-white">Results guide (Studio Craft Doctrine)</p>
+            <p className="text-[12px] text-white/55 mt-0.5">The high-bar creative-director framing and anti-slop red lines applied when you press Results</p>
+          </div>
+          <button
+            onClick={handleResetResultsToDefault}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white/50 hover:text-white/70 hover:bg-white/[0.07] text-xs transition-colors flex-shrink-0"
+            title="Fill the editor with the default Results guide (you still need to save)"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset to default
+          </button>
+        </div>
+
+        <textarea
+          value={resultsDraft}
+          onChange={e => { setResultsDraft(e.target.value); setResultsDirty(true); setResultsSaveMsg(''); }}
+          spellCheck={false}
+          className="w-full min-h-[280px] bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white/85 font-mono leading-relaxed resize-y focus:outline-none focus:border-amber-500/40 transition-colors"
+          placeholder="Describe the Studio Craft Doctrine and anti-slop red lines for the Results button..."
+        />
+
+        <div className="flex items-center justify-between mt-3">
+          <span className="text-[11px]">
+            {resultsSaveMsg && <span className="text-green-400">✓ {resultsSaveMsg}</span>}
+            {resultsDirty && !resultsSaveMsg && <span className="text-amber-400/70">Unsaved changes</span>}
+          </span>
+          <button
+            onClick={handleSaveResultsPrompt}
+            disabled={!resultsDirty || savingResults}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-amber-500 hover:bg-amber-600 text-black font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {savingResults ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+            {savingResults ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>

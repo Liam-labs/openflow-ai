@@ -68,10 +68,26 @@ class ChannelTaskToolTests(unittest.TestCase):
 
     def test_sprint_actions_need_their_own_required_fields(self):
         for args in ({"action": "create-sprint"}, {"action": "create-sprint", "name": "  "},
-                     {"action": "create-phase", "name": "P"}, {"action": "create-phase", "sprintId": "S1"}):
+                     {"action": "create-phase", "name": "P"}, {"action": "create-phase", "sprintId": "S1"},
+                     {"action": "assign", "taskId": "aaaaaaaa-1111-4000-8000-000000000001"},
+                     {"action": "assign", "taskId": "aaaaaaaa-1111-4000-8000-000000000001", "assigneeId": "  "},
+                     {"action": "assign", "assigneeId": "roster-12345678"}):
             with self.subTest(args=args):
                 self.assertTrue(self.invoke(**args)["isError"])
         self.link.call.assert_not_called()
+
+    def test_assign_and_description_update_reach_the_api(self):
+        tid = "aaaaaaaa-1111-4000-8000-000000000001"
+        reply = self.invoke(action="assign", taskId=tid, assigneeId="roster-12345678")
+        self.assertFalse(reply["isError"])
+        self.link.call.assert_called_once_with("seat.api", {"body": {
+            "action": "tasks.assign", "taskId": tid, "assigneeId": "roster-12345678"}})
+
+        self.link.call.reset_mock()
+        reply = self.invoke(action="update", taskId=tid, description="Updated text\n\nDone when: verified", title="New title")
+        self.assertFalse(reply["isError"])
+        self.link.call.assert_called_once_with("seat.api", {"body": {
+            "action": "tasks.update", "taskId": tid, "description": "Updated text\n\nDone when: verified", "title": "New title"}})
 
     def test_the_schema_offers_every_field_and_every_action_sent_is_one_the_api_and_the_manager_know(self):
         # SG-2-AB9VN-0076: create-sprint required a name the schema did not offer, and sent an action the API does not have.
@@ -91,7 +107,7 @@ class ChannelTaskToolTests(unittest.TestCase):
                         self.assertEqual(set(allowed), fields)
 
     def test_discovery_and_supported_actions(self):
-        self.assertEqual(["message", "reply", "who", "task"], [t["name"] for t in self.request("tools/list")["tools"]])
+        self.assertEqual(["message", "reply", "who", "task", "roster"], [t["name"] for t in self.request("tools/list")["tools"]])
         for args in ({"action": "list", "status": "in_progress"}, {"action": "claim", "taskId": "aaaaaaaa-1111-4000-8000-000000000001"},
                      {"action": "update", "taskId": "aaaaaaaa-1111-4000-8000-000000000001", "notes": "Verified on a fixture"},
                      {"action": "complete", "taskId": "aaaaaaaa-1111-4000-8000-000000000001", "howItWorks": "Recorded test passed"}):
@@ -115,7 +131,7 @@ class ChannelTaskToolTests(unittest.TestCase):
     def test_plain_task_server_does_not_advertise_or_dispatch_channel_tools(self):
         self.assertEqual(self.request("initialize", tasks_only=True)["capabilities"], {"tools": {}})
         offered = self.request("tools/list", tasks_only=True)["tools"]
-        self.assertEqual([tool["name"] for tool in offered], ["task"])
+        self.assertEqual([tool["name"] for tool in offered], ["task", "roster"])
         self.assertTrue(self.request("tools/call", name="message", tasks_only=True)["isError"])
         self.link.call.assert_not_called()
         self.link.task_available.return_value = False

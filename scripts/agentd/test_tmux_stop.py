@@ -12,7 +12,8 @@ from unittest import mock
 from types import SimpleNamespace
 
 from agentd.tmuxhold import Holder
-from agentd.process_stop import OwnedProcesses, identity, reap_codex_port, _kill_isolated
+from agentd import process_stop
+from agentd.process_stop import OwnedProcesses, cannot_run_again, identity, reap_codex_port, _kill_isolated
 
 
 def proc(pid):
@@ -79,6 +80,22 @@ else:
         self.assertTrue(self.holder.has('sibling'))
         with self.assertRaises(ConnectionRefusedError):
             socket.create_connection(('127.0.0.1', data['port']), timeout=.2)
+
+    def test_a_force_killed_process_still_in_the_list_counts_as_stopped_and_one_that_was_not_killed_does_not(self):
+        data = self.start_draining()
+        start = identity(data['root'])['start']
+        self.assertFalse(cannot_run_again(data['root'], start))                     # running, no kill waiting
+        self.assertTrue(cannot_run_again(data['root'], start + 1))                  # the number belongs to another process now
+        real = Path.read_text
+        def waiting(path, *a, **k):                                                 # what /proc shows while the kernel holds a SIGKILL behind a slow disk read
+            text = real(path, *a, **k)
+            return text.replace('ShdPnd:\t0000000000000000', 'ShdPnd:\t0000000000000100') if path.name == 'status' else text
+        with mock.patch.object(OwnedProcesses, '_signal'), mock.patch.object(OwnedProcesses, '_wait', return_value=False):
+            with OwnedProcesses(data['root']) as owned:
+                with self.assertRaisesRegex(RuntimeError, f"stop is unconfirmed .still running: .*{data['root']}"):
+                    owned.terminate()                                               # the kill never reached it: not stopped
+                with mock.patch.object(process_stop.Path, 'read_text', waiting):
+                    owned.terminate()                                               # killed and unable to run again: stopped
 
     def test_stopping_an_already_absent_session_is_idempotent(self):
         self.holder.ensure_server()

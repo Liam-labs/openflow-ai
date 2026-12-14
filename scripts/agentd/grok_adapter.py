@@ -195,7 +195,18 @@ class GrokAdapter:
         self._pending[rid] = fut
         await self.ws.send(json.dumps({"jsonrpc": "2.0", "id": rid, "method": method, "params": params}))
         try:
-            return await asyncio.wait_for(fut, timeout)
+            if method != "session/prompt" or timeout is None:
+                return await asyncio.wait_for(fut, timeout)
+            started = time.monotonic()
+            self._last_activity = max(getattr(self, "_last_activity", 0.0), started)
+            while True:
+                last = max(started, getattr(self, "_last_activity", 0.0))
+                remaining = timeout - (time.monotonic() - last)
+                if remaining <= 0:
+                    raise TimeoutError(f"{method} timed out after {timeout:.0f}s of inactivity")
+                done, _ = await asyncio.wait({fut}, timeout=remaining)
+                if fut in done:
+                    return fut.result()
         finally:
             self._pending.pop(rid, None)
 
@@ -218,14 +229,23 @@ class GrokAdapter:
                 elif msg.get("method") == "_devflow/prompt_ended":
                     self._orphan_prompt_ended(msg.get("params") or {})
                 elif msg.get("method") == "session/request_permission" and "id" in msg:
+                    self._last_activity = time.monotonic()
                     await self._permission(msg)
                 elif "method" in msg:
                     self._context_event(msg)
                     meta = (msg.get("params") or {}).get("_meta") or {}
                     if self.quiet and msg.get("method") == "session/update":
-                        self._last_quiet_update = time.monotonic()
+                        now_m = time.monotonic()
+                        self._last_quiet_update = now_m
+                        if self.on_load_progress and (now_m - getattr(self, "_last_progress_report", 0.0)) >= 1.0:
+                            self._last_progress_report = now_m
+                            try:
+                                self.on_load_progress()
+                            except Exception:
+                                pass
                     if meta.get("isReplay"):
                         continue
+                    self._last_activity = time.monotonic()
                     if not self.quiet or (meta.get("eventId") and not meta.get("isReplay")):
                         for rec in self.tr.feed(msg):
                             self._write(rec)
@@ -246,6 +266,8 @@ class GrokAdapter:
         pass
 
     def _context_event(self, msg):
+        if self.closed:
+            return
         session_id = (msg.get("params") or {}).get("sessionId")
         if session_id and self.thread_id and session_id != self.thread_id:
             return
@@ -345,18 +367,38 @@ class GrokAdapter:
         return self.thread_id
 
     UNKNOWN_SESSION_WORDS = ("fs_not_found", "no such file", "path not found", "session not found")
+    on_load_progress = None
+
+    def _load_timeout_s(self, session_id):
+        """RPC timeout for session/load. Subclasses with large local conversation DBs (Antigravity) scale this from file size."""
+        return 60.0
+
+    def _load_quiet_cap_s(self, session_id):
+        """Max seconds to stay in quiet mode draining post-load replay notifications while updates keep arriving."""
+        return 20.0
 
     async def reattach(self, session_id):
         """Open a saved session again. Grok replays its history as updates while it loads, and those are not written a second time."""
         self.thread_id = session_id
         self.quiet = True
+        self._last_progress_report = 0.0
         self._history_ready.clear()
         loaded = False
         try:
             if self.on_context_phase:
                 self.on_context_phase("replay.begin", session_id)
+            if self.on_load_progress:
+                self._last_progress_report = time.monotonic()
+                try:
+                    self.on_load_progress()
+                except Exception:
+                    pass
             try:
-                reply = await self.request("session/load", dict(self._new_params(), sessionId=session_id))
+                reply = await self.request(
+                    "session/load",
+                    dict(self._new_params(), sessionId=session_id),
+                    timeout=self._load_timeout_s(session_id),
+                )
             except RuntimeError as e:
                 if any(w in str(e).lower() for w in self.UNKNOWN_SESSION_WORDS):
                     # Grok answers a session it has no file for with a file error ("Path not found ... FS_NOT_FOUND"): said plainly, with what to do, and the start is refused (a new
@@ -367,7 +409,7 @@ class GrokAdapter:
             # Large ACP conversations (e.g. Antigravity) continue streaming history replay notifications
             # after session/load returns. Wait until updates go quiet before leaving quiet mode so replay
             # chunks never leak into the live transcript or trigger unprompted wakeup flushes.
-            deadline = time.monotonic() + 20.0
+            deadline = time.monotonic() + self._load_quiet_cap_s(session_id)
             self._last_quiet_update = time.monotonic()
             await asyncio.sleep(0.3)
             while time.monotonic() < deadline and (time.monotonic() - self._last_quiet_update) < 0.6:
@@ -376,7 +418,7 @@ class GrokAdapter:
         finally:
             self.quiet = False
             self.tr = Translator()
-            if self.on_context_phase:
+            if not self.closed and self.on_context_phase:
                 self.on_context_phase("replay.end" if loaded else "replay.failed", session_id)
             self._history_ready.set()
 
@@ -424,7 +466,7 @@ class GrokAdapter:
             if not self.closed:
                 self._write({"type": "system", "subtype": "turn_duration", "durationMs": 0, "timestamp": _ts()})   # the failed turn is over
                 if self.on_error:
-                    self.on_error(str(e))
+                    self.on_error(str(e).strip() or type(e).__name__)
         finally:
             if self.running == 1:
                 self._context_turn_end()

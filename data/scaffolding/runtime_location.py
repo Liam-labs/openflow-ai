@@ -255,7 +255,15 @@ def bundle_age(directory: str, entry: str | None = None, runner=None) -> dict:
     import time
     run = runner or (lambda cmd: (lambda r: (r.returncode, r.stdout))(
         subprocess.run(cmd, capture_output=True, text=True, timeout=15)))
-    bundle = Path(directory) / (entry or "dist/index.js")
+    base = Path(directory)
+    if entry:
+        bundle = base / entry
+    elif (base / "dist/index.js").is_file():
+        bundle = base / "dist/index.js"
+    elif (base / ".next/BUILD_ID").is_file():
+        bundle = base / ".next/BUILD_ID"
+    else:
+        bundle = base / "dist/index.js"
     if not bundle.is_file():
         return {"bundle": str(bundle), "known": False,
                 "why": "there is no built bundle at this path on this host, so nothing here is served from it"}
@@ -269,11 +277,13 @@ def bundle_age(directory: str, entry: str | None = None, runner=None) -> dict:
     if not isinstance(apps, list):
         return {"bundle": str(bundle), "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
                 "known": False, "why": "pm2 could not be read here"}
-    name = Path(directory).name
+    dir_real = os.path.realpath(directory)
     for app in apps:
         env = app.get("pm2_env") or {}
         served = (env.get("pm_exec_path") or "")
-        if Path(directory).name not in served and served.rsplit("/", 1)[-1] not in ("index.js", "main.js"):
+        pm_cwd = env.get("pm_cwd") or ""
+        cwd_match = bool(pm_cwd) and os.path.realpath(pm_cwd) == dir_real
+        if not cwd_match and Path(directory).name not in served and served.rsplit("/", 1)[-1] not in ("index.js", "main.js"):
             continue
         if env.get("status") != "online":
             continue
@@ -369,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path, default=REGISTRY)
     parser.add_argument("--location", choices=LOCATIONS, help="Override detection (testing)")
     parser.add_argument("--dir", help="Service directory to answer about (copy, bundle)")
-    parser.add_argument("--entry", help="Built entry file inside --dir (bundle; default dist/index.js)")
+    parser.add_argument("--entry", help="Built entry file inside --dir (bundle; default dist/index.js or .next/BUILD_ID)")
     args = parser.parse_args(argv)
     try:
         registry = load_registry(args.registry)

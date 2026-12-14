@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
-  Server, RefreshCw,
-  ChevronRight, GripVertical, HardDrive,
+  Server, RefreshCw, Search, ChevronDown, GripVertical, HardDrive,
   Globe, Wrench, Brain, Activity, Network, Bot, Code2, Zap, Film,
 } from 'lucide-react';
 import { ServiceDetail } from './ServiceDetail';
@@ -12,14 +11,10 @@ import {
   useDraggable, useDroppable,
 } from '@dnd-kit/core';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
-import { StatusBadge } from './DataTable';
 import { useEventStream } from '@/lib/contexts/EventStreamContext';
 import { useToast } from '@/lib/contexts/ToastContext';
 import type { Project, PM2Process, PM2Response, ProjectCategory } from '@/lib/types';
 import type { SystemsNavState, ContextPanelEntity, ServiceTab } from './systems-types';
-import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
-
-// ─── Row shape ────────────────────────────────────────────────────────────────
 
 interface ServiceRow {
   id: string;
@@ -37,8 +32,6 @@ interface ServiceRow {
   project: Project;
   pm2: PM2Process | null;
 }
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function fmtMem(bytes: number | null): string {
   if (bytes === null) return '—';
@@ -73,48 +66,59 @@ function mergeRows(projects: Project[], processes: PM2Process[]): ServiceRow[] {
     });
 }
 
-const CATEGORY_COLOURS: Record<string, string> = {
-  development:    '#3b82f6',
-  automation:     '#8b5cf6',
-  media:          '#ec4899',
-  ai:             '#06b6d4',
-  monitoring:     '#22c55e',
-  infrastructure: '#f97316',
-  agent:          '#a855f7',
-  service:        '#3b82f6',
-  server:         '#f97316',
-  tool:           '#71717a',
-  site:           '#22c55e',
-  api:            '#06b6d4',
-  default:        '#71717a',
-};
-function catColour(cat: string) { return CATEGORY_COLOURS[cat.toLowerCase()] ?? CATEGORY_COLOURS.default; }
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LucideIcon = React.ComponentType<any>;
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  development:    Code2,
-  automation:     Zap,
-  media:          Film,
-  ai:             Brain,
-  monitoring:     Activity,
+  development: Code2,
+  automation: Zap,
+  media: Film,
+  ai: Brain,
+  monitoring: Activity,
   infrastructure: Network,
-  agent:          Bot,
-  service:        Server,
-  server:         HardDrive,
-  tool:           Wrench,
-  site:           Globe,
-  api:            Code2,
-  default:        Server,
+  agent: Bot,
+  service: Server,
+  server: HardDrive,
+  tool: Wrench,
+  site: Globe,
+  api: Code2,
+  default: Server,
 };
+
 function catIcon(cat: string): LucideIcon {
   return CATEGORY_ICONS[cat.toLowerCase()] ?? CATEGORY_ICONS.default;
 }
 
-// ─── Compact service card ─────────────────────────────────────────────────────
+function ServiceStatusPill({ status }: { status: string }) {
+  if (status === 'online') {
+    return (
+      <span className="ops-pill ops-pill--online">
+        <span className="ops-pill__dot" />
+        Online
+      </span>
+    );
+  }
+  if (status === 'errored') {
+    return (
+      <span className="ops-pill ops-pill--danger">
+        <span className="ops-pill__dot" />
+        Errored
+      </span>
+    );
+  }
+  if (status === 'launching' || status === 'starting') {
+    return (
+      <span className="ops-pill">
+        <span className="ops-pill__dot" />
+        Starting
+      </span>
+    );
+  }
+  // Stopped rows do NOT show a pill (removes wall of 29 identical grey pills)
+  return null;
+}
 
-function SvcCard({
+function SvcRowItem({
   row, selected, onClick, onRename, dragHandleProps,
 }: {
   row: ServiceRow;
@@ -126,9 +130,19 @@ function SvcCard({
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(row.name);
   const [isSaving, setIsSaving] = useState(false);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const colour = catColour(row.category);
+  const isOnline = row.status === 'online';
+  const isErrored = row.status === 'errored';
+  const isStopped = row.status === 'stopped';
+
+  const dotClass = isOnline
+    ? 'ops-svc-dot--online'
+    : isErrored
+    ? 'ops-svc-dot--errored'
+    : isStopped
+    ? 'ops-svc-dot--hollow'
+    : 'ops-svc-dot--launching';
 
   const startEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -155,41 +169,41 @@ function SvcCard({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') { e.preventDefault(); commitEdit(); }
+    if (e.key === 'Enter') { e.preventDefault(); void commitEdit(); }
     if (e.key === 'Escape') { cancelEdit(); }
   };
 
   return (
     <div
-      className={`svc-card${selected ? ' svc-card--selected' : ''}${isEditing ? ' svc-card--editing' : ''}`}
-      style={{ '--svc-cat-colour': colour } as React.CSSProperties}
+      className={`ops-svc-item${selected ? ' mg-row--selected' : ''}${isStopped ? ' ops-svc-item--stopped' : ''}`}
       onClick={isEditing ? undefined : onClick}
       role="button"
       tabIndex={0}
       aria-pressed={selected}
-      onKeyDown={isEditing ? undefined : e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+      onKeyDown={isEditing ? undefined : e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); }
+      }}
     >
-      {/* Drag handle */}
       {dragHandleProps && (
-        <span className="svc-card__drag-handle" {...dragHandleProps} aria-label="Drag to reorder">
-          <GripVertical size={11} />
+        <span
+          className="ops-svc-drag"
+          {...dragHandleProps}
+          aria-label="Drag to reorder"
+          onClick={e => e.stopPropagation()}
+        >
+          <GripVertical size={12} strokeWidth={1.5} />
         </span>
       )}
-      {/* Category icon */}
-      {React.createElement(catIcon(row.category), {
-        size: 12,
-        'aria-hidden': true,
-        className: 'svc-card__cat-icon',
-        style: { color: colour, flexShrink: 0 },
-      })}
-      {/* Name — inline edit on double-click */}
+
+      <span className={`ops-svc-dot ${dotClass}`} aria-hidden="true" />
+
       {isEditing ? (
         <input
           ref={inputRef}
-          className="svc-card__name-input"
+          className="ops-svc-item__input"
           value={editValue}
           onChange={e => setEditValue(e.target.value)}
-          onBlur={commitEdit}
+          onBlur={() => void commitEdit()}
           onKeyDown={handleKeyDown}
           disabled={isSaving}
           aria-label="Rename service"
@@ -197,26 +211,24 @@ function SvcCard({
         />
       ) : (
         <span
-          className="svc-card__name"
+          className="ops-svc-item__name"
           title={row.name}
           onDoubleClick={startEdit}
         >
           {row.name}
         </span>
       )}
-      {/* Port — only stat shown on compact card */}
+
       {!isEditing && row.port !== null && (
-        <span className="svc-card__stat svc-card__stat--port">:{row.port}</span>
+        <span className="ops-svc-item__port">:{row.port}</span>
       )}
-      {/* Status badge */}
-      <StatusBadge status={row.status} />
+
+      {!isEditing && <ServiceStatusPill status={row.status} />}
     </div>
   );
 }
 
-// ─── Draggable card wrapper ───────────────────────────────────────────────────
-
-function DraggableSvcCard({
+function DraggableSvcRow({
   row, selected, onClick, onRename,
 }: {
   row: ServiceRow;
@@ -230,8 +242,8 @@ function DraggableSvcCard({
   });
 
   return (
-    <div ref={setNodeRef} style={isDragging ? { opacity: 0 } : undefined}>
-      <SvcCard
+    <div ref={setNodeRef} style={isDragging ? { opacity: 0.25 } : undefined}>
+      <SvcRowItem
         row={row}
         selected={selected}
         onClick={onClick}
@@ -241,8 +253,6 @@ function DraggableSvcCard({
     </div>
   );
 }
-
-// ─── Droppable group body ─────────────────────────────────────────────────────
 
 function DroppableGroupBody({
   category, children, activeDragCategory,
@@ -257,69 +267,45 @@ function DroppableGroupBody({
   return (
     <div
       ref={setNodeRef}
-      className={`svc-group__body${isOver && isDifferentGroup ? ' svc-group__body--drop-target' : ''}`}
+      className={`ops-svc-cat-body${isOver && isDifferentGroup ? ' ops-svc-cat-body--drop' : ''}`}
     >
       {children}
     </div>
   );
 }
 
-// ─── Filter chip ──────────────────────────────────────────────────────────────
-
-function FilterChip({
-  label, active, count, onClick, variant = 'default',
-}: {
-  label: string; active: boolean; count?: number; onClick: () => void;
-  variant?: 'default' | 'success' | 'error' | 'warning';
-}) {
-  const isError = variant === 'error';
-  return (
-    <button
-      className={`svc-filter-chip svc-filter-chip--${variant}${active ? ' svc-filter-chip--active' : ''}`}
-      onClick={onClick}
-      aria-pressed={active}
-    >
-      {isError && <span className="svc-filter-chip__pulse" aria-hidden="true" />}
-      {label}
-      {count !== undefined && <span className="svc-filter-chip__count">{count}</span>}
-    </button>
-  );
-}
-
-// ─── Status filters ───────────────────────────────────────────────────────────
-
 const STATUS_FILTERS = [
   { value: 'all',     label: 'All' },
-  { value: 'online',  label: 'Online',  variant: 'success' as const },
+  { value: 'online',  label: 'Online' },
   { value: 'stopped', label: 'Stopped' },
-  { value: 'errored', label: 'Errored', variant: 'error' as const },
+  { value: 'errored', label: 'Errored' },
 ] as const;
 
 type StatusFilter = (typeof STATUS_FILTERS)[number]['value'];
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 interface ServicesSectionProps {
   onNavigate: (partial: Partial<SystemsNavState>) => void;
   onEntitySelect: (entity: ContextPanelEntity) => void;
+  onSummaryChange?: (summary: { online: number; total: number }) => void;
 }
 
-export function ServicesSection({ onNavigate, onEntitySelect }: ServicesSectionProps) {
+export function ServicesSection({ onNavigate, onEntitySelect, onSummaryChange }: ServicesSectionProps) {
   void onNavigate;
   void onEntitySelect;
 
   const { toast } = useToast();
 
-  const [projects, setProjects]         = useState<Project[]>([]);
-  const [processes, setProcesses]       = useState<PM2Process[]>([]);
-  const [isLoading, setIsLoading]       = useState(true);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [processes, setProcesses] = useState<PM2Process[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
-  const [selectedId, setSelectedId]     = useState<string | null>(null);
-  const [selectedTab, setSelectedTab]   = useState<ServiceTab>('overview');
-  const [dragItem, setDragItem]         = useState<ServiceRow | null>(null);
+  const [query, setQuery] = useState('');
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedTab, setSelectedTab] = useState<ServiceTab>('overview');
+  const [dragItem, setDragItem] = useState<ServiceRow | null>(null);
+  const userClearedRef = useRef(false);
 
-  // DnD sensors — require 8px movement to distinguish click from drag
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
@@ -347,52 +333,80 @@ export function ServicesSection({ onNavigate, onEntitySelect }: ServicesSectionP
     }
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => { void fetchAll(); }, [fetchAll]);
 
   const rows = useMemo(() => mergeRows(projects, processes), [projects, processes]);
 
+  const onlineCount = rows.filter(r => r.status === 'online').length;
+  const stoppedCount = rows.filter(r => r.status === 'stopped').length;
+  const erroredCount = rows.filter(r => r.status === 'errored').length;
+
+  useEffect(() => {
+    onSummaryChange?.({ online: onlineCount, total: rows.length });
+  }, [onlineCount, rows.length, onSummaryChange]);
+
+  // Desktop: auto-select first Online service (or first service) so inspector is never blank on load
+  useEffect(() => {
+    if (isLoading || rows.length === 0 || selectedId !== null || userClearedRef.current) return;
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) return;
+    const firstOnline = rows.find(r => r.status === 'online') ?? rows.find(r => r.status === 'errored') ?? rows[0];
+    if (firstOnline) setSelectedId(firstOnline.id);
+  }, [isLoading, rows, selectedId]);
+
   const grouped = useMemo(() => {
-    const filtered = statusFilter === 'all' ? rows : rows.filter(r => r.status === statusFilter);
+    const q = query.trim().toLowerCase();
+    const filtered = rows.filter(r => {
+      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        (r.port !== null && String(r.port).includes(q))
+      );
+    });
+
     const map = new Map<string, ServiceRow[]>();
     for (const row of filtered) {
       if (!map.has(row.category)) map.set(row.category, []);
       map.get(row.category)!.push(row);
     }
-    return Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([cat, items]) => ({ cat, rows: items.sort((a, b) => a.name.localeCompare(b.name)) }));
-  }, [rows, statusFilter]);
 
-  const onlineCount  = rows.filter(r => r.status === 'online').length;
-  const stoppedCount = rows.filter(r => r.status === 'stopped').length;
-  const erroredCount = rows.filter(r => r.status === 'errored').length;
+    // Order: groups holding an Online or Errored service first, then alphabetically
+    return Array.from(map.entries())
+      .map(([cat, items]) => {
+        const sorted = [...items].sort((a, b) => {
+          const rank = (s: string) => (s === 'errored' ? 0 : s === 'online' ? 1 : 2);
+          return rank(a.status) - rank(b.status) || a.name.localeCompare(b.name);
+        });
+        const hasActive = sorted.some(r => r.status === 'online' || r.status === 'errored');
+        return { cat, rows: sorted, hasActive };
+      })
+      .sort((a, b) => Number(b.hasActive) - Number(a.hasActive) || a.cat.localeCompare(b.cat));
+  }, [rows, statusFilter, query]);
 
   const toggleGroup = useCallback((cat: string) => {
     setCollapsedGroups(prev => {
       const next = new Set(prev);
-      if (next.has(cat)) next.delete(cat); else next.add(cat);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
       return next;
     });
   }, []);
-
-  // ─── Optimistic project update (used by inline edit + DnD) ───────────────────
 
   const handleProjectUpdate = useCallback(async (
     projectId: string,
     updates: { name?: string; category?: string; description?: string }
   ) => {
-    // Snapshot for rollback
     const prev = projects.find(p => p.id === projectId);
     if (!prev) return;
 
-    // Optimistic
     setProjects(ps => ps.map(p => {
       if (p.id !== projectId) return p;
       return {
         ...p,
-        ...(updates.name        !== undefined && { name:        updates.name }),
+        ...(updates.name !== undefined && { name: updates.name }),
         ...(updates.description !== undefined && { description: updates.description }),
-        ...(updates.category    !== undefined && { category:    updates.category as ProjectCategory }),
+        ...(updates.category !== undefined && { category: updates.category as ProjectCategory }),
       };
     }));
 
@@ -410,15 +424,10 @@ export function ServicesSection({ onNavigate, onEntitySelect }: ServicesSectionP
       else if (updates.category) toast.success(`Moved to ${updates.category}`);
       else toast.success('Updated');
     } catch (err) {
-      // Rollback
-      setProjects(ps => ps.map(p =>
-        p.id === projectId ? prev : p
-      ));
+      setProjects(ps => ps.map(p => (p.id === projectId ? prev : p)));
       toast.error(err instanceof Error ? err.message : 'Update failed');
     }
   }, [projects, toast]);
-
-  // ─── DnD handlers ────────────────────────────────────────────────────────────
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const row = rows.find(r => r.id === event.active.id);
@@ -428,159 +437,200 @@ export function ServicesSection({ onNavigate, onEntitySelect }: ServicesSectionP
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
     setDragItem(null);
-
     if (!over) return;
-
     const overId = String(over.id);
     if (!overId.startsWith('group:')) return;
-
     const newCategory = overId.replace('group:', '');
     const row = rows.find(r => r.id === String(active.id));
     if (!row || row.category === newCategory) return;
-
     await handleProjectUpdate(row.id, { category: newCategory });
   }, [rows, handleProjectUpdate]);
 
-  if (isLoading) return <SectionLoadingSkeleton rows={8} />;
+  if (isLoading) {
+    return (
+      <div className="mg-panel ops-svc-shell" aria-busy="true" aria-label="Loading services">
+        <div className="ops-svc-toolbar">
+          <div className="ops-mem-skeleton__card" style={{ width: 260, height: 36, borderRadius: 10 }} />
+          <div className="ops-mem-skeleton__card" style={{ width: 280, height: 30, borderRadius: 999 }} />
+        </div>
+        <div className="ops-svc-split">
+          <div className="ops-svc-master">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="ops-mem-skeleton__card" style={{ height: 40, borderRadius: 10, marginBottom: 6 }} />
+            ))}
+          </div>
+          <div className="ops-svc-detail-pane" style={{ padding: 22 }}>
+            <div className="ops-mem-skeleton__card" style={{ height: 140, borderRadius: 14 }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="systems-section">
-        {/* Header */}
-        <div className="systems-section__header">
-          <div className="systems-section__title-group">
-            <Server size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-            <h2 className="systems-section__title">Services</h2>
-            <span className="systems-section__count">{rows.length}</span>
-            <span className="svc-stat-inline">
-              <span className="svc-stat-inline__dot svc-stat-inline__dot--online" />
-              {onlineCount} online
-            </span>
-            {erroredCount > 0 && (
-              <span className="svc-stat-inline svc-stat-inline--error">
-                <span className="svc-stat-inline__dot svc-stat-inline__dot--error" />
-                {erroredCount} errored
-              </span>
-            )}
-          </div>
-          <button className="systems-section__btn" onClick={fetchAll} aria-label="Refresh" title="Refresh">
-            <RefreshCw size={13} />
-          </button>
-        </div>
-
-        {/* Filter bar */}
-        <div className="svc-filter-bar">
-          <span className="svc-filter-bar__label">Cluster Status:</span>
-          <div className="svc-filter-group">
-            {STATUS_FILTERS.map(sf => (
-              <FilterChip
-                key={sf.value}
-                label={sf.label}
-                active={statusFilter === sf.value}
-                count={
-                  sf.value === 'all'     ? rows.length :
-                  sf.value === 'online'  ? onlineCount  :
-                  sf.value === 'stopped' ? stoppedCount :
-                  erroredCount
-                }
-                onClick={() => setStatusFilter(sf.value)}
-                variant={'variant' in sf ? sf.variant : 'default'}
+      <div className="mg-panel ops-svc-shell">
+        {/* Single toolbar row on desktop; compact 2-row (~92px) on mobile */}
+        <div className="ops-svc-toolbar">
+          <div className="ops-svc-toolbar__top">
+            <label className="ops-svc-search">
+              <Search size={14} strokeWidth={1.5} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Filter services"
+                aria-label="Filter services"
               />
-            ))}
+            </label>
+            <button
+              type="button"
+              className="mg-iconbtn ops-svc-toolbar__refresh-mobile"
+              onClick={() => void fetchAll()}
+              aria-label="Refresh services"
+              title="Refresh"
+            >
+              <RefreshCw size={15} strokeWidth={1.5} />
+            </button>
           </div>
-        </div>
 
-        {/* 2-column split */}
-        <div className="svc-split">
-          {/* Left: service list */}
-          <div className="svc-split__list">
-            {grouped.length === 0 ? (
-              <div className="svc-empty">No services match the current filter.</div>
-            ) : grouped.map(({ cat, rows: catRows }) => {
-              const isOpen = !collapsedGroups.has(cat);
-              const catOnline  = catRows.filter(r => r.status === 'online').length;
-              const catErrored = catRows.filter(r => r.status === 'errored').length;
-              const colour = catColour(cat);
+          <div className="ops-svc-filters" role="group" aria-label="Filter by status">
+            {STATUS_FILTERS.map(sf => {
+              const count =
+                sf.value === 'all' ? rows.length :
+                sf.value === 'online' ? onlineCount :
+                sf.value === 'stopped' ? stoppedCount :
+                erroredCount;
+              const active = statusFilter === sf.value;
               return (
-                <div key={cat} className="svc-group">
-                  <div
-                    className="svc-group__header"
-                    style={{ '--svc-cat-colour': colour } as React.CSSProperties}
-                    onClick={() => toggleGroup(cat)}
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isOpen}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGroup(cat); } }}
-                  >
-                    <span className={`svc-group__chevron${isOpen ? ' svc-group__chevron--open' : ''}`}>
-                      <ChevronRight size={12} />
-                    </span>
-                    <span className="svc-group__cat-name">{cat}</span>
-                    <span className="svc-group__count">{catRows.length}</span>
-                    {catOnline > 0 && (
-                      <span className="svc-group__stat svc-group__stat--online">{catOnline} online</span>
-                    )}
-                    {catErrored > 0 && (
-                      <span className="svc-group__stat svc-group__stat--errored">{catErrored} errored</span>
-                    )}
-                  </div>
-                  {isOpen && (
-                    <DroppableGroupBody
-                      category={cat}
-                      activeDragCategory={dragItem?.category ?? null}
-                    >
-                      {catRows.map(row => (
-                        <DraggableSvcCard
-                          key={row.id}
-                          row={row}
-                          selected={selectedId === row.id}
-                          onClick={() => { setSelectedId(prev => prev === row.id ? null : row.id); setSelectedTab('overview'); }}
-                          onRename={(r, newName) => handleProjectUpdate(r.id, { name: newName })}
-                        />
-                      ))}
-                    </DroppableGroupBody>
-                  )}
-                </div>
+                <button
+                  key={sf.value}
+                  type="button"
+                  className={`ops-filter-pill${active ? ' ops-filter-pill--active' : ''}`}
+                  onClick={() => setStatusFilter(sf.value)}
+                  aria-pressed={active}
+                >
+                  <span>{sf.label}</span>
+                  <span className="ops-filter-pill__count">{count}</span>
+                </button>
               );
             })}
           </div>
 
-          {/* Right: full inline detail */}
-          <div className="svc-split__detail">
+          <button
+            type="button"
+            className="mg-iconbtn ops-svc-toolbar__refresh"
+            onClick={() => void fetchAll()}
+            aria-label="Refresh services"
+            title="Refresh"
+          >
+            <RefreshCw size={15} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        {/* 2-column master-detail split */}
+        <div className="ops-svc-split">
+          {/* Left: master list (380px at 1440, internal scroll) */}
+          <div className="ops-svc-master">
+            {grouped.length === 0 ? (
+              <div className="ops-empty-line">
+                <Server className="ops-empty-line__icon" strokeWidth={1.5} aria-hidden="true" />
+                <span>No services match the current filter</span>
+              </div>
+            ) : (
+              grouped.map(({ cat, rows: catRows, hasActive }) => {
+                const isOpen = !collapsedGroups.has(cat);
+                const CatIcon = catIcon(cat);
+                return (
+                  <div
+                    key={cat}
+                    className={`mg-sec ops-svc-cat-group${isOpen ? ' mg-sec--open' : ' mg-sec--collapsed'}`}
+                    style={{ marginTop: 0 }}
+                  >
+                    <button
+                      type="button"
+                      className="ops-svc-cat-hdr"
+                      onClick={() => toggleGroup(cat)}
+                      aria-expanded={isOpen}
+                    >
+                      <ChevronDown className="ops-svc-group__chev" strokeWidth={1.5} aria-hidden="true" />
+                      <CatIcon
+                        size={15}
+                        strokeWidth={1.5}
+                        className={`ops-section__icon${hasActive ? ' ops-section__icon--active' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{cat}</span>
+                      <span className="ops-svc-cat-hdr__count">{catRows.length}</span>
+                    </button>
+                    <div className="mg-sec__body">
+                      <div>
+                        <DroppableGroupBody
+                          category={cat}
+                          activeDragCategory={dragItem?.category ?? null}
+                        >
+                          {catRows.map(row => (
+                            <DraggableSvcRow
+                              key={row.id}
+                              row={row}
+                              selected={selectedId === row.id}
+                              onClick={() => {
+                                userClearedRef.current = false;
+                                setSelectedId(row.id);
+                                setSelectedTab('overview');
+                              }}
+                              onRename={(r, newName) => handleProjectUpdate(r.id, { name: newName })}
+                            />
+                          ))}
+                        </DroppableGroupBody>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Right: inspector (auto-populated on desktop, full-screen sheet on mobile) */}
+          <div className={`ops-svc-detail-pane${selectedId ? ' ops-svc-detail-pane--mobile-open' : ''}`}>
             {selectedId ? (
               <ServiceDetail
                 serviceId={selectedId}
                 tab={selectedTab}
                 onTabChange={setSelectedTab}
-                onBack={() => setSelectedId(null)}
+                onBack={() => {
+                  userClearedRef.current = true;
+                  setSelectedId(null);
+                }}
               />
             ) : (
-              <div className="svc-detail-empty">
-                <Server size={32} aria-hidden="true" />
-                <p>Select a service to inspect</p>
+              <div className="ops-svc-detail-empty">
+                <div className="ops-empty-line">
+                  <Server className="ops-empty-line__icon" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Select a service to inspect</span>
+                </div>
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Drag overlay — ghost card while dragging */}
+      {/* Drag overlay */}
       <DragOverlay dropAnimation={null}>
         {dragItem ? (
-          <div className="svc-card svc-card--drag-ghost" style={{
-            '--svc-cat-colour': catColour(dragItem.category),
-            opacity: 0.85,
-            transform: 'rotate(1.5deg)',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-            pointerEvents: 'none',
-          } as React.CSSProperties}>
-            <GripVertical size={11} style={{ color: 'var(--muted)', flexShrink: 0 }} />
-            {React.createElement(catIcon(dragItem.category), {
-              size: 12, 'aria-hidden': true,
-              style: { color: catColour(dragItem.category), flexShrink: 0 },
-            })}
-            <span className="svc-card__name">{dragItem.name}</span>
-            <StatusBadge status={dragItem.status} />
+          <div
+            className="ops-svc-item mg-row--selected"
+            style={{
+              width: 340,
+              background: 'var(--menu-top)',
+              border: '1px solid var(--accent-edge)',
+              boxShadow: 'var(--shadow-menu)',
+              pointerEvents: 'none',
+            }}
+          >
+            <GripVertical size={12} strokeWidth={1.5} style={{ color: 'var(--muted)' }} />
+            <span className="ops-svc-item__name">{dragItem.name}</span>
+            <ServiceStatusPill status={dragItem.status} />
           </div>
         ) : null}
       </DragOverlay>

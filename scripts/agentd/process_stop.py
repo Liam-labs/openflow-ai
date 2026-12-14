@@ -114,6 +114,20 @@ def identity(pid):
         return None
 
 
+def cannot_run_again(pid, start):
+    """True when the process has gone, or the kernel holds a SIGKILL for it. Such a process may still be listed while it waits for a slow disk read, but it never returns to
+    its own code, so it cannot write, answer or start anything (SG-1-PSS7M-0732: a file search on a busy PC outlived the wait and left its agent unable to start)."""
+    current = identity(pid)
+    if current is None or current['start'] != start or current['state'] in 'ZX':
+        return True
+    try:
+        status = Path(f'/proc/{pid}/status').read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    bit = 1 << (signal.SIGKILL - 1)
+    return any(int(line.split()[1], 16) & bit for line in status.splitlines() if line.startswith(('SigPnd:', 'ShdPnd:')))
+
+
 class OwnedProcesses:
     def __init__(self, root_pid, expected_start=None):
         self.processes = {}
@@ -191,8 +205,11 @@ class OwnedProcesses:
         # A draining runtime may have started another helper before SIGTERM.
         self._capture_children()
         self._signal(signal.SIGKILL)
-        if not self._wait(1.0):
-            raise RuntimeError('owned runtime processes did not exit; seat stop is unconfirmed')
+        if self._wait(1.0):
+            return
+        running = [pid for pid, (rec, _) in self.processes.items() if not cannot_run_again(pid, rec['start'])]
+        if running:
+            raise RuntimeError(f'owned runtime processes did not exit; seat stop is unconfirmed (still running: {", ".join(map(str, running[:8]))})')
 
     def close(self):
         for _, fd in self.processes.values():

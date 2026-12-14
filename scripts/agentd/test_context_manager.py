@@ -210,5 +210,75 @@ class ManagerContext(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(q_events[0]['path'], str(qpath))
         self.assertFalse([e for e in self.m.log.records if e.get('kind') == 'context.capture_failed'])
 
+    async def test_antigravity_startup_folds_late_cursorless_replay_when_idle(self):
+        self.seat.rec['runtime'] = 'antigravity'
+        self.seat.rec['state'] = 'idle'
+        ad = type('Ad', (), {'thread_id': 'ag-native-1', 'running': 0, 'turn_id': None})()
+        self.m._context_phase(self.seat, 'replay.begin', 'ag-native-1')
+        self.m._context_event(self.seat, ad, {'method': 'session/update', 'params': {'update': {
+            'sessionUpdate': 'user_message_chunk', 'content': {'type': 'text', 'text': 'earlier'}}}})
+        self.m._context_phase(self.seat, 'replay.end', 'ag-native-1')
+        # Antigravity keeps streaming tail replay chunks without _meta.eventId after replay.end while idle
+        self.m._context_event(self.seat, ad, {'method': 'session/update', 'params': {'update': {
+            'sessionUpdate': 'agent_message_chunk', 'content': {'type': 'text', 'text': 'tail reply'}}}})
+        await self.m._context_adapter_ready(self.seat, ad, fresh=False, idle_refresh=False)
+        self.assertTrue(self.seat.rec['context']['complete'])
+        self.assertNotIn('problem', self.seat.rec['context'])
+        self.assertFalse([e for e in self.m.log.records if e.get('kind') == 'context.capture_failed'])
+
+    async def test_late_adapter_callbacks_after_seat_end_do_not_reopen_context_lock(self):
+        """SG-1-PSS7M-0544 (incident #198): once a seat ends, late adapter context callbacks must never reopen ContextCapture and leak LOCK_EX onto the logical session."""
+        self.seat.rec['runtime'] = 'antigravity'
+        self.seat.rec['state'] = 'idle'
+        self.seat.rec['logical_session_id'] = 'logical-lock-test'
+        ad = type('Ad', (), {
+            'thread_id': 'ag-native-lock',
+            'running': 0,
+            'turn_id': None,
+            'on_context': lambda *a: None,
+            'on_context_phase': lambda *a: None,
+            'close': lambda self: None,
+        })()
+        self.m.adapters[self.seat.id] = ad
+        await self.m._context_adapter_ready(self.seat, ad, fresh=True)
+        self.assertTrue(self.seat.rec['context']['complete'])
+        self.assertIsNotNone(self.seat.context_capture)
+
+        self.m._end(self.seat, 'sleep')
+        self.assertIsNone(ad.on_context)
+        self.assertIsNone(ad.on_context_phase)
+        self.assertIsNone(self.seat.context_capture)
+
+        # Even if a late callback reaches _context_event / _context_phase after _end, it must be a no-op.
+        self.m._context_event(self.seat, ad, {'method': '_devflow/context_turn_end', 'params': {'sessionId': 'ag-native-lock'}})
+        self.m._context_phase(self.seat, 'replay.failed', 'ag-native-lock')
+        self.assertIsNone(self.seat.context_capture)
+        self.assertTrue(self.seat.rec['context']['complete'])
+
+        # A replacement seat sharing the same logical_session_id acquires the lock without Errno 11.
+        replacement = Seat({
+            'seat_id': 'seat-2', 'runtime': 'antigravity', 'state': 'idle',
+            'session_ref': 'ag-native-lock-2', 'logical_session_id': 'logical-lock-test',
+            'cwd': str(self.root), 'transcript': str(self.root / 't2.jsonl'),
+        })
+        self.m.seats[replacement.id] = replacement
+        cap2 = self.m._context_for(replacement)
+        self.assertIsNotNone(cap2)
+        self.m._close_context(replacement)
+        self.assertFalse([e for e in self.m.log.records if e.get('kind') == 'context.capture_failed'])
+
+    def test_closed_grok_adapter_suppresses_late_context_callbacks(self):
+        from agentd.grok_adapter import GrokAdapter
+        ad = GrokAdapter.__new__(GrokAdapter)
+        ad.closed = False
+        ad.thread_id = 't1'
+        seen = []
+        ad.on_context = seen.append
+        ad._context_event({'method': 'session/update', 'params': {'sessionId': 't1'}})
+        self.assertEqual(len(seen), 1)
+        ad.closed = True
+        ad._context_event({'method': '_devflow/context_turn_end', 'params': {'sessionId': 't1'}})
+        self.assertEqual(len(seen), 1)
+
 
 if __name__ == '__main__': unittest.main()

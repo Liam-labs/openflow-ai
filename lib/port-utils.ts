@@ -90,71 +90,46 @@ export function buildPortFingerprint(ports: PortInfo[]): string {
     .join('|');
 }
 
-/**
- * Get actual listening ports by scanning TCP sockets with `ss`.
- * Returns a map of PID → port for processes that have a real TCP listener.
- * No port range filter — captures all listening ports.
- * This is ground truth — not based on env vars.
- */
-export async function getActualListeningPorts(): Promise<Map<number, number>> {
+/** PID → port for every process that really listens, from `ss -tlnp`. This is ground truth, not based on env vars. */
+export function parseListenerPids(ss: string): Map<number, number> {
   const pidToPort = new Map<number, number>();
-
-  try {
-    const { stdout } = await execAsync(
-      "ss -tlnp 2>/dev/null | grep LISTEN",
-      { timeout: 5000 }
-    );
-
-    const lines = stdout.trim().split('\n').filter(Boolean);
-
-    for (const line of lines) {
-      // Extract port from local address and PID from users field
-      const portMatch = line.match(/:(\d+)\s/);
-      const pidMatch = line.match(/pid=(\d+)/);
-      if (portMatch && pidMatch) {
-        const port = parseInt(portMatch[1], 10);
-        const pid = parseInt(pidMatch[1], 10);
-        if (port && pid) {
-          pidToPort.set(pid, port);
-        }
-      }
-    }
-  } catch {
-    // ss not available or failed — return empty map
+  for (const line of ss.split('\n')) {
+    if (!line.includes('LISTEN')) continue;
+    const port = parseInt(line.match(/:(\d+)\s/)?.[1] ?? '', 10);
+    const pid = parseInt(line.match(/pid=(\d+)/)?.[1] ?? '', 10);
+    if (port && pid) pidToPort.set(pid, port);
   }
-
   return pidToPort;
 }
 
 /**
- * Build a map of parent PID → child PIDs by scanning /proc.
- * Used to resolve ports for dev servers where PM2 tracks the parent (npm)
+ * Parent PID → child PIDs, from `ps -eo pid,ppid`. Resolves ports for dev servers where PM2 tracks the parent (npm)
  * but the actual listener is a child process (next-server, node, etc.).
  */
-export async function getChildPidMap(): Promise<Map<number, number[]>> {
+export function parseChildPids(ps: string): Map<number, number[]> {
   const parentToChildren = new Map<number, number[]>();
-
-  try {
-    const { stdout } = await execAsync(
-      "ps -eo pid,ppid --no-headers 2>/dev/null",
-      { timeout: 5000 }
-    );
-
-    for (const line of stdout.trim().split('\n')) {
-      const parts = line.trim().split(/\s+/);
-      if (parts.length >= 2) {
-        const pid = parseInt(parts[0], 10);
-        const ppid = parseInt(parts[1], 10);
-        if (pid && ppid) {
-          const existing = parentToChildren.get(ppid) || [];
-          existing.push(pid);
-          parentToChildren.set(ppid, existing);
-        }
-      }
-    }
-  } catch {
-    // ps failed — return empty map
+  for (const line of ps.split('\n')) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(v => parseInt(v, 10));
+    if (!pid || !ppid) continue;
+    const existing = parentToChildren.get(ppid);
+    if (existing) existing.push(pid);
+    else parentToChildren.set(ppid, [pid]);
   }
-
   return parentToChildren;
+}
+
+const PART = '\x1e';
+
+/**
+ * What the PM2 view needs, from ONE child process. DevFlow is about 1 GB, so starting each child holds its main thread for about 60 ms, and this runs
+ * every 5 seconds: three starts were a steady part of slow lookups (SG-1-PSS7M-0699). A PM2 failure rejects, as running it alone did; `ss` or `ps`
+ * failing only leaves that map empty.
+ */
+export async function readPm2Snapshot(): Promise<{ pm2: string; actualPorts: Map<number, number>; childPidMap: Map<number, number[]> }> {
+  const { stdout } = await execAsync(
+    `pm2 jlist && { printf '\\036'; timeout 5 ss -tlnp 2>/dev/null; printf '\\036'; timeout 5 ps -eo pid,ppid --no-headers 2>/dev/null; true; }`,
+    { timeout: 15000, maxBuffer: 16 * 1024 * 1024 }
+  );
+  const [pm2, ss = '', ps = ''] = stdout.split(PART);
+  return { pm2, actualPorts: parseListenerPids(ss), childPidMap: parseChildPids(ps) };
 }

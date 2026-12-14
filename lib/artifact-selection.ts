@@ -1,4 +1,5 @@
 import type { CollabChannel } from './types';
+import type { InlineFeedbackImage } from './artifact-inline-feedback';
 
 export interface ArtifactSelection {
   selector: string;
@@ -114,7 +115,7 @@ export function artifactFeedbackContent(
   const preview = `[Open preview](artifact:${artifact.id}${artifact.entryId ? `#${artifact.entryId}` : ''})`;
   const version = artifact.version ? `\nVersion: ${artifact.version}` : '';
   const body = `Artifact feedback: ${artifact.title}\nArtifact: ${artifact.id} (${artifact.updatedAt})${version}${details}\n${preview}\n\n${comment.trim()}`.replace(/@/g, '@\u200b');
-  return `@"${name}" ${body}`;
+  return `@${name} ${body}`;
 }
 
 export type ArtifactDiscussionChannel = Pick<CollabChannel, 'participants' | 'roster'>;
@@ -142,7 +143,12 @@ export async function sendArtifactFeedback(
   comment: string,
   selection: ArtifactSelection | ArtifactSelection[] | null = null,
   marked?: string | null,
+  images?: InlineFeedbackImage[] | null,
 ) {
+  const combinedImages: Array<{ name: string; type: string; data: string }> = [
+    ...(marked ? [{ name: 'artifact-feedback.png', type: 'image/png', data: marked }] : []),
+    ...(images ?? []).map(img => ({ name: img.name, type: img.type, data: img.data })),
+  ];
   const response = await fetch('/api/collab', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -152,7 +158,7 @@ export async function sendArtifactFeedback(
       participantId,
       artifactFeedbackRecipientId: recipient.id,
       content: artifactFeedbackContent({ ...artifact, createdBy: recipient }, selection, comment),
-      ...(marked ? { images: [{ name: 'artifact-feedback.png', type: 'image/png', data: marked }] } : {}),
+      ...(combinedImages.length ? { images: combinedImages } : {}),
     }),
   });
   const data = await response.json();

@@ -66,3 +66,23 @@ export function applyDisplayNameToHumans(
   }
   return changed;
 }
+
+/** Display-only owner matching for historical browser messages. Never use for authorization. */
+export function isOwnerDisplayParticipant(participant: Pick<CollabParticipant, 'type' | 'name'> & Partial<Pick<CollabParticipant, 'id' | 'source'>>): boolean {
+  if (isHumanParticipant(participant)) return true;
+  return participant.type === 'user' && participant.name === 'Browser User' &&
+    (participant.id?.startsWith('browser-user-') === true || /^(?:DevFlow Browser|Browser(?: UI)?|DevFlow UI)$/i.test(participant.source ?? ''));
+}
+
+/** Include the configured profile name when deciding whether to draw the owner's mention cue. */
+export function mentionsOwnerForDisplay(content: string | undefined | null, displayName?: string): boolean {
+  if (mentionsHuman(content)) return true;
+  const text = (content ?? '').toLowerCase();
+  const name = displayName?.trim().toLowerCase();
+  if (!name) return false;
+  const tag = `@${name}`;
+  for (let i = text.indexOf(tag); i !== -1; i = text.indexOf(tag, i + 1)) {
+    if (!/[\p{L}\p{N}_-]/u.test(text.charAt(i + tag.length))) return true;
+  }
+  return false;
+}

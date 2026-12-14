@@ -18,36 +18,50 @@ import { logEvent } from '../log-writer';
 //   500–999ms   → 'medium'   user-visible delay, worth noting
 //   1000–4999ms → 'high'     server problem, needs investigation
 //   5000ms+     → 'critical' loop frozen, real damage in progress
-const CHECK_INTERVAL_MS = 1000;
+// A freeze is under-reported by up to one interval, so keep this well below the thresholds that matter.
+const CHECK_INTERVAL_MS = 100;
 const WARN_THRESHOLD_MS = 100;
 const MEDIUM_THRESHOLD_MS = 500;
 const HIGH_THRESHOLD_MS = 1000;
 const CRITICAL_THRESHOLD_MS = 5000;
-const LOG_COOLDOWN_MS = 10_000;  // Don't spam logs — max one warning per 10s
+const LOG_COOLDOWN_MS = 10_000;  // Don't spam logs: one warning per 10s, unless a worse one comes
+
+const SEVERITY_RANK = { low: 1, medium: 2, high: 3, critical: 4 } as const;
 
 let lastLogAt = 0;
+let lastLogRank = 0;
 let monitorTimer: ReturnType<typeof setInterval> | null = null;
 
 function startEventLoopMonitor(): void {
   if (monitorTimer) return; // Already running
 
   let lastCheck = Date.now();
+  let lastCpu = process.cpuUsage();
 
   monitorTimer = setInterval(() => {
     const now = Date.now();
     const elapsed = now - lastCheck;
     const lag = elapsed - CHECK_INTERVAL_MS;
+    const cpuDelta = process.cpuUsage(lastCpu);
     lastCheck = now;
+    lastCpu = process.cpuUsage();
 
-    if (lag > WARN_THRESHOLD_MS && (now - lastLogAt) > LOG_COOLDOWN_MS) {
-      lastLogAt = now;
-
+    if (lag > WARN_THRESHOLD_MS) {
       const severity: 'critical' | 'high' | 'medium' | 'low' =
         lag > CRITICAL_THRESHOLD_MS ? 'critical' :
         lag > HIGH_THRESHOLD_MS     ? 'high'     :
         lag > MEDIUM_THRESHOLD_MS   ? 'medium'   :
                                       'low';
-      const message = `Event loop blocked for ${lag}ms (expected ${CHECK_INTERVAL_MS}ms interval, actual ${elapsed}ms)`;
+
+      // A small delay must not hide a real freeze that follows it within the cooldown.
+      const rank = SEVERITY_RANK[severity];
+      if (now - lastLogAt <= LOG_COOLDOWN_MS && rank <= lastLogRank) return;
+      lastLogAt = now;
+      lastLogRank = rank;
+
+      const cpuUserMs = Math.round(cpuDelta.user / 1000);
+      const cpuSysMs = Math.round(cpuDelta.system / 1000);
+      const message = `Event loop blocked for ${lag}ms (expected ${CHECK_INTERVAL_MS}ms interval, actual ${elapsed}ms, cpu=${cpuUserMs}ms user / ${cpuSysMs}ms sys)`;
 
       console.warn(`[EventLoopMonitor] ${severity.toUpperCase()}: ${message}`);
 
@@ -61,6 +75,8 @@ function startEventLoopMonitor(): void {
             lagMs: lag,
             elapsedMs: elapsed,
             expectedMs: CHECK_INTERVAL_MS,
+            cpuUserMs,
+            cpuSysMs,
             threshold:
               severity === 'critical' ? CRITICAL_THRESHOLD_MS :
               severity === 'high'     ? HIGH_THRESHOLD_MS :
@@ -84,6 +100,8 @@ function stopEventLoopMonitor(): void {
   if (monitorTimer) {
     clearInterval(monitorTimer);
     monitorTimer = null;
+    lastLogAt = 0;
+    lastLogRank = 0;
   }
 }
 

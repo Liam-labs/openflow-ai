@@ -32,6 +32,8 @@ export function newestSessionId(dir: string): string | undefined {
 
 export interface ManagerStartInput {
   agentName: string;
+  /** The roster agent id. agentd binds the seat's role file to it, for seats with an older plain-UUID participant id (SG-1-PSS7M-0613). */
+  rosterAgentId?: string;
   channelId: string;
   channelName?: string;
   workDir: string;
@@ -115,6 +117,7 @@ export function buildSeatStart(input: ManagerStartInput): Record<string, unknown
   const params: Record<string, unknown> = {
     id: `roster-${input.channelId.slice(0, 8)}-${input.agentName}-${Date.now()}`,
     agent: input.agentName,
+    ...(input.rosterAgentId ? { roster_agent_id: input.rosterAgentId } : {}),
     cwd: input.workDir,
     channel: input.channelName ?? '',
     bypass_permissions: true,

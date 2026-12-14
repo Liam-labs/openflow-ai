@@ -20,7 +20,7 @@ import type {
 } from './types';
 import type { PM2Process, PM2Response } from '../types';
 import { parsePM2Processes, getPortsInUse, overlayActualPorts } from '../pm2-utils';
-import { getActualListeningPorts, getChildPidMap } from '../port-utils';
+import { readPm2Snapshot } from '../port-utils';
 
 const execAsync = promisify(exec);
 const PM2_JLIST_MAX_BUFFER_BYTES = 16 * 1024 * 1024;
@@ -88,16 +88,8 @@ async function revalidatePm2Cache(): Promise<void> {
   if (pm2RevalidateInFlight) return;
   pm2RevalidateInFlight = true;
   try {
-    const { stdout } = await execAsync('pm2 jlist', {
-      timeout: 10000,
-      maxBuffer: PM2_JLIST_MAX_BUFFER_BYTES,
-    });
-    const rawProcesses = parsePM2Processes(stdout);
-    const [actualPorts, childPidMap] = await Promise.all([
-      getActualListeningPorts(),
-      getChildPidMap(),
-    ]);
-    const processes = overlayActualPorts(rawProcesses, actualPorts, childPidMap);
+    const { pm2, actualPorts, childPidMap } = await readPm2Snapshot();
+    const processes = overlayActualPorts(parsePM2Processes(pm2), actualPorts, childPidMap);
     const portsInUse = getPortsInUse(processes);
     pm2StatusCache = { result: { processes, portsInUse }, ts: Date.now() };
   } catch (err) {

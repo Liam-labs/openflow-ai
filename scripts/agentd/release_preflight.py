@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import stat
 import subprocess
 import sys
@@ -83,7 +84,7 @@ def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def describe(old, new, owners):
+def describe(old, new, owners, root=None):
     changes = []
     for name in sorted(old.keys() | new.keys()):
         before, after = old.get(name), new.get(name)
@@ -91,11 +92,127 @@ def describe(old, new, owners):
             continue
         claim = owners.get(name, {})
         attribution = claim.get("owner") if claim and claim.get("file") == after else None
+        if attribution is None and root is not None:
+            attribution = git_last_owner(root, name)
         changes.append({
             "file": name, "change": "added" if before is None else "removed" if after is None else "modified",
             "owner": attribution, "before": before, "after": after,
         })
     return changes
+
+
+_EDIT_TOOLS = {
+    "edit", "write", "multiedit", "notebookedit",
+    "edit_file", "write_file", "replace_file_content", "multi_replace_file_content",
+    "apply_patch", "patch", "bash", "run_command", "shell",
+}
+_AGENTD_REL_RE = re.compile(r"(?:^|[\s\"'(=:])(?:[^\s\"'(=:]*?/scripts/agentd/|scripts/agentd/)([A-Za-z0-9_./-]+\.py)\b")
+_TASK_LINE_RE = re.compile(r"^\s*Task:\s*([A-Za-z0-9_-]+(?:\s*\([^)]+\))?)", re.MULTILINE)
+
+
+def _normalize_agentd_rel(raw_path, root=SOURCE):
+    text = str(raw_path or "").strip().strip("\"'")
+    if not text:
+        return None
+    root_resolved = Path(root).resolve()
+    try:
+        candidate = Path(text)
+        if candidate.is_absolute():
+            rel = candidate.resolve().relative_to(root_resolved).as_posix()
+        elif "scripts/agentd/" in text:
+            rel = text.split("scripts/agentd/", 1)[1].lstrip("/")
+        else:
+            return None
+    except (OSError, ValueError):
+        return None
+    if not rel or rel.startswith("/") or ".." in Path(rel).parts:
+        return None
+    if rel.endswith((".pyc", ".pyo")) or "/__pycache__/" in rel or rel.startswith("__pycache__/") or "/.pytest_cache/" in rel:
+        return None
+    return rel
+
+
+def extract_agentd_source_paths(tool_name, input_summary, root=SOURCE):
+    """Return sorted relative POSIX paths under `root` touched by a seat's edit/write/shell tool call."""
+    name = str(tool_name or "").strip().lower()
+    if name not in _EDIT_TOOLS:
+        return []
+    summary = str(input_summary or "")
+    if not summary:
+        return []
+    found = set()
+    # Try JSON payload first (Claude/Codex/Antigravity tool summaries often serialize args as JSON)
+    if summary.lstrip().startswith("{"):
+        try:
+            payload = json.loads(summary)
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            for key in ("file_path", "Path", "path", "target_file", "TargetFile", "file"):
+                rel = _normalize_agentd_rel(payload.get(key), root)
+                if rel:
+                    found.add(rel)
+            if isinstance(payload.get("files"), list):
+                for item in payload["files"]:
+                    rel = _normalize_agentd_rel(item, root)
+                    if rel:
+                        found.add(rel)
+    # Also scan raw text (covers Bash commands, apply_patch diffs, and plain-text summaries)
+    root_str = str(Path(root).resolve()).rstrip("/") + "/"
+    if root_str in summary:
+        for match in re.finditer(re.escape(root_str) + r"([A-Za-z0-9_./-]+\.py)\b", summary):
+            rel = _normalize_agentd_rel(root_str + match.group(1), root)
+            if rel:
+                found.add(rel)
+    for match in _AGENTD_REL_RE.finditer(summary):
+        rel = _normalize_agentd_rel("scripts/agentd/" + match.group(1), root)
+        if rel:
+            found.add(rel)
+    return sorted(found)
+
+
+def attribute_edit(state, root, rel_paths, owner_label):
+    """Record the owning channel/agent for exact revisions of edited agentd source files (best-effort, non-raising)."""
+    label = " ".join(str(owner_label or "").split()).strip()
+    if not label or not rel_paths:
+        return []
+    recorded = []
+    try:
+        with release_operation(Path(state)):
+            files = source_files(Path(root))
+            owners = read_json(Path(state) / "release-owners.json", {})
+            if not isinstance(owners, dict):
+                owners = {}
+            for name in rel_paths:
+                if Path(name).as_posix() != name or name.startswith("/") or ".." in Path(name).parts:
+                    continue
+                owners[name] = {"file": files.get(name), "owner": label}
+                recorded.append(name)
+            if recorded:
+                atomic_write_json(Path(state) / "release-owners.json", owners)
+    except Exception:
+        return []
+    return recorded
+
+
+def git_last_owner(root, rel_path):
+    """Fallback owner from the latest git commit's Task: trailer when a clean file has no entry in release-owners.json."""
+    try:
+        target = Path(root) / rel_path
+        dirty = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain", "--", str(target)],
+            check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3,
+        ).stdout.strip()
+        if dirty:
+            return None
+        msg = subprocess.run(
+            ["git", "-C", str(root), "log", "-n", "1", "--format=%B", "--", str(target)],
+            check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = _TASK_LINE_RE.search(msg or "")
+    return m.group(1).strip() if m else None
 
 
 def _boot_id():
@@ -196,10 +313,13 @@ def startup(state, root=SOURCE, load=None, peer_files=None, dirty_from_head=None
     approved = read_json(state / "release-next.json", None)
     rebooted = False
     recorded_notice = False
+    approved_restart = False
     if prior and files != prior["files"]:
-        changes = describe(prior["files"], files, owners)
-        if (not approved or approved.get("previous") != digest(prior["files"])
-                or approved.get("transition") != digest(changes)):
+        changes = describe(prior["files"], files, owners, root=root)
+        if (approved and approved.get("previous") == digest(prior["files"])
+                and approved.get("transition") == digest(changes)):
+            approved_restart = True
+        else:
             prior_boot = (prior.get("process") or {}).get("boot")
             rebooted = bool(prior_boot) and prior_boot != _boot_id()
             released = None
@@ -244,7 +364,7 @@ def startup(state, root=SOURCE, load=None, peer_files=None, dirty_from_head=None
             flush=True,
         )
         unowned = [row for row in dirty if not row["owner"]]
-        if unowned and not recorded_notice:
+        if unowned and not recorded_notice and not approved_restart:
             try:
                 release_notice.record(state, datetime.now(timezone.utc).isoformat(), rebooted, unowned)
             except (OSError, ValueError) as error:

@@ -723,6 +723,8 @@ export interface CollabMessage {
     from?: CollabParticipant;    // Original message sender
     content?: string;            // Original message content (may be truncated)
   };
+  threadRootId?: string;         // Top-level message ID when this message belongs to a one-level thread
+  threadTitle?: string;          // Optional human-friendly title for a thread (stored on the root message)
   image?: {                      // Optional attached image (deprecated - use images array)
     data?: string;               // Base64 data URL (cleared after save to disk)
     name: string;                // Filename
@@ -788,6 +790,7 @@ export interface CollabMessage {
     };
     alsoSentTo?: CrossChannelCopyResult; // Server-set: a human's message was also sent cross-channel to this agent
     systemKind?: string;
+    systemLabel?: string;
     client?: Record<string, unknown>; // T16 (2026-04-30): namespaced passthrough for client-supplied metadata. The /api/agent collab.message handler accepts only this subkey from request bodies — server retains exclusive ownership of every other top-level metadata field. First consumer: outlook-events.ts emit() (`{ kind: 'outlook.notification', payload: OutlookEvent }`).
   };
   reactions?: {                  // Emoji reactions on message
@@ -946,7 +949,7 @@ export interface CollabHostReport {
 }
 
 export interface CollabChannelActionRequest {
-  action: 'create' | 'create_subchannel' | 'reparent' | 'join' | 'message' | 'leave' | 'delete' | 'archive' | 'restore' | 'list_archived' | 'permanently_delete' | 'update_settings' | 'mark_read' | 'heartbeat' | 'react' | 'rename' | 'pin' | 'edit' | 'delete_message' | 'rename_participant' | 'recall' | 'create_tab' | 'create_group' | 'rename_group' | 'reorder_groups' | 'delete_group' | 'move_channel_to_group';
+  action: 'create' | 'create_subchannel' | 'reparent' | 'join' | 'message' | 'leave' | 'delete' | 'keep' | 'archive' | 'restore' | 'list_archived' | 'permanently_delete' | 'update_settings' | 'mark_read' | 'heartbeat' | 'react' | 'rename' | 'pin' | 'edit' | 'thread_title' | 'delete_message' | 'rename_participant' | 'recall' | 'create_tab' | 'create_group' | 'rename_group' | 'reorder_groups' | 'delete_group' | 'move_channel_to_group';
   category?: string;              // For 'create' / 'update_settings' - ChannelGroup id
   tabName?: string;               // For 'create_tab' (legacy; creates the tab and the matching group)
   groupId?: string;               // For 'rename_group' / 'delete_group' / 'move_channel_to_group'
@@ -967,6 +970,8 @@ export interface CollabChannelActionRequest {
   content?: string;              // For 'message'
   mentions?: string[];           // For 'message'
   replyTo?: string;              // For 'message'
+  threadRootId?: string;         // For 'message' (starts or continues a one-level thread)
+  threadTitle?: string;          // For 'thread_title' (sets or clears the title on a thread root message)
   voiceResponseContext?: {       // Wrapper-provided active delivery identity; server validates before attaching voice metadata
     recordId: string;
     messageId: string;
@@ -1010,6 +1015,8 @@ export interface CollabChannelActionResponse {
   channelId?: string;
   participantId?: string;
   messageId?: string;
+  threadRootId?: string;           // Canonical top-level thread root ID when threaded
+  threadTitle?: string;            // Saved thread title on the root message (omitted when cleared)
   deduplicated?: boolean;          // True when message was dropped as duplicate
   message?: { id: string };        // Original message ID when deduplicated
   channel?: CollabChannel;       // Returned on create/join for immediate use
@@ -1153,6 +1160,7 @@ export interface AgentRosterEntry {
   ptySessionId?: string;
   ptySessionStatus?: PtySessionStatus; // Response-only enrichment (GET /api/collab) — live session status for per-message (powershell) agents. Never persisted to collab-channels.json.
   effectiveWorkingDirectory?: string; // Agent-specific workspace path (set at spawn time)
+  startedBootId?: string;             // Host kernel boot_id when this seat started (suppresses false crash notices on planned reboot, SG-1-SSZXN-0069)
 
   // Home channel — immutable anchor set on first join, agent always returns here
   homeChannelId?: string;            // Channel where agent belongs (set on first join or roster creation)
@@ -1164,6 +1172,8 @@ export interface AgentRosterEntry {
 
   // Resume
   lastClaudeSessionId?: string;      // For `claude --resume`
+  /** A change of runtime asked for while the seat slept, when only the old runtime holds its conversation. */
+  pendingSwitch?: { agentType: string; model?: string; requestedAt: string };
   autoResume: boolean;               // Use --resume on respawn
 
   // Config
@@ -1253,6 +1263,7 @@ export interface CollabSprint {
   code?: string;
   nextTaskSeq?: number;
   backlog?: boolean;               // Parking sprint for work that has no sprint yet; never nudged or swept as stale
+  backlogArchive?: boolean;        // Completed archive created by Clear & document on a Backlog; hidden from Sprint Board
   // Sprint-stall reminder fields (Sprint 61)
   reminderSnoozeUntil?: string;    // ISO timestamp — reminders suppressed until this time
   reminderSnoozeReason?: string;   // Human-readable reason for snooze
@@ -1370,6 +1381,8 @@ export interface CollabTaskActionResponse {
   success: boolean;
   taskId?: string;
   task?: CollabTask;
+  /** Non-blocking advisory warning (e.g. missing line-start Done when: on create/update, SG-1-PSS7M-0186). */
+  warning?: string;
   /** Stable error code: TASK_COMPLETION_CONFLICT | IDEMPOTENCY_KEY_REUSED | INVALID_COMPLETION_REQUEST */
   code?: string;
   conflicts?: Array<{ field: 'assigneeId' | 'updatedAt'; expected: string | null; current: string | null }>;
@@ -1669,6 +1682,7 @@ export interface IdeaBoardData {
 
 export interface IdeaActionRequest {
   action: 'create' | 'update' | 'delete' | 'list' | 'get' | 'reorder' | 'archive' | 'upload_image' | 'link_channel';
+  archived?: boolean;
   ideaId?: string;                     // Required for update, delete, get, archive, upload_image
   title?: string;                      // For create/update
   description?: string;                // For create/update
@@ -1967,8 +1981,12 @@ export interface CronJobLogData {
  * Cron API action request
  */
 export interface CronActionRequest {
-  action: 'list' | 'create' | 'update' | 'delete' | 'toggle' | 'trigger' | 'history';
-  jobId?: string;                      // Required for update, delete, toggle, trigger, history
+  action: 'list' | 'create' | 'update' | 'delete' | 'toggle' | 'trigger' | 'history' | 'fire-agent-reminder' | 'set-agentd-reminders';
+  jobId?: string;                      // Required for update, delete, toggle, trigger, history, fire-agent-reminder
+  executionId?: string;                // Deterministic slot execution ID for fire-agent-reminder
+  host?: string;                       // Originating agentd host name for fire-agent-reminder
+  mode?: 'off' | 'allowlist' | 'all';  // For set-agentd-reminders
+  jobIds?: string[];                   // For set-agentd-reminders (allowlist mode)
   // For create/update
   name?: string;
   schedule?: string;
@@ -2171,7 +2189,7 @@ export interface ComputerUseAction {
 }
 
 // Phase A: headless backend — additive, bridge sessions keep 'desktop'/undefined mode.
-export type ComputerUseSessionMode = 'desktop' | 'headless';
+export type ComputerUseSessionMode = 'desktop' | 'headless' | 'server-screen';   // server-screen: the DevFlow server's own virtual screen (scripts/devflow-screen)
 
 export interface HeadlessSessionConfig {
   engine: 'chromium';                  // Phase A — chromium only
@@ -2278,6 +2296,10 @@ export interface DevFlowSettings {
     backend?: 'api' | 'max';          // 'api' = Anthropic API key, 'max' = Claude CLI MAX subscription
     apiKeyConfigured?: boolean;       // Cached hint: was API key verified by wizard?
     wizardPassedAt?: string | null;   // ISO timestamp when setup wizard last passed all checks
+  };
+  ideaBoard?: {
+    /** YouTube playlist URL (Unlisted or Public) polled into the Idea Board via submitVideo(). Clear to disable. */
+    youtubePlaylistUrl?: string;
   };
 }
 
