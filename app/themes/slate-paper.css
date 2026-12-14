@@ -1,0 +1,161 @@
+/* Slate Paper alignment (Light only). Loaded after light.css. Named values only. */
+html[data-theme="light"] {
+  --sp-select-bg: #e8f0ff;
+  --sp-select-line: #b8ccef;
+  --sp-icon-size: 32px;
+  --sp-icon-radius: 8px;
+}
+/* One selected-row style, no left bar */
+html[data-theme="light"] .mg-row--selected,
+html[data-theme="light"] .mg-attn.is-active { background: var(--sp-select-bg); border-color: var(--sp-select-line); box-shadow: inset 0 0 0 1px var(--sp-select-line); }
+html[data-theme="light"] .mg-row--selected::before { display: none; }
+/* Channel rows: pin lives in the options menu. The voice waveform stays: it is a status indicator (Riley Voice is following this channel). */
+html[data-theme="light"] .mg-row .mg-act--pin { display: none; }
+html[data-theme="light"] .mg-row .mg-voice { display: inline-flex; }
+html[data-theme="light"] .mg-row .mg-voice i { background: var(--d-waveform-live, rgba(24,25,28,.55)); }
+html[data-theme="light"] .mg-row--voice::after { content: none; }
+/* One icon button: 32px, radius 8 */
+html[data-theme="light"] :is(.mg-iconbtn, .nb-ib, .cs-dock-btn, .cs-tool, .mg-act, .collab-format-btn, .mg-tool, .mg-team-header-action) {
+  width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); border-radius: var(--sp-icon-radius);
+}
+html[data-theme="light"] :is(.nb-ib--sm) { width: var(--sp-icon-size); height: var(--sp-icon-size); }
+html[data-theme="light"] .mg-row .mg-act { margin-block: -4px; }
+/* Team header actions: quiet 32px icon buttons (beat chat-controls.css) */
+html[data-theme="light"] .mg-iconbtn.mg-team-header-action { width: var(--sp-icon-size); height: var(--sp-icon-size); margin-left: 4px; border: 0; background: none; border-radius: var(--sp-icon-radius); }
+html[data-theme="light"] .mg-iconbtn.mg-team-header-action:hover { background: var(--d-markup-hover); }
+/* Team panel is drawn at 78% by owner choice; Paper's 10px minimum needs 90% */
+@media (min-width: 768px) {
+  html[data-theme="light"] .mg-team .mg-panel__top, html[data-theme="light"] .mg-team .tm-list, html[data-theme="light"] .mg-team .mg-rail, html[data-theme="light"] .mg-team > .mg-iconbtn { zoom: 0.9; }
+}
+/* Menus: icons neutral, blue only for the selected item */
+html[data-theme="light"] .mg-mi .mg-ti { background: var(--d-surface-grey); box-shadow: none; color: var(--d-icon-fg); }
+html[data-theme="light"] .mg-mi--danger .mg-ti { color: var(--d-error); }
+/* Enhance: neutral pill (composer tokens are read by chat-controls.css) */
+html[data-theme="light"] { --composer-enhance-bg: var(--d-surface-white); --composer-enhance-edge-a: var(--d-line); --composer-enhance-edge-b: var(--d-line); --composer-enhance-fg: var(--d-text-body); }
+html[data-theme="light"] .collab-enhance-btn:not(.collab-enhance-btn--busy) { animation: none; }
+/* Phone: 44px touch targets */
+@media (max-width: 767px) {
+  html[data-theme="light"] :is(.mg-iconbtn, .nb-ib, .cs-dock-btn, .cs-tool, .mg-act, .collab-format-btn, .nb-ib--sm) { width: 44px; height: 44px; min-width: 44px; }
+}
+/* Inside the zoomed Team panel, size so the rendered button is 32px */
+@media (min-width: 768px) {
+  html[data-theme="light"] .mg-team :is(.mg-iconbtn.mg-team-header-action, .mg-tool) { width: 35.5px; height: 35.5px; min-width: 35.5px; }
+}
+html[data-theme="light"] .tm-bulk .mg-btn { padding-inline: 4px; gap: 4px; font-size: 12px; white-space: nowrap; }
+/* Message hover actions: same icon button */
+html[data-theme="light"] :is([title="Reply to this message"], [title="Copy message"], [title="Emoji reaction"], [title="Pin message"]) { width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); min-height: var(--sp-icon-size); padding: 0; justify-content: center; border-radius: var(--sp-icon-radius); }
+/* The View section repeats the tab strip, so it shows on phone only */
+@media (min-width: 768px) { html[data-theme="light"] .nb-view-section { display: none; } }
+@media (max-width: 767px) {
+  html[data-theme="light"] .mg-iconbtn.mg-team-header-action, html[data-theme="light"] :is([title="Reply to this message"], [title="Copy message"], [title="Emoji reaction"], [title="Pin message"]) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
+/* Top bar: tools that the Menu already holds stay out of the bar */
+html[data-theme="light"] .nb-cap :is([data-a="search"], [data-a="who"], [data-a="mute"], [data-a="doc"], [data-a="cfg"], .nb-sep) { display: none; }
+html[data-theme="light"] .nb-cap:not(:has(:is([data-a="at"], .nb-grp--pin:not([hidden])))) { display: none; }
+html[data-theme="light"] .nb-burger { display: inline-grid; }
+html[data-theme="light"] .group :is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"], [title="Add reaction"]) { flex: none; box-sizing: border-box; width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); min-height: var(--sp-icon-size); padding: 0; justify-content: center; border-radius: var(--sp-icon-radius); }
+@media (max-width: 767px) { html[data-theme="light"] .group :is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"], [title="Add reaction"]) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
+/* Team header: title, count chip and actions on one row */
+html[data-theme="light"] .mg-team .mg-title > div:first-child { display: flex; align-items: center; gap: 8px; }
+html[data-theme="light"] .mg-team .mg-title h1 { font-size: 15px; }
+/* Dialog shell and buttons (Paper): white, 22px corners, pill buttons, one blue primary */
+html[data-theme="light"] .sp-dialog { background: var(--d-surface-white); border: 1px solid var(--d-line); border-radius: 22px; padding: 24px; color: var(--d-text-body); box-shadow: 0 24px 60px rgba(23, 24, 26, .18), 0 4px 12px rgba(23, 24, 26, .08); }
+html[data-theme="light"] .sp-btn { border: 1px solid var(--d-line); border-radius: 999px; min-height: 32px; padding: 0 14px; background: var(--d-surface-white); color: var(--d-text-body); font-size: 12.5px; font-weight: 600; }
+html[data-theme="light"] .sp-btn:hover:not(:disabled) { background: var(--d-surface-grey); }
+html[data-theme="light"] .sp-btn.sp-btn--primary { background: var(--d-accent) !important; border-color: transparent !important; color: #fff !important; }
+html[data-theme="light"] .sp-btn.sp-btn--primary:hover:not(:disabled) { background: var(--d-accent); filter: brightness(1.08); }
+html[data-theme="light"] button:is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"]) { flex: none; box-sizing: border-box; width: var(--sp-icon-size) !important; min-width: var(--sp-icon-size) !important; padding: 0 !important; justify-content: center; border-radius: var(--sp-icon-radius); }
+@media (max-width: 767px) { html[data-theme="light"] button:is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"]) { width: 44px !important; min-width: 44px !important; } }
+html[data-theme="light"] button:is([title="Reply to this message"], [title="Copy message"], [title="Add reaction"], [title="Pin message"], [title="Unpin message"]) { flex: none; box-sizing: border-box; width: var(--sp-icon-size) !important; min-width: var(--sp-icon-size) !important; height: var(--sp-icon-size); min-height: var(--sp-icon-size) !important; padding: 0 !important; justify-content: center; border-radius: var(--sp-icon-radius); }
+@media (max-width: 767px) { html[data-theme="light"] button:is([title="Reply to this message"], [title="Copy message"], [title="Add reaction"], [title="Pin message"], [title="Unpin message"]) { width: 44px !important; min-width: 44px !important; height: 44px; min-height: 44px !important; } }
+/* Decorative tiles are grey, not blue */
+html[data-theme="light"] .sp-tile { background: var(--d-surface-grey); border-color: var(--d-line); }
+html[data-theme="light"] .sp-tile svg { color: var(--d-icon-fg); }
+html[data-theme="light"] .nb-hash { background: var(--d-surface-grey); color: var(--d-text-body); box-shadow: inset 0 0 0 1px var(--d-line); }
+/* Small action buttons are pills, 32px */
+html[data-theme="light"] .cs-bulk__btn { height: 32px; min-height: 32px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--d-surface-white); border: 1px solid var(--d-line); }
+/* Systems shell: flat 60px top bar, sentence-case navigation, ink toggle */
+html[data-theme="light"] header.sticky { padding: 0; }
+html[data-theme="light"] header.sticky > .glass-pill { max-width: none; border-radius: 0; box-shadow: none; border-width: 0 0 1px 0; border-color: var(--d-line); min-height: 60px; padding-block: 0; background: var(--d-surface-white); }
+html[data-theme="light"] .systems-sidebar__item-label { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 500; }
+html[data-theme="light"] .gmb__switch--on { background: var(--d-text-body); border-color: var(--d-text-body); }
+/* Systems: no category edge bar, Paper row height */
+html[data-theme="light"] .svc-group__header { border-left: 0; }
+html[data-theme="light"] .systems-sidebar__item { min-height: 40px; }
+/* Personal assistant page: Paper display size */
+html[data-theme="light"] .pa-hero { font-size: 28px; line-height: 1.2; }
+/* PA: no glow shadows on badges and tabs */
+html[data-theme="light"] .pa-badge, html[data-theme="light"] .pa-tab { box-shadow: none; }
+/* Top bar action icons: the one icon button (32px, radius 8) */
+html[data-theme="light"] header.sticky .action-button-pill { width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); padding: 0; border-radius: var(--sp-icon-radius); background: none; border-color: transparent; box-shadow: none; }
+html[data-theme="light"] header.sticky .action-button-pill:hover { background: var(--d-surface-grey); }
+html[data-theme="light"] .pa-chatpanel { box-shadow: 0 2px 10px rgba(48, 52, 59, .08), 0 0 0 1px var(--d-line); }
+html[data-theme="light"] .pa-bubble { box-shadow: none; }
+html[data-theme="light"] .gmb--on { border-color: var(--d-line); box-shadow: none; }
+/* No category stripes or edge bars on cards */
+html[data-theme="light"] .sp-stripe { background: transparent !important; height: 0; }
+html[data-theme="light"] .svc-card::before { display: none; }
+html[data-theme="light"] button[role="switch"][aria-checked="true"] { background: var(--d-text-body) !important; }
+/* Overview cards and alert rows: no coloured edge bars; state stays in the dot, icon and word */
+html[data-theme="light"] .pcg-card { border-left: 1px solid var(--d-line); }
+html[data-theme="light"] .sal-row { border-left: 0; background: transparent; }
+html[data-theme="light"] .sal-row + .sal-row { border-top: 0; }
+html[data-theme="light"] .pcg-card[class*="pcg-card--"] { border-left: 1px solid var(--d-line) !important; }
+html[data-theme="light"] .pcg-card { border-left: 1px solid var(--d-line) !important; }
+html[data-theme="light"] .pcg-card { border: 1px solid var(--d-line) !important; border-radius: 16px; box-shadow: 0 2px 10px rgba(48, 52, 59, .08); }
+/* Dialogs that carry their own padding */
+html[data-theme="light"] .sp-dialog-lite { background: var(--d-surface-white) !important; border: 1px solid var(--d-line) !important; border-radius: 22px; color: var(--d-text-body); box-shadow: 0 24px 60px rgba(23, 24, 26, .18), 0 4px 12px rgba(23, 24, 26, .08) !important; }
+html[data-theme="light"] .sp-dialog-head { background: none !important; border-color: var(--d-line) !important; }
+html[data-theme="light"] .sp-dialog-head svg { color: var(--d-icon-fg) !important; }
+/* Add agent dialog: the Paper dialog look (white, 22px, sans labels, no stripe or ghost numbers) */
+html[data-theme="light"] [aria-labelledby="add-agent-title"] { background: var(--d-surface-white); border: 1px solid var(--d-line); border-radius: 22px; box-shadow: 0 24px 60px rgba(23, 24, 26, .18), 0 4px 12px rgba(23, 24, 26, .08); }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] > div[aria-hidden="true"]:first-child { display: none; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] header > div[aria-hidden="true"] { display: none; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] .font-mono { font-family: inherit; letter-spacing: .04em; font-size: 11px; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [class*="text-orange"], html[data-theme="light"] [aria-labelledby="add-agent-title"] [class*="text-blue-"] { color: var(--d-text-secondary) !important; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [class*="text-[44px]"] { display: none; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [role="radio"] { border-radius: 16px; background: var(--d-surface-white); border: 1px solid var(--d-line); box-shadow: 0 2px 10px rgba(48, 52, 59, .08); color: var(--d-text-body); }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [role="radio"][aria-checked="true"] { background: var(--sp-select-bg); border-color: var(--sp-select-line); }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [role="radio"] * { color: inherit; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] [class*="bg-orange"] { display: none; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] footer { background: var(--d-surface-white); border-color: var(--d-line); }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] footer button:last-of-type { background: var(--d-accent) !important; border-color: transparent !important; color: #fff !important; border-radius: 999px; min-height: 36px; padding: 0 18px; box-shadow: none; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] footer button:last-of-type:disabled { background: var(--d-surface-grey) !important; color: var(--d-text-secondary) !important; opacity: 1; }
+html[data-theme="light"] [aria-labelledby="add-agent-title"] footer button:last-of-type svg { color: inherit; }
+/* Logins dialog */
+html[data-theme="light"] [role="dialog"][aria-label="Logins"] { background: var(--d-surface-white); border: 1px solid var(--d-line); border-radius: 22px; box-shadow: 0 24px 60px rgba(23, 24, 26, .18), 0 4px 12px rgba(23, 24, 26, .08); }
+html[data-theme="light"] [role="dialog"][aria-label="Logins"] > div:first-child { border-bottom: 0; padding: 24px 24px 8px; }
+html[data-theme="light"] [role="dialog"][aria-label="Logins"] button:not([aria-label]) { border-radius: 999px; min-height: 32px; padding-inline: 14px; font-size: 12.5px; font-weight: 600; }
+html[data-theme="light"] [role="dialog"][aria-label="Logins"] button[class*="bg-red"], html[data-theme="light"] [role="dialog"][aria-label="Logins"] button[class*="red-"] { background: var(--d-surface-white) !important; color: var(--d-error) !important; border: 1px solid var(--d-error) !important; }
+/* Chat settings: Paper shell radius, pale-blue selected nav item */
+html[data-theme="light"] .chat-settings-modal { border-radius: 22px; }
+html[data-theme="light"] .chat-settings-modal nav button[aria-current] { background: var(--sp-select-bg) !important; border-color: var(--sp-select-line) !important; color: var(--d-text-body) !important; }
+/* Sprint Progress: one blue bar, neutral chips, colour only for state */
+html[data-theme="light"] .spw-bar-fill { background: var(--d-accent) !important; }
+html[data-theme="light"] .spw-percent { color: var(--d-text-body) !important; }
+html[data-theme="light"] .spw-status-dot { background: var(--d-accent) !important; }
+html[data-theme="light"] .spw-icon-wrap svg { stroke: var(--d-icon-fg) !important; color: var(--d-icon-fg) !important; }
+html[data-theme="light"] .spw-chip { background: var(--d-surface-grey) !important; color: var(--d-text-secondary) !important; border-color: var(--d-line) !important; }
+html[data-theme="light"] .spw-chip svg { color: inherit !important; stroke: currentColor !important; }
+/* One primary per view: top-right action is blue, empty-state action is a neutral pill */
+html[data-theme="light"] .sp-primary { background: var(--d-accent) !important; color: #fff !important; border-color: transparent !important; border-radius: 999px; }
+html[data-theme="light"] .sp-neutral { background: var(--d-surface-white) !important; color: var(--d-text-body) !important; border: 1px solid var(--d-line) !important; border-radius: 999px; }
+/* Sprint Progress track and icon tile */
+html[data-theme="light"] .spw-bar-inprogress { background: var(--d-accent) !important; opacity: .25; }
+html[data-theme="light"] .spw-icon-wrap { background: var(--d-surface-grey) !important; border-color: var(--d-line) !important; }
+/* Systems: numbers use the body font with tabular figures. Monospace stays for code and IDs only. */
+html[data-theme="light"] :is(.pcg-meta-text, .pcg-metrics-text, .asw-channel-agent-count, .asw-model-tag, .asw-count, .wmg-stat-value, .wmg-ring-pct, .ssh-gauge__value, .bsb-value, .sw-stat-value, .sw-widget__sub, .sw-mem-legend-value, .systems-sidebar .font-mono, .pcg-card .font-mono) { font-family: var(--font-sans), system-ui, sans-serif !important; font-variant-numeric: tabular-nums; }
+/* Paper has no text under 10px */
+html[data-theme="light"] :is([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[9.5px]"], .asw-chevron, .asw-model-tag, .sov-intel-group__header, .ap-badge, .asw-title, .cs-dock-n) { font-size: 10px !important; }
+/* Row actions: the one icon button */
+html[data-theme="light"] :is(.pcg-action-btn, .sal-row__dismiss, .sal-refresh, .ssh-refresh, button[aria-label^="Delete role"], button[title^="Delete role"]) { width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); min-height: var(--sp-icon-size); border-radius: var(--sp-icon-radius); display: inline-grid; place-items: center; padding: 0; }
+html[data-theme="light"] :is(.wmg-stat-label, .wmg-stat-sub, .wmg-ring-label, .wmg-risk-badge) { font-size: 10px !important; }
+/* Systems pages: text minimum and row actions */
+html[data-theme="light"] :is(.logs-entry__sev, .logs-entry__src, .logs-pill__count, .logs-memory-chart__label) { font-size: 10px !important; }
+html[data-theme="light"] :is(.svc-action-btn, .sjs-action, .dt-pagination__btn, .logs-refresh-btn, .systems-filter-bar__action) { width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); min-height: var(--sp-icon-size); border-radius: var(--sp-icon-radius); display: inline-grid; place-items: center; padding: 0; }
+html[data-theme="light"] .systems-section__btn { min-height: var(--sp-icon-size); border-radius: var(--sp-icon-radius); }
+html[data-theme="light"] :is(.sw-timeline__meta, .ds-path-tag, .ds-last-label) { font-size: 10px !important; }
+html[data-theme="light"] .ds-icon-btn { width: var(--sp-icon-size) !important; height: var(--sp-icon-size) !important; min-width: var(--sp-icon-size); border-radius: var(--sp-icon-radius) !important; }
+/* Menu switches: ink when on, white knob (Paper toggles are ink, not blue) */
+html[data-theme="light"] .mg-switch--on { background: var(--d-ink, var(--d-artifact-fg)); box-shadow: none; }
+html[data-theme="light"] .mg-switch--on::after { background: var(--d-surface-white); }

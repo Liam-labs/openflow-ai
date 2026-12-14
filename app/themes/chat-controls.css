@@ -1,0 +1,62 @@
+
+/* Shared consumers; every visual choice is supplied by the theme pack. */
+html .collab-send-btn {
+  background: var(--composer-accent); color: var(--composer-on-accent);
+  border: 1px solid var(--composer-accent); border-radius: var(--composer-button-radius);
+  min-height: 44px; min-width: 44px;
+  transition: background 160ms ease, transform 160ms ease;
+}
+/* Reply actions share the composer's legible accent colours. */
+.mg-btn.collab-msg-action {
+  background: var(--composer-accent);
+  border-color: var(--composer-accent);
+  color: var(--composer-on-accent);
+}
+.mg-btn.collab-msg-action:hover:not(:disabled) {
+  background: var(--composer-accent-strong);
+  border-color: var(--composer-accent-strong);
+}
+.mg-btn.collab-msg-action:focus-visible {
+  outline: 2px solid var(--composer-focus);
+  outline-offset: 3px;
+}
+html .collab-send-btn:hover:not(:disabled) { background: var(--composer-accent-strong); transform: translateY(-1px); }
+html .collab-send-btn:disabled { background: var(--composer-button-muted-bg); color: var(--composer-button-muted-fg); border-color: var(--composer-button-muted-bg); opacity: 1; }
+html .collab-enhance-btn, html[data-theme="light"] .collab-enhance-btn {
+  background: linear-gradient(var(--composer-enhance-bg), var(--composer-enhance-bg)) padding-box, linear-gradient(120deg, var(--composer-enhance-edge-a), var(--composer-enhance-edge-b), var(--composer-enhance-edge-a)) border-box;
+  background-size: 100% 100%, 300% 100%; border: 1.5px solid transparent;
+  color: var(--composer-enhance-fg); min-height: 32px; padding-inline: 12px;
+  animation: collab-enhance-border var(--composer-enhance-period) linear infinite;
+}
+html .collab-enhance-btn:hover:not(:disabled) { color: var(--composer-enhance-fg); filter: none; }
+html .collab-enhance-btn:disabled { opacity: 0.65; animation: none; }
+html .collab-enhance-btn--busy:disabled { opacity: 1; animation: collab-enhance-border var(--composer-enhance-busy-period) linear infinite; filter: none; }
+.collab-send-btn:focus-visible, .collab-enhance-btn:focus-visible { outline: 2px solid var(--composer-focus); outline-offset: 3px; }
+.account-photo-preview { background: var(--profile-photo-bg); color: var(--profile-photo-fg); }
+.account-photo-help { color: var(--profile-photo-help); }
+.me-openai-knot, .me-openai-orbit { transform-origin: 0 0; }
+.me-openai-orbit { opacity: var(--emblem-orbit-opacity); animation: meTurn var(--emblem-orbit-period) linear infinite; }
+.me-thinking .me-openai-knot { animation: openai-think var(--emblem-think-period) ease-in-out infinite; }
+.me-writing .me-openai-knot { animation: openai-think var(--emblem-writing-period) ease-in-out infinite; }
+@keyframes openai-think { 0%,100% { transform: scale(1); } 50% { transform: scale(var(--emblem-think-scale)); } }
+@media (prefers-reduced-motion: reduce) {
+  .me-openai-knot, .me-openai-orbit, html .collab-enhance-btn, html .collab-enhance-btn--busy:disabled { animation: none; }
+  html .collab-send-btn, html .collab-enhance-btn { transition: none; transform: none; }
+}
+
+html .collab-send-btn[data-send-state=confirm] { background: var(--composer-warning); border-color: var(--composer-warning); color: var(--composer-on-warning); }
+
+.mg-iconbtn.mg-team-header-action {
+ width:44px; height:44px; margin-left:6px; border:1px solid var(--d-team-control-border);
+ border-radius:10px; background:var(--d-team-control-bg); color:var(--d-team-control-fg);
+}
+.mg-iconbtn.mg-team-header-action:hover { background:var(--d-markup-hover); }
+.mg-iconbtn.mg-team-header-action:focus-visible { outline:2px solid var(--d-markup-focus); outline-offset:3px; }
+
+/* Artifact and chat share the work area; Team is a separate persistent sibling. */
+.artifact-layout { container-type:inline-size; }
+.artifact-main { flex:1; min-width:0; min-height:0; display:flex; overflow:hidden; }
+.artifact-toggle { display:inline-flex; align-items:center; min-height:32px; padding:4px 12px; border:1px solid var(--d-artifact-border); border-radius:8px; font-size:13px; font-weight:500; color:var(--d-artifact-fg); background:var(--d-artifact-raised); }
+.artifact-toggle:hover,.artifact-toggle[aria-expanded=true] { background:var(--d-artifact-hover); }
+.artifact-toggle:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+@container (max-width:1000px) { .artifact-main { flex-direction:column; } }

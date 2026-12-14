@@ -1,0 +1,11 @@
+/* The phone's main nav (components/Header.tsx): opaque, at the top, below the status-bar inset (the app draws edge to edge, so the inset is padding here).
+   Every control is a 44px target or taller. */
+.mobile-topnav { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); background: var(--bg-070d1c); border-bottom: 1px solid rgba(var(--glow-ch), 0.2); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.85); }
+.mobile-topnav__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 4px 0 14px; }
+.mobile-topnav__icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.mobile-topnav__icon:active, .mobile-topnav__tab:active { background: rgba(var(--glow-ch), 0.14); }
+.mobile-topnav__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(var(--ink-ch), 0.06); }
+.mobile-topnav__tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 6px 2px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: rgba(var(--ink-ch), 0.66); border-bottom: 3px solid transparent; transition: color 160ms, border-color 160ms, background-color 160ms; }
+.mobile-topnav__tab[aria-current='page'] { color: var(--tx-ffffff); border-bottom-color: #3b8cff; background: linear-gradient(180deg, transparent, rgba(var(--glow-ch), 0.14)); }
+.mobile-topnav :focus-visible { outline: 2px solid #a9d0ff; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .mobile-topnav__tab { transition: none; } }

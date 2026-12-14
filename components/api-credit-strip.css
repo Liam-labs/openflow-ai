@@ -1,0 +1,37 @@
+/*
+ * Band colours for the chat API credit strip (components/ApiCreditStrip.tsx). Scoped to .api-credit-strip.
+ *
+ * The colours are NOT set here. Each band reads three named theme values: --d-api-credit-<band>-text|surface|border, for the bands
+ * ok, watch, caution, high, critical and stopped. Dark (default) values live in app/themes/base.css (default theme root); Light values live in
+ * app/themes/light.css (html[data-theme="light"]). A future theme only sets those named values; see app/themes/README.md.
+ *
+ * Why every band has its own hue: the light theme flattens the Tailwind hue scales, so the bands must not rely on them. The words
+ * ("Over $100", "Stop $190 reached") and the icon stay in the markup, so colour is never the only signal.
+ */
+.api-credit-strip[data-severity] {
+  color: var(--acs-fg);
+  background-color: var(--acs-bg);
+  border-color: var(--acs-edge);
+}
+
+.api-credit-strip[data-severity="ok"]       { --acs-fg: var(--d-api-credit-ok-text);       --acs-bg: var(--d-api-credit-ok-surface);       --acs-edge: var(--d-api-credit-ok-border); }
+.api-credit-strip[data-severity="watch"]    { --acs-fg: var(--d-api-credit-watch-text);    --acs-bg: var(--d-api-credit-watch-surface);    --acs-edge: var(--d-api-credit-watch-border); }
+.api-credit-strip[data-severity="caution"]  { --acs-fg: var(--d-api-credit-caution-text);  --acs-bg: var(--d-api-credit-caution-surface);  --acs-edge: var(--d-api-credit-caution-border); }
+.api-credit-strip[data-severity="high"]     { --acs-fg: var(--d-api-credit-high-text);     --acs-bg: var(--d-api-credit-high-surface);     --acs-edge: var(--d-api-credit-high-border); }
+.api-credit-strip[data-severity="critical"] { --acs-fg: var(--d-api-credit-critical-text); --acs-bg: var(--d-api-credit-critical-surface); --acs-edge: var(--d-api-credit-critical-border); }
+.api-credit-strip[data-severity="stopped"]  { --acs-fg: var(--d-api-credit-stopped-text);  --acs-bg: var(--d-api-credit-stopped-surface);  --acs-edge: var(--d-api-credit-stopped-border); }
+
+/* Compact Team placement; colour and estimate logic remain shared. */
+.api-credit-strip--compact { margin: 8px 0 0; width: 100%; }
+.api-credit-team-dock { align-self: flex-end; width: min(18rem, calc(100% - 24px)); margin: 0 12px; flex-shrink: 0; }
+.api-credit-team-dock:has(.api-credit-strip) { margin-bottom: 8px; }
+
+.api-credit-team-slot { margin: 0 12px 8px; }
+
+/* Chat top-right pill. Details are keyboard/touch accessible. */
+.api-credit-team-dock { width: auto; max-width: calc(100% - 24px); }
+.api-credit-strip--pill { border-radius: 20px; margin: 6px 0 0; width: fit-content; max-width: 100%; }
+.api-credit-details summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; min-height: 24px; }
+.api-credit-details summary::-webkit-details-marker { display: none; }
+.api-credit-details summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 16px; }
+.api-credit-details__body { padding: 5px 4px; max-width: 280px; font-size: 11px; }
