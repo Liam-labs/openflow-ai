@@ -218,8 +218,7 @@ def prepare_seat_view(state_dir, seat_id, argv, env, *, runtime, seat_token, age
 
     lines = [
         "#!/bin/bash",
-        # The isolated user's own DevFlow address and agent-scope token. Nothing else is kept there (SG-1-PSS7M-0015: it was ~/.secrets).
-        'if [ -r "$HOME/.config/devflow/agent.env" ]; then set -a; . "$HOME/.config/devflow/agent.env"; set +a; fi',
+        'if [ -r "$HOME/.secrets" ]; then set -a; . "$HOME/.secrets"; set +a; fi',
     ]
     if runtime == "claude":
         if claude_transcript_dir_rel and claude_transcript_view:

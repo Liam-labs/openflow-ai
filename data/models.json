@@ -1,12 +1,12 @@
 {
   "models": [
     {
-      "id": "gemini-4-carbon-high",
-      "apiId": "gemini-4-carbon-high",
+      "id": "gemini-4-argon-high",
+      "apiId": "gemini-4-argon-high",
       "provider": "google",
       "classification": "pro",
-      "label": "Gemini 4 Carbon (High)",
-      "description": "Gemini 4 Carbon with high thinking, as listed by the Antigravity CLI (agy models).",
+      "label": "Gemini 4 Argon (High)",
+      "description": "Gemini 4 Argon (released 13 Oct 2026) with high thinking: Google's most capable model, for complex coding, agentic, math and science work.",
       "tier": "powerful",
       "agentTypes": [
         "antigravity"
@@ -22,7 +22,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -42,24 +42,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 80,
+          "outputTokensPerSecond": 79.78,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 60,
-          "rank": 4,
+          "value": 50.5,
+          "rank": 17,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 13,
-          "score": 66.7
+          "rank": 23,
+          "score": 59
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -91,18 +91,15 @@
         "multimodal": true,
         "local": false
       },
-      "releaseDate": "2026-10-28",
-      "aliases": [
-        "gemini-4-argon-high"
-      ]
+      "releaseDate": "2026-09-30"
     },
     {
-      "id": "gemini-4-carbon-medium",
-      "apiId": "gemini-4-carbon-medium",
+      "id": "gemini-4-argon-medium",
+      "apiId": "gemini-4-argon-medium",
       "provider": "google",
       "classification": "pro",
-      "label": "Gemini 4 Carbon (Medium)",
-      "description": "Gemini 4 Carbon with its default medium thinking profile, as listed by the Antigravity CLI (agy models).",
+      "label": "Gemini 4 Argon (Medium)",
+      "description": "Gemini 4 Argon (released 13 Oct 2026) with its default medium thinking profile: Google's most capable model for coding and agentic work.",
       "tier": "balanced",
       "agentTypes": [
         "antigravity"
@@ -118,7 +115,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -138,24 +135,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 90,
+          "outputTokensPerSecond": 68.45,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 58,
-          "rank": 6,
+          "value": 47.7,
+          "rank": 19,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 17,
-          "score": 66.3
+          "rank": 27,
+          "score": 54.7
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -187,10 +184,266 @@
         "multimodal": true,
         "local": false
       },
-      "releaseDate": "2026-10-28",
-      "aliases": [
-        "gemini-4-argon-medium"
-      ]
+      "releaseDate": "2026-09-30"
+    },
+    {
+      "id": "gemini-4-argon-low",
+      "apiId": "gemini-4-argon-low",
+      "provider": "google",
+      "classification": "pro",
+      "label": "Gemini 4 Argon (Low)",
+      "description": "Gemini 4 Argon (released 13 Oct 2026) with low thinking for faster agentic work.",
+      "tier": "fast",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": null,
+        "priceTier": null,
+        "speed": null,
+        "intelligence": null,
+        "ranking": null,
+        "contextWindow": 1048576,
+        "efforts": [
+          "low"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": null
+    },
+    {
+      "id": "gemini-4-carbon-high",
+      "apiId": "gemini-4-carbon-high",
+      "provider": "google",
+      "classification": "pro",
+      "label": "Gemini 4 Carbon (High)",
+      "description": "Gemini 4 Carbon with high thinking, as listed by the Antigravity CLI (agy models).",
+      "tier": "powerful",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 48.57,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 60.1,
+          "rank": 4,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 13,
+          "score": 65.8
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
+    },
+    {
+      "id": "gemini-4-carbon-medium",
+      "apiId": "gemini-4-carbon-medium",
+      "provider": "google",
+      "classification": "pro",
+      "label": "Gemini 4 Carbon (Medium)",
+      "description": "Gemini 4 Carbon with its default medium thinking profile, as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
+      "agentTypes": [
+        "antigravity"
+      ],
+      "isDefault": false,
+      "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
+        "reasoning": true,
+        "toolUse": true,
+        "vision": true
+      },
+      "integration": {
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
+        "capabilities": {
+          "hooks": "full",
+          "scaffolding": "full",
+          "harness": "full",
+          "feed": "full",
+          "skills": "full",
+          "mcp": "full",
+          "memory": "partial",
+          "telemetry": "full"
+        }
+      },
+      "attributes": {
+        "provider": "google",
+        "price": {
+          "inPer1m": 4,
+          "outPer1m": 20,
+          "blendedPer1m": 8,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "high",
+        "speed": {
+          "outputTokensPerSecond": 61.2,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 58.4,
+          "rank": 7,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 16,
+          "score": 65
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "medium"
+        ],
+        "effortsSource": "effort-split registry entry",
+        "inputs": {
+          "accepted": [
+            "text",
+            "image"
+          ],
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
+        },
+        "outputs": {
+          "accepted": [
+            "text"
+          ],
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
+        },
+        "multimodal": true,
+        "local": false
+      },
+      "releaseDate": "2026-10-28"
     },
     {
       "id": "gemini-4-carbon-low",
@@ -214,7 +467,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -234,24 +487,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 79,
+          "outputTokensPerSecond": 48.04,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 54,
-          "rank": 9,
+          "value": 54.2,
+          "rank": 12,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 23,
-          "score": 58.8
+          "rank": 24,
+          "score": 57.3
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -283,17 +536,13 @@
         "multimodal": true,
         "local": false
       },
-      "releaseDate": "2026-10-28",
-      "aliases": [
-        "gemini-4-argon-low"
-      ]
+      "releaseDate": "2026-10-28"
     },
     {
       "id": "gemini-4-hydrogen-low",
       "apiId": "gemini-4-hydrogen-low",
       "aliases": [
-        "gemini-3.6-flash-low",
-        "gemini-3.8-flash-low"
+        "gemini-3.6-flash-low"
       ],
       "provider": "google",
       "classification": "flash",
@@ -314,7 +563,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -334,24 +583,24 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 175,
+          "outputTokensPerSecond": 148.16,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 27,
-          "rank": 20,
+          "value": 26.9,
+          "rank": 31,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 29,
-          "score": 53.3
+          "score": 54
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -391,8 +640,7 @@
       "aliases": [
         "gemini-3.5-flash",
         "gemini-3.5-flash-legacy",
-        "gemini-3.6-flash-medium",
-        "gemini-3.8-flash-medium"
+        "gemini-3.6-flash-medium"
       ],
       "provider": "google",
       "classification": "flash",
@@ -413,7 +661,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -433,24 +681,24 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 192,
+          "outputTokensPerSecond": 167.28,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 41,
-          "rank": 14,
+          "value": 41.1,
+          "rank": 22,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 13,
-          "score": 66.7
+          "rank": 15,
+          "score": 65.3
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -488,8 +736,7 @@
       "id": "gemini-4-hydrogen-high",
       "apiId": "gemini-4-hydrogen-high",
       "aliases": [
-        "gemini-3.6-flash-high",
-        "gemini-3.8-flash-high"
+        "gemini-3.6-flash-high"
       ],
       "provider": "google",
       "classification": "flash",
@@ -510,7 +757,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -530,24 +777,24 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 198,
+          "outputTokensPerSecond": 175.75,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
           "value": 51,
-          "rank": 11,
+          "rank": 16,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 7,
-          "score": 70.7
+          "score": 70.9
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -603,7 +850,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -623,24 +870,24 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 196,
+          "outputTokensPerSecond": 173.28,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 54,
-          "rank": 9,
+          "value": 54.1,
+          "rank": 13,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 5,
-          "score": 72.4
+          "rank": 4,
+          "score": 72.7
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -684,7 +931,7 @@
       "agentTypes": [
         "grok"
       ],
-      "isDefault": true,
+      "isDefault": false,
       "capabilities": {
         "reasoning": true,
         "toolUse": true,
@@ -715,24 +962,24 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 99,
+          "outputTokensPerSecond": 77.89,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 35,
-          "rank": 16,
+          "value": 35.4,
+          "rank": 24,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 30,
-          "score": 48.7
+          "rank": 31,
+          "score": 49.3
         },
         "contextWindow": null,
         "efforts": [],
@@ -1158,7 +1405,7 @@
           "blendedPer1m": 1.98,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 1.32,
@@ -1168,19 +1415,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 95,
+          "outputTokensPerSecond": 79.18,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 23,
-          "rank": 22,
+          "value": 23.1,
+          "rank": 33,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 32,
-          "score": 37.4
+          "rank": 34,
+          "score": 39
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -1269,7 +1516,7 @@
           "blendedPer1m": 0.525,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 0.3,
@@ -1279,19 +1526,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 209,
+          "outputTokensPerSecond": 177.12,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 32,
-          "rank": 17,
+          "value": 32.4,
+          "rank": 26,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 21,
-          "score": 60.8
+          "score": 61.9
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -1365,7 +1612,7 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 4,
@@ -1375,19 +1622,19 @@
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 115,
+          "outputTokensPerSecond": 116.44,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 59,
-          "rank": 5,
+          "value": 59.1,
+          "rank": 6,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 9,
-          "score": 68.5
+          "rank": 8,
+          "score": 70.2
         },
         "contextWindow": 1000000,
         "efforts": [],
@@ -1464,7 +1711,7 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 4,
@@ -1474,19 +1721,19 @@
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 115,
+          "outputTokensPerSecond": 116.44,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 59,
-          "rank": 5,
+          "value": 59.1,
+          "rank": 6,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 9,
-          "score": 68.5
+          "rank": 8,
+          "score": 70.2
         },
         "contextWindow": 1000000,
         "efforts": [
@@ -1569,7 +1816,7 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 2,
@@ -1579,19 +1826,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 153,
+          "outputTokensPerSecond": 152.96,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 55,
-          "rank": 8,
+          "value": 54.7,
+          "rank": 11,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 13,
-          "score": 66.7
+          "rank": 11,
+          "score": 67.2
         },
         "contextWindow": 1000000,
         "efforts": [],
@@ -1668,7 +1915,7 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 2,
@@ -1678,19 +1925,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 153,
+          "outputTokensPerSecond": 152.96,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 55,
-          "rank": 8,
+          "value": 54.7,
+          "rank": 11,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 13,
-          "score": 66.7
+          "rank": 11,
+          "score": 67.2
         },
         "contextWindow": 1000000,
         "efforts": [
@@ -1773,7 +2020,7 @@
           "blendedPer1m": 0.2,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 0.1,
@@ -1783,19 +2030,19 @@
         },
         "priceTier": "low",
         "speed": {
-          "outputTokensPerSecond": 254,
+          "outputTokensPerSecond": 256.43,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 37,
-          "rank": 15,
+          "value": 36.5,
+          "rank": 23,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 26,
-          "score": 55.6
+          "rank": 19,
+          "score": 63.4
         },
         "contextWindow": 1000000,
         "efforts": [
@@ -1878,7 +2125,7 @@
           "blendedPer1m": 2,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 1,
@@ -1888,9 +2135,9 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 98,
+          "outputTokensPerSecond": 92.59,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": null,
         "ranking": null,
@@ -1973,7 +2220,7 @@
           "blendedPer1m": 16,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 8,
@@ -1983,19 +2230,19 @@
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 108,
+          "outputTokensPerSecond": 112.62,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 65,
+          "value": 64.8,
           "rank": 1,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 6,
-          "score": 71.1
+          "rank": 5,
+          "score": 72.4
         },
         "contextWindow": 1000000,
         "efforts": [
@@ -2163,7 +2410,7 @@
           "blendedPer1m": 20,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 10,
@@ -2173,19 +2420,19 @@
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 50,
+          "outputTokensPerSecond": 42.8,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 57,
-          "rank": 7,
+          "value": 56.9,
+          "rank": 9,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 20,
-          "score": 61.5
+          "score": 63
         },
         "contextWindow": 272000,
         "efforts": [],
@@ -2212,10 +2459,7 @@
         "multimodal": true,
         "local": false
       },
-      "releaseDate": "2026-09-03",
-      "aliases": [
-        "gpt-5.5"
-      ]
+      "releaseDate": "2026-09-03"
     },
     {
       "id": "gpt-6.1-sol",
@@ -2270,7 +2514,7 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 2,
@@ -2280,19 +2524,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 45,
+          "outputTokensPerSecond": 41.54,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 55,
-          "rank": 8,
+          "value": 54.7,
+          "rank": 11,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 12,
-          "score": 67.7
+          "rank": 10,
+          "score": 67.5
         },
         "contextWindow": 272000,
         "efforts": [],
@@ -2371,7 +2615,7 @@
           "blendedPer1m": 0.2,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 0.1,
@@ -2381,19 +2625,19 @@
         },
         "priceTier": "low",
         "speed": {
-          "outputTokensPerSecond": 154,
+          "outputTokensPerSecond": 123.8,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 28,
-          "rank": 19,
+          "value": 27.9,
+          "rank": 30,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 25,
-          "score": 56.1
+          "rank": 24,
+          "score": 57.3
         },
         "contextWindow": 272000,
         "efforts": [],
@@ -2432,7 +2676,7 @@
       "agentTypes": [
         "grok"
       ],
-      "isDefault": false,
+      "isDefault": true,
       "capabilities": {
         "reasoning": true,
         "toolUse": true,
@@ -2462,14 +2706,14 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 96,
+          "outputTokensPerSecond": 69.99,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": null,
         "ranking": null,
@@ -2543,14 +2787,14 @@
           "blendedPer1m": 3,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 89,
+          "outputTokensPerSecond": 86.99,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": null,
         "ranking": null,
@@ -2634,7 +2878,7 @@
           "blendedPer1m": 2,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 1,
@@ -2644,19 +2888,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 67,
+          "outputTokensPerSecond": 66.04,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 51,
-          "rank": 11,
+          "value": 51.4,
+          "rank": 15,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 18,
-          "score": 64.6
+          "rank": 17,
+          "score": 64.7
         },
         "contextWindow": 500000,
         "efforts": [],
@@ -2707,7 +2951,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -2727,24 +2971,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 80,
+          "outputTokensPerSecond": 48.57,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 60,
+          "value": 60.1,
           "rank": 4,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 13,
-          "score": 66.7
+          "score": 65.8
         },
         "contextWindow": 1048576,
         "efforts": [],
@@ -2798,7 +3042,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -2818,24 +3062,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 64,
+          "outputTokensPerSecond": 79.78,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 51,
-          "rank": 11,
+          "value": 50.5,
+          "rank": 17,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 24,
-          "score": 57.9
+          "rank": 23,
+          "score": 59
         },
         "contextWindow": 1048576,
         "efforts": [],
@@ -2882,7 +3126,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -2902,24 +3146,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 109,
+          "outputTokensPerSecond": 107.36,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 35,
-          "rank": 16,
+          "value": 34.8,
+          "rank": 25,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 27,
-          "score": 55.4
+          "rank": 26,
+          "score": 56.7
         },
         "contextWindow": null,
         "efforts": [
@@ -2968,7 +3212,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -2988,24 +3232,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 108,
+          "outputTokensPerSecond": 105.57,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 48,
-          "rank": 12,
+          "value": 48.3,
+          "rank": 18,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 19,
-          "score": 64
+          "rank": 18,
+          "score": 63.9
         },
         "contextWindow": null,
         "efforts": [
@@ -3054,7 +3298,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3074,24 +3318,24 @@
           "blendedPer1m": 8,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 111,
+          "outputTokensPerSecond": 109.4,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 52,
-          "rank": 10,
+          "value": 51.8,
+          "rank": 14,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 16,
-          "score": 66.5
+          "rank": 12,
+          "score": 67.1
         },
         "contextWindow": null,
         "efforts": [
@@ -3140,7 +3384,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3160,24 +3404,24 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 138,
+          "outputTokensPerSecond": 133.84,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 26,
-          "rank": 21,
+          "value": 25.6,
+          "rank": 32,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 30,
-          "score": 48.7
+          "score": 49.8
         },
         "contextWindow": null,
         "efforts": [
@@ -3226,7 +3470,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3246,24 +3490,24 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 143,
+          "outputTokensPerSecond": 142.63,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 31,
-          "rank": 18,
+          "value": 30.9,
+          "rank": 27,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 28,
-          "score": 54.2
+          "rank": 27,
+          "score": 54.7
         },
         "contextWindow": null,
         "efforts": [
@@ -3312,7 +3556,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3332,24 +3576,24 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 145,
+          "outputTokensPerSecond": 140.94,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 41,
-          "rank": 14,
+          "value": 41.5,
+          "rank": 21,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
           "rank": 22,
-          "score": 60.5
+          "score": 61.2
         },
         "contextWindow": null,
         "efforts": [
@@ -3398,7 +3642,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3418,24 +3662,24 @@
           "blendedPer1m": 0.2625,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "low",
         "speed": {
-          "outputTokensPerSecond": 204,
+          "outputTokensPerSecond": 194.84,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 4,
-          "rank": 23,
+          "value": 3.8,
+          "rank": 35,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 33,
-          "score": 30.6
+          "rank": 36,
+          "score": 30
         },
         "contextWindow": null,
         "efforts": [
@@ -3527,7 +3771,7 @@
           "blendedPer1m": 4,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 2,
@@ -3537,19 +3781,19 @@
         },
         "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 66,
+          "outputTokensPerSecond": 64.21,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 57,
-          "rank": 7,
+          "value": 57.3,
+          "rank": 8,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 3,
-          "score": 73.4
+          "rank": 1,
+          "score": 74.1
         },
         "contextWindow": 500000,
         "efforts": [
@@ -3643,7 +3887,7 @@
           "blendedPer1m": 16,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": {
             "source": "litellm",
             "inPer1m": 8,
@@ -3653,19 +3897,19 @@
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 39,
+          "outputTokensPerSecond": 44.6,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 62,
-          "rank": 3,
+          "value": 62.2,
+          "rank": 2,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 10,
-          "score": 67.8
+          "rank": 9,
+          "score": 69.4
         },
         "contextWindow": 272000,
         "efforts": [
@@ -3724,7 +3968,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3744,23 +3988,23 @@
           "blendedPer1m": 6,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 129,
+          "outputTokensPerSecond": 101.73,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 60,
-          "rank": 4,
+          "value": 59.8,
+          "rank": 5,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 1,
+          "rank": 2,
           "score": 73.9
         },
         "contextWindow": 1048576,
@@ -3817,7 +4061,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3837,24 +4081,24 @@
           "blendedPer1m": 6,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 113,
+          "outputTokensPerSecond": 85.08,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 62,
+          "value": 61.5,
           "rank": 3,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 4,
-          "score": 72.9
+          "rank": 6,
+          "score": 71.6
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -3910,7 +4154,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -3930,24 +4174,24 @@
           "blendedPer1m": 6,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 130,
+          "outputTokensPerSecond": 95.39,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 55,
-          "rank": 8,
+          "value": 54.9,
+          "rank": 10,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 2,
-          "score": 73.8
+          "rank": 3,
+          "score": 73.5
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -4003,7 +4247,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -4023,24 +4267,24 @@
           "blendedPer1m": 6,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
+          "asOf": "2026-11-26T10:48:20.957Z",
           "crossCheck": null
         },
         "priceTier": "high",
         "speed": {
-          "outputTokensPerSecond": 124,
+          "outputTokensPerSecond": 94.2,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 44,
-          "rank": 13,
+          "value": 44.1,
+          "rank": 20,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 10,
-          "score": 67.8
+          "rank": 14,
+          "score": 65.6
         },
         "contextWindow": 1048576,
         "efforts": [
@@ -4096,7 +4340,7 @@
       "integration": {
         "status": "partial",
         "interfaceType": "antigravity",
-        "detectedAt": "2026-12-05T22:02:55.074Z",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -4145,27 +4389,29 @@
       }
     },
     {
-      "id": "grok-4.7-build-fast",
-      "provider": "xai",
-      "classification": "reasoning",
-      "label": "grok-4.7-build-fast",
-      "description": "grok-4.7-build-fast, as listed by the Grok CLI (grok models).",
+      "id": "gemini-3.8-flash-high",
+      "apiId": "gemini-3.8-flash-high",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (High)",
+      "description": "Gemini 3.8 Flash (High), as listed by the Antigravity CLI (agy models).",
       "tier": "powerful",
       "agentTypes": [
-        "grok"
+        "antigravity"
       ],
       "capabilities": {
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
         "reasoning": true,
         "toolUse": true,
-        "supportsStreaming": false,
-        "supportsTemperature": true
+        "vision": true
       },
-      "releaseDate": null,
+      "releaseDate": "2026-09-02",
       "isDefault": false,
       "integration": {
-        "status": "full",
-        "interfaceType": "grok-cli",
-        "detectedAt": "2026-12-02T11:13:34.368Z",
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -4173,30 +4419,52 @@
           "feed": "full",
           "skills": "full",
           "mcp": "full",
-          "memory": "full",
+          "memory": "partial",
           "telemetry": "full"
         }
       },
       "attributes": {
-        "provider": "xai",
-        "price": null,
-        "priceTier": null,
-        "speed": null,
-        "intelligence": null,
-        "ranking": null,
-        "contextWindow": null,
-        "efforts": [],
-        "effortsSource": null,
+        "provider": "google",
+        "price": {
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 99.83,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 30.7,
+          "rank": 28,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 33,
+          "score": 44.5
+        },
+        "contextWindow": 1048576,
+        "efforts": [
+          "high"
+        ],
+        "effortsSource": "effort-split registry entry",
         "inputs": {
           "accepted": [
-            "text"
+            "text",
+            "image"
           ],
           "unknown": [
-            "image",
             "audio",
             "video"
           ],
-          "source": "text only is known; nothing states the rest"
+          "source": "registry vision flag"
         },
         "outputs": {
           "accepted": [
@@ -4209,48 +4477,34 @@
           ],
           "source": "text is true of every chat model in the registry; nothing states the rest"
         },
-        "multimodal": null,
+        "multimodal": true,
         "local": false
       }
     },
     {
-      "id": "qwen4-35b-a3b:nvfp4",
-      "apiId": "qwen4-35b-a3b:nvfp4",
-      "provider": "llamacpp",
-      "classification": "local",
-      "label": "Qwen 4 35B-A3B NVFP4 (Local Basalt)",
-      "description": "Local Qwen 4 35B-A3B NVFP4 running on Windows Basalt v0.7.3 + DFlash 2 via http://127.0.0.1:8080 (262K context, vision, bwrap sandbox via qwen4_sandbox_launch.py). Note: the published .basalt pack is standard official Qwen/Qwen4-35B-A3B (not the abliterated build).",
-      "tier": "free",
+      "id": "gemini-3.8-flash-medium",
+      "apiId": "gemini-3.8-flash-medium",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (Medium)",
+      "description": "Gemini 3.8 Flash (Medium), as listed by the Antigravity CLI (agy models).",
+      "tier": "balanced",
       "agentTypes": [
-        "claude",
-        "claude-terminal"
+        "antigravity"
       ],
-      "isDefault": false,
       "capabilities": {
-        "inputModes": [
-          "text",
-          "image"
-        ],
-        "outputModes": [
-          "text"
-        ],
-        "contextWindow": 262144,
-        "maxOutputTokens": 16384,
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
         "reasoning": true,
         "toolUse": true,
-        "vision": true,
-        "supportsStreaming": true,
-        "supportsTemperature": true,
-        "thinkingModes": [
-          "low",
-          "high",
-          "xhigh"
-        ]
+        "vision": true
       },
+      "releaseDate": "2026-09-02",
+      "isDefault": false,
       "integration": {
-        "status": "full",
-        "interfaceType": "claude-code",
-        "detectedAt": "2026-12-13T03:55:00.000Z",
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -4258,179 +4512,92 @@
           "feed": "full",
           "skills": "full",
           "mcp": "full",
-          "memory": "full",
+          "memory": "partial",
           "telemetry": "full"
         }
       },
       "attributes": {
-        "provider": "llamacpp",
-        "price": null,
-        "priceTier": "free",
-        "speed": null,
-        "intelligence": null,
-        "ranking": null,
-        "contextWindow": 262144,
+        "provider": "google",
+        "price": {
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
+          "unit": "USD per million tokens, published API list price",
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
+        },
+        "priceTier": "mid",
+        "speed": {
+          "outputTokensPerSecond": 101.86,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "intelligence": {
+          "value": 30.1,
+          "rank": 29,
+          "source": "artificial-analysis",
+          "asOf": "2026-11-26T10:48:20.957Z"
+        },
+        "ranking": {
+          "rank": 32,
+          "score": 45.2
+        },
+        "contextWindow": 1048576,
         "efforts": [
-          "low",
-          "high",
-          "xhigh"
+          "medium"
         ],
-        "effortsSource": "runtime list",
+        "effortsSource": "effort-split registry entry",
         "inputs": {
           "accepted": [
             "text",
             "image"
           ],
-          "unknown": [],
-          "source": "runtime list"
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
         },
         "outputs": {
           "accepted": [
             "text"
           ],
-          "unknown": [],
-          "source": "runtime list"
+          "unknown": [
+            "image",
+            "audio",
+            "video"
+          ],
+          "source": "text is true of every chat model in the registry; nothing states the rest"
         },
         "multimodal": true,
-        "local": true
-      },
-      "localRuntime": {
-        "engine": "basalt",
-        "weightsPath": "M:\\AI Models\\Qwen4-35B-A3B-Basalt\\Qwen4-35B-A3B-NVFP4.basalt",
-        "profile": "long"
-      },
-      "releaseDate": null,
-      "shortLabel": "Qwen Basalt"
-    },
-    {
-      "id": "qwen4-35b-a3b-abliterated:ud-q2-k-xl",
-      "apiId": "qwen4-35b-a3b-abliterated:ud-q2-k-xl",
-      "provider": "llamacpp",
-      "classification": "local",
-      "label": "Qwen 4 35B-A3B Abliterated (Local llama.cpp)",
-      "description": "Local abliterated Qwen 4 35B-A3B running on Windows llama-server.exe via http://127.0.0.1:8080 (-np 1, 512K context slot, 1-seat cap, bwrap sandbox via qwen4_sandbox_launch.py).",
-      "tier": "free",
-      "agentTypes": [
-        "claude",
-        "claude-terminal"
-      ],
-      "isDefault": false,
-      "capabilities": {
-        "inputModes": [
-          "text"
-        ],
-        "outputModes": [
-          "text"
-        ],
-        "contextWindow": 524288,
-        "maxOutputTokens": 16384,
-        "reasoning": true,
-        "toolUse": true,
-        "vision": false,
-        "supportsStreaming": true,
-        "supportsTemperature": true,
-        "thinkingModes": [
-          "low",
-          "high",
-          "xhigh"
-        ]
-      },
-      "integration": {
-        "status": "full",
-        "interfaceType": "claude-code",
-        "detectedAt": "2026-12-11T15:20:00.000Z",
-        "capabilities": {
-          "hooks": "full",
-          "scaffolding": "full",
-          "harness": "full",
-          "feed": "full",
-          "skills": "full",
-          "mcp": "full",
-          "memory": "full",
-          "telemetry": "full"
-        }
-      },
-      "attributes": {
-        "provider": "llamacpp",
-        "price": null,
-        "priceTier": "free",
-        "speed": null,
-        "intelligence": null,
-        "ranking": null,
-        "contextWindow": 524288,
-        "efforts": [
-          "low",
-          "high",
-          "xhigh"
-        ],
-        "effortsSource": "runtime list",
-        "inputs": {
-          "accepted": [
-            "text"
-          ],
-          "unknown": [],
-          "source": "runtime list"
-        },
-        "outputs": {
-          "accepted": [
-            "text"
-          ],
-          "unknown": [],
-          "source": "runtime list"
-        },
-        "multimodal": false,
-        "local": true
-      },
-      "releaseDate": null,
-      "shortLabel": "Qwen Local",
-      "localRuntime": {
-        "engine": "llamacpp",
-        "weightsPath": "M:\\AI Models\\Qwen4-35B-A3B-abliterated-UD-GGUF\\UD-Q2_K_XL\\Qwen4-35B-A3B-abliterated-UD-Q2_K_XL-00001-of-00002.gguf",
-        "profile": "long"
+        "local": false
       }
     },
     {
-      "id": "gpt-6.3-astra",
-      "apiId": "gpt-6.3-astra",
-      "provider": "openai",
-      "classification": "reasoning",
-      "label": "GPT-6.3-Astra",
-      "description": "Our most capable model for complex coding and professional work.",
-      "tier": "powerful",
+      "id": "gemini-3.8-flash-low",
+      "apiId": "gemini-3.8-flash-low",
+      "provider": "google",
+      "classification": "flash",
+      "label": "Gemini 3.8 Flash (Low)",
+      "description": "Gemini 3.8 Flash (Low), as listed by the Antigravity CLI (agy models).",
+      "tier": "fast",
       "agentTypes": [
-        "codex"
+        "antigravity"
       ],
       "capabilities": {
-        "contextWindow": 272000,
-        "maxOutputTokens": 128000,
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536,
         "reasoning": true,
         "toolUse": true,
-        "vision": true,
-        "supportsStreaming": true,
-        "supportsTemperature": false,
-        "thinkingModes": [
-          "low",
-          "medium",
-          "high",
-          "xhigh",
-          "max",
-          "ultra",
-          "persistent"
-        ],
-        "inputModes": [
-          "text",
-          "image",
-          "audio"
-        ]
+        "vision": true
       },
-      "agentType": "codex",
-      "harness": "codex",
-      "releaseDate": "2026-12-11",
+      "releaseDate": "2026-09-02",
       "isDefault": false,
       "integration": {
-        "status": "full",
-        "interfaceType": "codex",
-        "detectedAt": "2026-12-11T20:20:13.594Z",
+        "status": "partial",
+        "interfaceType": "antigravity",
+        "detectedAt": "2026-11-19T17:03:19.611Z",
         "capabilities": {
           "hooks": "full",
           "scaffolding": "full",
@@ -4438,61 +4605,52 @@
           "feed": "full",
           "skills": "full",
           "mcp": "full",
-          "memory": "full",
+          "memory": "partial",
           "telemetry": "full"
         }
       },
       "attributes": {
-        "provider": "openai",
+        "provider": "google",
         "price": {
-          "inPer1m": 8,
-          "outPer1m": 40,
-          "blendedPer1m": 16,
+          "inPer1m": 0.75,
+          "outPer1m": 3.75,
+          "blendedPer1m": 1.5,
           "unit": "USD per million tokens, published API list price",
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z",
-          "crossCheck": {
-            "source": "litellm",
-            "inPer1m": 8,
-            "outPer1m": 40,
-            "agrees": true
-          }
+          "asOf": "2026-11-26T10:48:20.957Z",
+          "crossCheck": null
         },
-        "priceTier": "high",
+        "priceTier": "mid",
         "speed": {
-          "outputTokensPerSecond": 60,
+          "outputTokensPerSecond": 79.84,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "intelligence": {
-          "value": 64,
-          "rank": 2,
+          "value": 22.5,
+          "rank": 34,
           "source": "artificial-analysis",
-          "asOf": "2026-12-14T08:51:55.303Z"
+          "asOf": "2026-11-26T10:48:20.957Z"
         },
         "ranking": {
-          "rank": 8,
-          "score": 68.7
+          "rank": 35,
+          "score": 36
         },
-        "contextWindow": 272000,
+        "contextWindow": 1048576,
         "efforts": [
-          "low",
-          "medium",
-          "high",
-          "xhigh",
-          "max",
-          "ultra",
-          "persistent"
+          "low"
         ],
-        "effortsSource": "runtime list",
+        "effortsSource": "effort-split registry entry",
         "inputs": {
           "accepted": [
             "text",
-            "image",
-            "audio"
+            "image"
           ],
-          "unknown": [],
-          "source": "runtime list"
+          "unknown": [
+            "audio",
+            "video"
+          ],
+          "source": "registry vision flag"
         },
         "outputs": {
           "accepted": [
@@ -4510,43 +4668,43 @@
       }
     }
   ],
-  "updatedAt": "2026-12-14T15:41:00.000Z",
+  "updatedAt": "2026-11-26T12:40:14.000Z",
   "version": "1.5.0",
   "roleDefaults": {
     "team-lead": {
       "claude": "sonnet",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "backend-dev": {
       "claude": "sonnet",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "frontend-dev": {
       "claude": "sonnet",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "researcher": {
       "claude": "haiku",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "integration-agent": {
       "claude": "sonnet",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "axiom": {
       "claude": "haiku",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     },
     "_default": {
       "claude": "sonnet",
       "gemini": "gemini-4-hydrogen-high",
-      "grok": "grok-4.7"
+      "grok": "grok-4.6"
     }
   }
 }
