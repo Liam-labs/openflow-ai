@@ -140,7 +140,25 @@ export async function logEvent(
   metadata: Record<string, unknown> = {},
   details?: string,
 ): Promise<void> {
-  await writeLogEntry(makeLogEntry(source, severity, title, metadata, details));
+  const entry = makeLogEntry(source, severity, title, metadata, details);
+  await writeLogEntry(entry);
+  if (entry.severity === 'high' || entry.severity === 'critical') {
+    import('./incidents-report')
+      .then(({ reportDevflowError, mapLogSourceToSystem, buildStableFingerprint }) => {
+        reportDevflowError({
+          system: mapLogSourceToSystem(entry.source, entry.metadata),
+          fingerprint: buildStableFingerprint(entry.title, entry.metadata),
+          summary: entry.title,
+          detail: {
+            source: entry.source,
+            severity: entry.severity,
+            ...(entry.details ? { details: entry.details.slice(0, 1000) } : {}),
+            ...(entry.metadata ? { metadata: entry.metadata } : {}),
+          },
+        });
+      })
+      .catch(() => {});
+  }
 }
 
 /**

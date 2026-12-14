@@ -134,6 +134,30 @@ class ErrorTracker {
       ));
     }).catch(() => {});
 
+    // Route high/critical tracked errors into the Postgres incident log (SG-1-PSS7M-0345).
+    if (
+      (entry.severity === 'high' || entry.severity === 'critical')
+      && !entry.source.includes('incidents')
+    ) {
+      import('@/lib/incidents-report')
+        .then(({ reportDevflowError, mapLogSourceToSystem, buildStableFingerprint }) => {
+          const mappedSource = type === 'error:agent' ? 'agent' : type === 'error:collab' ? 'collab' : 'api';
+          reportDevflowError({
+            system: mapLogSourceToSystem(mappedSource, entry.context),
+            fingerprint: buildStableFingerprint(`${entry.source}: ${entry.message}`, entry.context, type.replace(':', '-')),
+            summary: `${entry.source}: ${entry.message}`,
+            detail: {
+              errorType: type,
+              errorSource: entry.source,
+              severity: entry.severity,
+              ...(entry.requestId ? { requestId: entry.requestId } : {}),
+              ...(entry.context ? { context: entry.context } : {}),
+            },
+          });
+        })
+        .catch(() => {});
+    }
+
     return entry;
   }
 
