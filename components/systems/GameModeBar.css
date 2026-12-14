@@ -1,0 +1,51 @@
+/* Game Mode switch on the Systems overview. Matches the glass strips (bsb-strip) next to it. */
+.gmb {
+  padding: 10px 22px;
+  background: rgba(var(--deep-ch), 0.65);
+  border: 1px solid var(--df-accent-14);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gmb--on { border-color: rgba(34, 197, 94, 0.45); box-shadow: 0 0 14px rgba(34, 197, 94, 0.12); }
+.gmb__row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.gmb__icon { color: rgba(var(--ink-ch), 0.7); display: flex; }
+.gmb--on .gmb__icon { color: var(--tx-22c55e); }
+.gmb__text { flex: 1 1 260px; min-width: 0; }
+.gmb__title { font-size: 0.82rem; font-weight: 600; color: rgba(var(--ink-ch), 0.9); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gmb__line { font-size: 0.78rem; color: rgba(var(--ink-ch), 0.62); margin-top: 2px; overflow-wrap: anywhere; }
+.gmb__chip { font-size: 0.68rem; font-weight: 600; padding: 1px 8px; border-radius: 9999px; border: 1px solid rgba(var(--ink-ch), 0.15); }
+.gmb__chip--game { color: var(--tx-fbbf24); border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+.gmb__actions { display: flex; align-items: center; gap: 12px; }
+.gmb__link { background: none; border: 0; padding: 0; color: var(--df-accent-hover, #60a5fa); font-size: 0.76rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.gmb__link:disabled { opacity: 0.5; cursor: default; }
+.gmb__btn { padding: 5px 14px; border-radius: 8px; border: 1px solid rgba(var(--ink-ch), 0.2); background: rgba(var(--ink-ch), 0.06); color: var(--tx-ffffff); font-size: 0.78rem; cursor: pointer; }
+.gmb__switch {
+  position: relative; width: 46px; height: 26px; border-radius: 9999px; padding: 0; cursor: pointer;
+  border: 1px solid rgba(var(--ink-ch), 0.2); background: rgba(var(--ink-ch), 0.1); transition: background 0.2s ease;
+}
+.gmb__switch:focus-visible { outline: 2px solid var(--df-accent-hover, #60a5fa); outline-offset: 2px; }
+.gmb__switch:disabled { opacity: 0.55; cursor: default; }
+.gmb__switch--on { background: #16a34a; border-color: #22c55e; }
+.gmb__knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
+.gmb__switch--on .gmb__knob { transform: translateX(20px); }
+.gmb__spin { animation: gmb-spin 1s linear infinite; color: rgba(var(--ink-ch), 0.7); }
+@keyframes gmb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gmb__spin { animation: none; } .gmb__knob, .gmb__switch { transition: none; } }
+.gmb__error { font-size: 0.78rem; color: var(--tx-fca5a5); background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 6px 10px; }
+.gmb__warn { font-size: 0.76rem; color: var(--tx-fcd34d); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 8px; padding: 6px 10px; }
+.gmb__panel { border-top: 1px solid rgba(var(--ink-ch), 0.08); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.gmb__panel-title { font-size: 0.8rem; font-weight: 600; color: rgba(var(--ink-ch), 0.88); }
+.gmb__preview { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.gmb__tier-name { font-size: 0.76rem; font-weight: 600; color: rgba(var(--ink-ch), 0.8); }
+.gmb__tier-why { font-size: 0.72rem; color: rgba(var(--ink-ch), 0.5); }
+.gmb__tier-names { font-size: 0.74rem; color: rgba(var(--ink-ch), 0.7); overflow-wrap: anywhere; }
+.gmb__fine { font-size: 0.7rem; color: rgba(var(--ink-ch), 0.45); overflow-wrap: anywhere; }
+.gmb__more { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.gmb__items { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 18px; }
+.gmb__items li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.74rem; color: rgba(var(--ink-ch), 0.7); }
+.gmb__item-state { color: rgba(var(--ink-ch), 0.45); white-space: nowrap; }
+@media (max-width: 640px) { .gmb { padding: 10px 14px; } }

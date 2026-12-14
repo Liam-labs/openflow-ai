@@ -1,0 +1,53 @@
+.scrim { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:12px; background:var(--d-scrim-bg, rgba(22,23,26,.5)); backdrop-filter:blur(8px); }
+.modal { width:min(760px,100%); max-height:min(900px,92dvh); display:flex; flex-direction:column; background:var(--d-artifact-bg); color:var(--d-artifact-fg); border:1px solid var(--d-artifact-border); border-radius:22px; box-shadow:var(--d-artifact-card-shadow), 0 30px 70px -30px rgba(0,0,0,.6); overflow:hidden; font-size:13px; line-height:1.5; }
+.head { display:flex; align-items:center; gap:10px; padding:16px 16px 12px 18px; }
+.headIcon { display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); color:var(--d-artifact-secondary); }
+.headText { flex:1; min-width:0; }
+.headText h2 { margin:0; font-size:16px; font-weight:650; letter-spacing:.01em; }
+.headText p { margin:0; font-size:12px; color:var(--d-artifact-secondary); }
+.icon { display:inline-grid; place-items:center; min-width:32px; min-height:32px; border-radius:8px; color:var(--d-artifact-secondary); }
+.icon:hover:not(:disabled) { background:var(--d-artifact-hover); color:var(--d-artifact-fg); }
+.icon:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+.body { display:flex; flex-direction:column; gap:10px; padding:4px 14px 16px; overflow:auto; }
+.card { background:var(--d-artifact-card-bg); border:1px solid var(--d-artifact-border); border-radius:16px; box-shadow:var(--d-artifact-card-shadow); padding:12px 14px 14px; display:flex; flex-direction:column; gap:10px; }
+.cardHead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.labMark { display:grid; place-items:center; width:26px; height:26px; flex:none; border-radius:8px; background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); color:var(--d-artifact-fg); }
+.labMark svg { width:15px; height:15px; display:block; }
+.labName { font-size:14px; font-weight:650; }
+.tag { padding:1px 6px; border-radius:5px; font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--d-artifact-secondary); background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); }
+.warn { margin-left:auto; font-size:12px; font-weight:600; color:var(--d-warning, #d9a441); }
+.reading { display:flex; flex-direction:column; gap:5px; }
+.readingHead { display:flex; justify-content:space-between; gap:12px; font-weight:500; }
+.readingLabel { color:var(--d-artifact-fg); }
+.readingValue { font-variant-numeric:tabular-nums; font-weight:650; }
+.bar { height:8px; border-radius:999px; background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); overflow:hidden; }
+.bar i { display:block; height:100%; border-radius:inherit; background:var(--d-artifact-primary); transition:width .3s ease-out; }
+.bar[data-level=high] i { background:var(--d-warning, #d9a441); }
+.bar[data-level=critical] i { background:var(--d-error, #ef4a5d); }
+.meta { font-size:12px; color:var(--d-artifact-secondary); }
+.reason { margin:0; color:var(--d-artifact-secondary); }
+.skeleton { display:flex; flex-direction:column; gap:8px; padding:2px 0; }
+.skelLine, .skelBar { display:block; height:10px; border-radius:999px; background:linear-gradient(90deg, var(--d-artifact-chip-bg) 25%, var(--d-artifact-hover, rgba(127,127,127,.22)) 50%, var(--d-artifact-chip-bg) 75%); background-size:200% 100%; animation:aiCreditsShimmer 1.3s ease-in-out infinite; }
+.skelBar { height:8px; width:100%; }
+@keyframes aiCreditsShimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
+.refreshing { display:inline-flex; align-items:center; gap:4px; margin-left:auto; font-size:12px; color:var(--d-artifact-secondary); }
+.errorRow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.retry { flex:none; min-height:28px; padding:2px 12px; border-radius:8px; font-size:12px; font-weight:600; color:var(--d-artifact-fg); background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); }
+.retry:hover { background:var(--d-artifact-hover); }
+.retry:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+.planLink { align-self:flex-end; display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:2px 10px; border:1px solid var(--d-artifact-border); border-radius:8px; background:var(--d-artifact-chip-bg); color:var(--d-artifact-fg); font-size:12px; font-weight:600; text-decoration:none; }
+.planLink:hover { background:var(--d-artifact-hover); }
+.planLink:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+.groupItems { display:flex; flex-direction:column; gap:8px; }
+.subCard { padding:10px 12px; border-radius:12px; background:var(--d-artifact-chip-bg); border:1px solid var(--d-artifact-border); display:flex; flex-direction:column; gap:8px; }
+.subCard .bar { background:var(--d-artifact-card-bg); }
+.subHead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.subName { font-size:13px; font-weight:650; color:var(--d-artifact-fg); }
+.subMeta { margin-left:auto; display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.subRefreshing { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--d-artifact-secondary); }
+.subWarn { font-size:12px; font-weight:600; color:var(--d-warning, #d9a441); }
+.subLink { display:inline-flex; align-items:center; gap:4px; min-height:26px; padding:1px 8px; border:1px solid var(--d-artifact-border); border-radius:7px; background:var(--d-artifact-card-bg); color:var(--d-artifact-secondary); font-size:11.5px; font-weight:600; text-decoration:none; }
+.subLink:hover { background:var(--d-artifact-hover); color:var(--d-artifact-fg); }
+.subLink:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+@media (pointer:coarse) { .planLink { min-height:44px; } .subLink { min-height:40px; padding:4px 10px; } }
+@media (prefers-reduced-motion:reduce) { .bar i { transition:none; } .skelLine, .skelBar { animation:none; } }

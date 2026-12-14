@@ -1,0 +1,46 @@
+.card { border:1px solid var(--d-file-border, #ffffff20); background:var(--d-file-bg,#ffffff0a); color:var(--d-file-fg,#e4e4e7); border-radius:12px; overflow:hidden; }
+.fileRow { display:flex; align-items:center; gap:12px; padding:12px 14px 6px; }
+.fileInfo { min-width:0; flex:1; }
+.fileInfo>span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:600; }
+.fileInfo small { color:var(--d-file-secondary,#a1a1aa); font-size:12px; }
+.actions { display:flex; gap:8px; padding:8px 14px 12px; }
+.actions :is(a,button),.header :is(a,button) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:0 10px; border-radius:8px; border:1px solid var(--d-file-border,#ffffff20); color:var(--d-file-action,#93c5fd); background:var(--d-file-bg,#172033); font-size:13px; cursor:pointer; text-decoration:none; }
+.actions :is(a,button):hover,.header :is(a,button):hover { background:var(--d-file-hover,#233451); }
+.actions :is(a,button):focus-visible,.header :is(a,button):focus-visible { outline:2px solid var(--d-file-action,#93c5fd); outline-offset:2px; }
+.video { display:block; width:100%; max-height:360px; background:var(--d-file-media,#101827); }
+.overlay { position:fixed; inset:0; z-index:75; background:var(--d-preview-overlay,#000b); display:flex; align-items:center; justify-content:center; padding:20px; }
+.panel { display:flex; flex-direction:column; width:min(100%,1000px); height:min(85dvh,900px); background:var(--d-file-bg,#101d32); color:var(--d-file-fg,#e4e4e7); border:1px solid var(--d-file-border,#ffffff20); border-radius:16px; overflow:hidden; box-shadow:var(--d-preview-shadow,0 24px 80px #0006); outline:none; }
+.header { display:flex; gap:8px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--d-file-border,#ffffff20); flex:none; }
+.header h2 { margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:600; }
+.content { flex:1; min-height:0; overflow:auto; }
+.pdf { width:100%; height:100%; border:0; background:var(--d-file-bg,#101d32); }
+.notice { font-size:13px; line-height:1.5; padding:12px 16px; color:var(--d-file-secondary,#a1a1aa); }
+.code { margin:0; padding:24px; font:13px/1.65 ui-monospace,monospace; white-space:pre; tab-size:2; }
+.markdown { max-width:76ch; margin:0 auto; padding:24px; line-height:1.7; font-size:15px; overflow-wrap:anywhere; }
+.markdown :is(h1,h2,h3) { font-weight:650; line-height:1.3; margin:1em 0 .5em; }
+.markdown h1 { font-size:26px; }.markdown h2 {font-size:22px;}.markdown h3 {font-size:18px;}
+.markdown p {margin:.8em 0;}.markdown :is(ul,ol){padding-left:24px;list-style:revert;}.markdown a{color:var(--d-file-action,#93c5fd);text-decoration:underline;}
+.markdown pre {overflow:auto;padding:14px;background:var(--d-file-hover,#233451);border-radius:8px;}.markdown code{font-size:13px;}.markdown table{display:block;overflow:auto;border-collapse:collapse;}.markdown :is(th,td){padding:8px;border:1px solid var(--d-file-border,#ffffff20);}
+@media(max-width:640px){.overlay{padding:8px;}.panel{height:calc(100dvh - 16px);border-radius:12px;}.header{padding:8px;}.actions :is(a,button),.header :is(a,button){min-height:44px;}.code,.markdown{padding:16px;}}
+
+/* The reader uses a prose column with full-width rows for content that needs it. */
+.markdown.reader {
+ --reader-gutter: clamp(12px, 3vw, 30px);
+ display:grid;
+ grid-template-columns:minmax(0,1fr) min(100%,68ch) minmax(0,1fr);
+ align-content:start;
+ max-width:none;
+ padding:0 var(--reader-gutter) 24px;
+}
+.reader > * { grid-column:2; min-width:0; }
+.reader > :is(.tableScroll,.figureRow,pre) { grid-column:1 / -1; }
+.reader > :first-child { margin-block-start:0; }
+.reader > h1:first-child { font-size:clamp(23px, 3vw, 30px); line-height:1.17; margin-block-end:8px; letter-spacing:-.025em; text-wrap:pretty; }
+.reader .tableScroll { max-width:100%; overflow:auto; margin-block:12px; overscroll-behavior-inline:contain; }
+.reader .tableScroll:focus-visible { outline:2px solid var(--d-artifact-focus); outline-offset:2px; }
+.reader .tableScroll > table { display:table; width:max-content; min-width:100%; overflow:visible; overflow-wrap:normal; }
+.reader th { text-align:start; background:var(--d-artifact-hover); }
+.reader :is(th,td) { min-width:7ch; max-width:38ch; overflow-wrap:anywhere; }
+.reader :is(img,video,iframe) { max-width:100%; height:auto; }
+.reader :is(ul,ol) { margin-block:6px 12px; }
+.reader > p { margin-block:7px; }

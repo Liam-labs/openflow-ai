@@ -1,0 +1,278 @@
+/* THEME TOKEN CONTRACT. These are the values for the default dark theme (Midnight Glass). Every other theme is one file in
+   app/themes/ that redefines the same names under html[data-theme="<id>"]. See app/themes/README.md. */
+:root {
+  /* Channels: components write rgba(var(--ink-ch), 0.1) for "text colour at 10 percent", so one value flips every see-through fill. */
+  --ink-ch:   255, 255, 255;   /* text and see-through light fills */
+  --shade-ch: 0, 0, 0;         /* see-through dark fills */
+  --void-ch:  5, 5, 10;        /* near-black panel grounds */
+  --deep-ch:  8, 15, 34;       /* deep navy panel grounds */
+  --glow-ch:  62, 138, 252;    /* the blue used for glows, borders and tints */
+}
+.mg-scope { --mg-input: rgba(4, 8, 22, 0.55); }
+
+:root{
+  --bg-040816: #040816;
+  --bg-050508: #050508;
+  --bg-070d1c: #070d1c;
+  --bg-071309: #071309;
+  --bg-08102a: #08102a;
+  --bg-09132a: #09132a;
+  --bg-0a0a0a: #0a0a0a;
+  --bg-0a1330: #0a1330;
+  --bg-0b1220: #0b1220;
+  --bg-0c1428: #0c1428;
+  --bg-0c1740: #0c1740;
+  --bg-0d1627: #0d1627;
+  --bg-0d1830: #0d1830;
+  --bg-0f131e: #0f131e;
+  --bg-0f1726: #0f1726;
+  --bg-111827: #111827;
+  --bg-111a2e: #111a2e;
+  --bg-1a1a24: #1a1a24;
+  --bg-1a1f2d: #1a1f2d;
+  --bg-1e293b: #1e293b;
+  --tx-22d3ee: #22d3ee;
+  --tx-34d399: #34d399;
+  --tx-3b82f6: #3b82f6;
+  --tx-3ecf8e: #3ecf8e;
+  --tx-4ade80: #4ade80;
+  --tx-60a5fa: #60a5fa;
+  --tx-6366f1: #6366f1;
+  --tx-69f6b8: #69f6b8;
+  --tx-7385b0: #7385b0;
+  --tx-818cf8: #818cf8;
+  --tx-85adff: #85adff;
+  --tx-86efac: #86efac;
+  --tx-93c5fd: #93c5fd;
+  --tx-94a3b8: #94a3b8;
+  --tx-a1a1aa: #a1a1aa;
+  --tx-a5b4fc: #a5b4fc;
+  --tx-a5f3fc: #a5f3fc;
+  --tx-a78bfa: #a78bfa;
+  --tx-a7aab9: #a7aab9;
+  --tx-a855f7: #a855f7;
+  --tx-a9d0ff: #a9d0ff;
+  --tx-b3c2e4: #b3c2e4;
+  --tx-bfdbfe: #bfdbfe;
+  --tx-c084fc: #c084fc;
+  --tx-c4b5fd: #c4b5fd;
+  --tx-d4d4d4: #d4d4d4;
+  --tx-e0e7ff: #e0e7ff;
+  --tx-e4e4e7: #e4e4e7;
+  --tx-e5e7f6: #e5e7f6;
+  --tx-e879f9: #e879f9;
+  --tx-ede9fe: #ede9fe;
+  --tx-ef4444: #ef4444;
+  --tx-f2c46d: #f2c46d;
+  --tx-f472b6: #f472b6;
+  --tx-f4f7ff: #f4f7ff;
+  --tx-f59e0b: #f59e0b;
+  --tx-f87171: #f87171;
+  --tx-f97316: #f97316;
+  --tx-facc15: #facc15;
+  --tx-fb923c: #fb923c;
+  --tx-fbbf24: #fbbf24;
+  --tx-fca5a5: #fca5a5;
+  --tx-fcd34d: #fcd34d;
+  --tx-fdba74: #fdba74;
+  --tx-fde047: #fde047;
+  --tx-fecaca: #fecaca;
+  --tx-ff6b6b: #ff6b6b;
+  --tx-ff716c: #ff716c;
+  --tx-ffb3bb: #ffb3bb;
+  --tx-ffb3bc: #ffb3bc;
+  --tx-ffc457: #ffc457;
+  --tx-ffc978: #ffc978;
+  --tx-ffd3d8: #ffd3d8;
+  --tx-ffffff: #ffffff;
+}
+:root{
+  --bg-050510: #050510;
+  --bg-05060b: #05060b;
+  --bg-080e1c: #080e1c;
+  --bg-0a1428: #0a1428;
+  --bg-0a1628: #0a1628;
+  --bg-0e0e0e: #0e0e0e;
+  --bg-101a33: #101a33;
+  --bg-1a1a1a: #1a1a1a;
+  --bg-2a2a2a: #2a2a2a;
+  --tx-2dd4bf: #2dd4bf;
+  --tx-38bdf8: #38bdf8;
+  --tx-4a9eff: #4a9eff;
+  --tx-5dd075: #5dd075;
+  --tx-7dd3fc: #7dd3fc;
+  --tx-8b5cf6: #8b5cf6;
+  --tx-e2e8f0: #e2e8f0;
+  --tx-f2f4f8: #f2f4f8;
+  --tx-f4f4f5: #f4f4f5;
+  --tx-ff8888: #ff8888;
+  --tx-ffa860: #ffa860;
+}
+
+/* Light, non-white text and tint colours used in the stylesheets, as channels. */
+:root{
+  --txc-105-246-184: 105, 246, 184;
+  --txc-110-231-183: 110, 231, 183;
+  --txc-129-140-248: 129, 140, 248;
+  --txc-134-239-172: 134, 239, 172;
+  --txc-139-92-246: 139, 92, 246;
+  --txc-148-163-184: 148, 163, 184;
+  --txc-161-161-170: 161, 161, 170;
+  --txc-167-170-185: 167, 170, 185;
+  --txc-187-247-208: 187, 247, 208;
+  --txc-203-213-225: 203, 213, 225;
+  --txc-212-250-231: 212, 250, 231;
+  --txc-226-232-240: 226, 232, 240;
+  --txc-228-228-231: 228, 228, 231;
+  --txc-229-231-246: 229, 231, 246;
+  --txc-241-245-249: 241, 245, 249;
+  --txc-242-196-109: 242, 196, 109;
+  --txc-244-114-182: 244, 114, 182;
+  --txc-91-91-240: 91, 91, 240;
+  --txc-94-230-189: 94, 230, 189;
+  --txc-95-224-168: 95, 224, 168;
+  --txc-99-102-241: 99, 102, 241;
+}
+
+/* Mid-tone text colours (status greens, ambers, blues) so they can be darkened on a light page. */
+:root{
+  --txc-0-214-143: 0, 214, 143;
+  --txc-147-197-253: 147, 197, 253;
+  --txc-167-139-250: 167, 139, 250;
+  --txc-168-85-247: 168, 85, 247;
+  --txc-191-219-254: 191, 219, 254;
+  --txc-219-234-254: 219, 234, 254;
+  --txc-234-179-8: 234, 179, 8;
+  --txc-239-68-68: 239, 68, 68;
+  --txc-245-158-11: 245, 158, 11;
+  --txc-248-113-113: 248, 113, 113;
+  --txc-251-146-60: 251, 146, 60;
+  --txc-252-165-165: 252, 165, 165;
+  --txc-253-164-175: 253, 164, 175;
+  --txc-255-180-0: 255, 180, 0;
+  --txc-59-130-246: 59, 130, 246;
+  --txc-6-182-212: 6, 182, 212;
+  --txc-62-207-142: 62, 207, 142;
+  --txc-74-222-128: 74, 222, 128;
+  --txc-96-165-250: 96, 165, 250;
+  --tx-00d68f: #00d68f;
+  --tx-00ffaa: #00ffaa;
+  --tx-22c55e: #22c55e;
+  --tx-71717a: #71717a;
+  --tx-eab308: #eab308;
+}
+
+/* Colours found in component styles (styled-jsx). */
+:root{
+  --bg-18181d: #18181d;
+}
+
+/* Mid-tone status text colours set in components. */
+:root{
+  --tx-06b6d4: #06b6d4;
+  --tx-b91c1c: #b91c1c;
+}
+
+/* Decision values the default dark theme reads. Other themes override them (see light.css). */
+:root {
+  --d-avatar-bg: #1d2a44;
+  --d-avatar-fg: #bcd0f5;
+}
+.mg-user-avatar { background: var(--d-avatar-bg); color: var(--d-avatar-fg); }
+
+/* Chat display contract. Colour themes may override defaults and flat values. */
+:root {
+  --chat-style-default: bubbles;
+  --chat-flat-background: transparent;
+  --chat-flat-human-background: transparent;
+  --chat-flat-hover-background: rgba(var(--ink-ch), 0.035);
+  --chat-flat-gap: 12px;
+  --chat-flat-padding-block: 6px;
+  --chat-flat-padding-inline: 8px;
+  --chat-flat-content-width: 100%;
+  --chat-flat-header-gap: 8px;
+  --chat-flat-line-height: 1.55;
+  --chat-flat-radius: 0px;
+}
+
+:root {
+  --chat-flat-message-gap: 8px;
+  --chat-author-size: 15px;
+  --chat-author-weight: 700;
+  --chat-action-height: 26px;
+  --chat-action-touch-height: 44px;
+  --chat-action-gap: 8px;
+}
+
+:root {
+  --composer-accent: #2867c9;
+  --composer-accent-strong: #2058b2;
+  --composer-on-accent: #ffffff;
+  --composer-button-muted-bg: #17243b;
+  --composer-button-muted-fg: #8fa7c6;
+  --composer-enhance-bg: #101d34;
+  --composer-enhance-fg: #d5e5ff;
+  --composer-enhance-edge-a: #619fff;
+  --composer-enhance-edge-b: #a0c7ff;
+  --composer-focus: #80b5ff;
+  --composer-button-radius: 12px;
+  --composer-enhance-period: 6s;
+  --profile-photo-bg: #17243b;
+  --profile-photo-fg: #d5e5ff;
+  --profile-photo-help: #a9b8ce;
+  --emblem-think-period: 3.2s;
+  --emblem-orbit-period: 5s;
+  --emblem-think-scale: 0.94;
+  --emblem-orbit-opacity: 0.65;
+}
+
+:root { --composer-warning: #985007; --composer-on-warning: #ffffff; --emblem-writing-period: 1.4s; --composer-enhance-busy-period: 1.4s; }
+
+/* Chat API credit strip severity bands (dark default). Consumed by components/api-credit-strip.css; a theme sets these named values only. */
+:root {
+  --d-api-credit-ok-text: #a7f3d0;
+  --d-api-credit-ok-surface: rgba(16, 185, 129, 0.10);
+  --d-api-credit-ok-border: rgba(52, 211, 153, 0.30);
+  --d-api-credit-watch-text: #bae6fd;
+  --d-api-credit-watch-surface: rgba(14, 165, 233, 0.10);
+  --d-api-credit-watch-border: rgba(56, 189, 248, 0.35);
+  --d-api-credit-caution-text: #fde68a;
+  --d-api-credit-caution-surface: rgba(245, 158, 11, 0.10);
+  --d-api-credit-caution-border: rgba(251, 191, 36, 0.40);
+  --d-api-credit-high-text: #fed7aa;
+  --d-api-credit-high-surface: rgba(249, 115, 22, 0.15);
+  --d-api-credit-high-border: rgba(251, 146, 60, 0.50);
+  --d-api-credit-critical-text: #fecaca;
+  --d-api-credit-critical-surface: rgba(239, 68, 68, 0.15);
+  --d-api-credit-critical-border: rgba(248, 113, 113, 0.55);
+  --d-api-credit-stopped-text: #fee2e2;
+  --d-api-credit-stopped-surface: rgba(239, 68, 68, 0.25);
+  --d-api-credit-stopped-border: rgba(248, 113, 113, 0.70);
+}
+
+/* Unstyled embedded HTML uses the browser’s white document canvas in every theme. */
+:root { --d-artifact-page-bg: #ffffff; }
+
+:root { --d-artifact-bg:#101d32; --d-artifact-fg:#e4e4e7; --d-artifact-border:#ffffff20; --d-artifact-action:#93c5fd; --d-artifact-hover:#233451; --d-artifact-secondary:#a1a1aa; }
+
+/* Image markup and Team header controls: colour roles only. */
+:root {
+ --d-markup-bg: #0b1220; --d-markup-toolbar: #152033; --d-markup-stylebar: #101a2a;
+ --d-markup-fg: #e5eaf2; --d-markup-muted: #b0bdce; --d-markup-border: #45556c;
+ --d-markup-hover: #25344b; --d-markup-selected: #33445e; --d-markup-selected-border: #a2b3ca;
+ --d-markup-accent: #386acf; --d-markup-on-accent: #ffffff; --d-markup-focus: #9fc0ff;
+ --d-markup-danger: #ffabab;
+ --d-team-control-bg: #1a293f; --d-team-control-fg: #e5eaf2; --d-team-control-border: #53657d;
+}
+
+/* Artifact chrome follows Chat surfaces and controls. */
+:root {
+ --d-artifact-bg:var(--d-markup-bg); --d-artifact-raised:var(--d-markup-toolbar); --d-artifact-canvas:var(--d-markup-bg);
+ --d-artifact-fg:var(--d-markup-fg); --d-artifact-secondary:var(--d-markup-muted); --d-artifact-border:var(--d-markup-border);
+ --d-artifact-hover:var(--d-markup-hover); --d-artifact-selected:var(--d-markup-selected); --d-artifact-focus:var(--d-markup-focus);
+ --d-artifact-primary:var(--d-markup-accent); --d-artifact-on-primary:var(--d-markup-on-accent);
+}
+
+/* Artifact panel depth: chrome (panel background), raised cards, media stage. Named values, one set per theme. */
+:root { --d-artifact-chrome-bg: linear-gradient(180deg, rgba(var(--ink-ch), 0.04), transparent 140px), var(--d-markup-bg); --d-artifact-card-bg: var(--d-markup-toolbar); --d-artifact-chip-bg: rgba(var(--ink-ch), 0.06); --d-artifact-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 24px -16px rgba(0, 0, 0, 0.7); --d-artifact-stage: #0a111d; }
+:root { --d-warning: #e0a84a; --d-error: #ef4a5d; }

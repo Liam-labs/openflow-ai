@@ -1,0 +1,74 @@
+/* The guided action card (SG-2-E6HED-0002). Colours come from the host theme, with the drawing's colours as fallbacks. */
+.acg{--acg-line:var(--line,#2b3758);--acg-ink:var(--text,#eef2fb);--acg-soft:var(--muted,#aab6d3);--acg-surface:rgba(var(--ink-ch,255,255,255),.035);--acg-accent:#7aa2ff;--acg-ok:#3ecf8e;display:flex;flex-direction:column;gap:18px;text-align:left;color:var(--acg-ink);font-style:normal}
+.acg-title{margin:0;font-size:21px;line-height:29px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.acg-intro{display:flex;flex-direction:column;gap:10px}
+.acg .mg-ask__q{margin:0;font-size:15.5px;line-height:24px;font-weight:500;color:var(--acg-soft)}
+.acg-section{display:flex;flex-direction:column;gap:8px}
+.acg-section-label{font-size:11px;line-height:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acg-soft)}
+.acg-where{display:flex;flex-wrap:wrap;gap:8px;align-items:center;list-style:none;margin:0;padding:10px 12px;border:1px solid var(--acg-line);border-radius:12px;background:rgba(122,162,255,.06)}
+.acg-where li{display:flex;align-items:center;gap:8px;min-width:0}
+.acg-arrow{color:var(--acg-soft);font-size:14px}
+.acg-chip{display:inline-block;padding:5px 11px;border:1px solid var(--acg-line);border-radius:9px;background:rgba(122,162,255,.12);font-size:14.5px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.acg-links{display:flex;flex-direction:column;gap:10px}
+a.acg-link{display:flex;flex-direction:column;gap:3px;padding:14px 18px;min-height:54px;border-radius:12px;background:var(--acg-accent);color:#0a1230;font-size:16.5px;line-height:23px;font-weight:700;text-decoration:none;overflow-wrap:anywhere;transition:filter .15s,transform .1s}
+a.acg-link:hover{filter:brightness(1.06)}
+a.acg-link:active{transform:translateY(1px)}
+.acg-link-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.acg-link-arrow{flex:none;font-size:18px}
+a.acg-link small{font-size:13px;line-height:18px;font-weight:500;opacity:.85}
+a.acg-link:focus-visible,.acg button:focus-visible{outline:3px solid var(--acg-ink);outline-offset:2px}
+.acg-nolink{margin:0;padding:12px 14px;border:1px dashed var(--acg-line);border-radius:12px;font-size:15px;line-height:23px;overflow-wrap:anywhere}
+.acg-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.acg-steps li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--acg-line);border-radius:12px;background:var(--acg-surface)}
+.acg-num{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(122,162,255,.45);background:rgba(122,162,255,.14);color:var(--acg-ink);font-size:14px;font-weight:700}
+.acg-step{min-width:0;padding-top:2px;font-size:16px;line-height:26px;font-weight:500;overflow-wrap:anywhere}
+.acg-step a,.acg-see a{color:var(--acg-accent);text-decoration:underline;text-underline-offset:2px}
+.acg-see{padding:14px 16px;border:1.5px solid rgba(62,207,142,.6);border-radius:12px;background:rgba(62,207,142,.08);font-size:15.5px;line-height:24px;overflow-wrap:anywhere}
+.acg-see b{display:block;margin-bottom:4px;font-size:11.5px;line-height:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--acg-ok)}
+.acg-actions{display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid var(--acg-line)}
+.acg button{font:inherit;font-size:15px;line-height:22px;font-weight:700;min-height:46px;padding:10px 16px;border:1px solid var(--acg-line);border-radius:12px;background:transparent;color:var(--acg-ink);cursor:pointer;transition:background .15s,border-color .15s}
+.acg button:hover:not(:disabled){background:rgba(var(--ink-ch,255,255,255),.06)}
+.acg button:disabled{opacity:.5;cursor:not-allowed}
+.acg button.acg-done{display:block;width:100%;min-height:54px;border-color:var(--acg-ok);background:var(--acg-ok);color:#06241a;font-size:18px;font-weight:800}
+.acg button.acg-done:hover:not(:disabled){background:var(--acg-ok);filter:brightness(1.06)}
+.acg-row{display:flex;flex-wrap:wrap;gap:10px}
+.acg-row button{flex:1 1 170px}
+.acg-completed{display:flex;gap:12px;align-items:center;padding:12px 14px;border:2px solid var(--acg-ok,#3ecf8e);border-radius:14px;text-align:left}
+.acg-tick{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#3ecf8e;color:#06241a;font-size:22px;font-weight:900}
+.acg-completed strong{display:block;font-size:18px;line-height:24px}
+.acg-completed-sub{display:block;font-size:14px;line-height:21px;overflow-wrap:anywhere}
+/* Compact floating card summary (pops out into modal for full spacing). */
+.acg-compact{display:flex;flex-direction:column;gap:12px;text-align:left}
+.acg-compact__title{margin:0;font-size:17px;line-height:23px;font-weight:700;color:var(--text,#eef2fb);overflow-wrap:anywhere}
+.acg-compact__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;line-height:19px;color:var(--muted,#aab6d3)}
+.acg-compact__pill{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line,#2b3758);border-radius:8px;background:rgba(122,162,255,.10);font-size:12.5px;font-weight:600;color:var(--text,#eef2fb);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acg-compact__open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:10px 14px;border:1px solid rgba(122,162,255,.45);border-radius:12px;background:#7aa2ff;color:#0a1230;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:filter .15s}
+.acg-compact__open:hover{filter:brightness(1.06)}
+.acg-compact__row{display:flex;gap:8px}
+.acg-compact__btn{flex:1;min-height:40px;padding:8px 12px;border:1px solid var(--line,#2b3758);border-radius:10px;background:transparent;color:var(--text,#eef2fb);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.acg-compact__btn:hover{background:rgba(var(--ink-ch,255,255,255),.06)}
+.acg-compact__btn--done{border-color:#3ecf8e;color:#3ecf8e}
+/* Pop-out modal for Action Card Guide. */
+.acg-modal-backdrop{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.acg-modal{width:100%;max-width:44rem;max-height:88vh;display:flex;flex-direction:column;border:1px solid var(--line-strong,var(--line,#2b3758));border-radius:18px;background:var(--bg-elevated,#0f1d32);color:var(--text,#eef2fb);box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden}
+.acg-modal__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line,#2b3758);background:rgba(var(--ink-ch,255,255,255),.025)}
+.acg-modal__body{flex:1 1 auto;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.acg-modal__close{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line,#2b3758);border-radius:10px;background:transparent;color:var(--muted,#aab6d3);cursor:pointer}
+.acg-modal__close:hover{background:rgba(var(--ink-ch,255,255,255),.08);color:var(--text,#eef2fb)}
+@media (max-width:640px){.acg-modal-backdrop{padding:10px}.acg-modal__head{padding:14px 16px}.acg-modal__body{padding:18px 16px}}
+/* Light theme adjustments. */
+html[data-theme="light"] .acg{--acg-line:var(--d-question-border);--acg-ink:var(--d-question-fg);--acg-soft:var(--d-question-secondary);--acg-surface:var(--d-question-option-bg);--acg-accent:var(--d-accent);--acg-ok:#15803d}
+html[data-theme="light"] a.acg-link,html[data-theme="light"] .acg-compact__open{color:#ffffff}
+html[data-theme="light"] .acg-see{background:#dcfce7;border-color:#15803d}
+html[data-theme="light"] .acg button.acg-done{color:#ffffff}
+html[data-theme="light"] .acg-compact__title{color:var(--d-question-fg)}
+html[data-theme="light"] .acg-compact__meta{color:var(--d-question-secondary)}
+html[data-theme="light"] .acg-compact__pill{border-color:var(--d-question-border);background:var(--d-accent-soft);color:var(--d-question-fg)}
+html[data-theme="light"] .acg-compact__btn{border-color:var(--d-question-border);color:var(--d-question-fg)}
+html[data-theme="light"] .acg-compact__btn--done{border-color:#15803d;color:#15803d}
+html[data-theme="light"] .acg-modal{background:var(--d-question-bg);color:var(--d-question-fg);border-color:var(--d-question-border);box-shadow:0 24px 64px rgba(15,23,42,.25)}
+html[data-theme="light"] .acg-modal__head{border-color:var(--d-question-border);background:var(--d-question-option-bg)}
+html[data-theme="light"] .acg-modal__close{border-color:var(--d-question-border);color:var(--d-question-secondary)}
+/* The row after Done: the Completed box takes the spare width, and the Dismiss word never breaks. */
+.mg-ask__row>.acg-completed{flex:1 1 auto;min-width:0}
+.mg-ask__row>.acg-completed~.mg-ask__dismiss{flex:0 0 auto;white-space:nowrap}

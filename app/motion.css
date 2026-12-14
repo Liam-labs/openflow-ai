@@ -1,0 +1,38 @@
+/* DevFlow motion: the shared easing curves, and a default entrance for every modal, sheet, popover and menu.
+   Each selector sits inside :where(), so it carries no specificity. A component that sets its own animation keeps it.
+   Entrances only: closing stays instant, which reads as quick. Dock panels (artifacts, sprints, teams, ideas,
+   operations) have their own open and close motion in components/DockPanel.module.css. */
+:root {
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-quart: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes df-fade-in { from { opacity: 0; } }
+@keyframes df-dialog-in { from { opacity: 0; scale: 0.96; translate: 0 8px; } }
+@keyframes df-pop-in { from { opacity: 0; scale: 0.97; } }
+
+/* The dimmed layer behind a modal fades in. Matches the Tailwind full-screen layer and the named scrims and overlays. */
+:where(.fixed.inset-0, [class*="scrim"], [class*="-overlay"], [class*="__overlay"], [class*="-backdrop"], [class*="__backdrop"],
+  .approvals-sheet) {
+  animation: df-fade-in 160ms var(--ease-out-quart);
+}
+:where(dialog[open])::backdrop { animation: df-fade-in 160ms var(--ease-out-quart); }
+
+/* The modal card rises a few pixels and grows from 96%. A dialog that is itself the full-screen layer only fades (rule above). */
+:where(:is([role="dialog"][aria-modal="true"], [role="alertdialog"], dialog[open]):not(.fixed.inset-0, [class*="scrim"],
+  [class*="-overlay"], [class*="__overlay"], [class*="-backdrop"], [class*="__backdrop"], .approvals-sheet)) {
+  animation: df-dialog-in 200ms var(--ease-out-quart);
+}
+
+/* Menus and small popovers pop from 97%, faster than a modal. */
+:where(:is([role="menu"], [role="dialog"]:not([aria-modal="true"])):not(.fixed.inset-0, [class*="scrim"], [class*="-overlay"],
+  [class*="__overlay"], [class*="-backdrop"], [class*="__backdrop"])) {
+  animation: df-pop-in 150ms var(--ease-out-expo);
+}
+:where([role="tooltip"]) { animation: df-fade-in 120ms var(--ease-out-quart); }
+
+/* Reduced motion keeps the fade and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+  :where([role="dialog"], [role="alertdialog"], [role="menu"], dialog[open]) { animation-name: df-fade-in; }
+}

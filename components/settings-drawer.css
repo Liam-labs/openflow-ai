@@ -1,0 +1,14 @@
+/* Settings & Tools on a phone (components/SettingsDropdown.tsx): a full-height side drawer instead of a panel hanging under a button, which on a
+   phone ended up halfway down the page. It fills the height of the screen between the status bar and the bottom inset, scrolls inside, and leaves a
+   sliver of the page on the left that closes it when tapped. Desktop keeps the dropdown. */
+.settings-panel__x { display: none; place-items: center; width: 44px; height: 44px; margin: -6px -8px 0 0; border-radius: 12px; color: rgba(var(--ink-ch), 0.7); flex: none; }
+.settings-panel__x:active { background: rgba(var(--ink-ch), 0.1); }
+@media (max-width: 767px) {
+  .settings-scrim { background: rgba(var(--void-ch), 0.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: settings-fade 220ms ease-out both; }
+  .settings-panel { position: fixed; top: 0; right: 0; bottom: 0; left: auto; margin: 0; width: min(86vw, 360px); height: 100dvh; max-height: none; display: flex; flex-direction: column; border-radius: 22px 0 0 22px; border-right: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg-08102a) !important; box-shadow: -30px 0 70px -20px rgba(0, 0, 0, 0.9); touch-action: pan-y; animation: settings-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .settings-panel__scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+  .settings-panel__x { display: inline-grid; }
+}
+@keyframes settings-in { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes settings-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .settings-scrim, .settings-panel { animation: none; } }
