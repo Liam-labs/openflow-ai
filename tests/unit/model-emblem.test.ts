@@ -5,11 +5,16 @@ describe('emblemFamily', () => {
   it('maps model ids to families', () => {
     expect(emblemFamily('claude-sonnet-5-5')).toBe('claude');
     expect(emblemFamily('opus')).toBe('claude');
+    expect(emblemFamily('opus[1m]')).toBe('claude');
+    expect(emblemFamily('sonnet[1m]')).toBe('claude');
     expect(emblemFamily('gpt-6-astra')).toBe('openai');
     expect(emblemFamily('gemini-3-pro')).toBe('gemini');
     expect(emblemFamily('grok-5')).toBe('grok');
     expect(emblemFamily('deepseek-v4')).toBe('deepseek');
     expect(emblemFamily('v4')).toBe('deepseek');
+    expect(emblemFamily('qwen4-35b-a3b:nvfp4')).toBe('local');
+    expect(emblemFamily('gemma-3-27b')).toBe('local');
+    expect(emblemFamily('claude-custom', { provider: 'llamacpp' })).toBe('local');
   });
   it('has no emblem without a model', () => {
     expect(emblemFamily(null)).toBeNull();

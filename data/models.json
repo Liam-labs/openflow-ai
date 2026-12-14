@@ -4265,7 +4265,7 @@
       "attributes": {
         "provider": "llamacpp",
         "price": null,
-        "priceTier": null,
+        "priceTier": "free",
         "speed": null,
         "intelligence": null,
         "ranking": null,
@@ -4292,7 +4292,7 @@
           "source": "runtime list"
         },
         "multimodal": true,
-        "local": false
+        "local": true
       },
       "localRuntime": {
         "engine": "basalt",
@@ -4353,7 +4353,7 @@
       "attributes": {
         "provider": "llamacpp",
         "price": null,
-        "priceTier": null,
+        "priceTier": "free",
         "speed": null,
         "intelligence": null,
         "ranking": null,
@@ -4379,7 +4379,7 @@
           "source": "runtime list"
         },
         "multimodal": false,
-        "local": false
+        "local": true
       },
       "releaseDate": null,
       "shortLabel": "Qwen Local",
@@ -4510,7 +4510,7 @@
       }
     }
   ],
-  "updatedAt": "2026-12-14T08:55:36.000Z",
+  "updatedAt": "2026-12-14T15:41:00.000Z",
   "version": "1.5.0",
   "roleDefaults": {
     "team-lead": {
