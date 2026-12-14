@@ -52,6 +52,7 @@ import { isTeamsConfigured } from '@/teams-integration/lib/teams-auth';
 import { forwardToSlack } from '@/slack-integration/lib/slack-bridge';
 import { isSlackConfigured } from '@/slack-integration/lib/slack-auth';
 import { parseAtMentions } from '@/lib/collab-utils';
+import { applyThreadRootRecipients, resolveThreadRoot } from '@/lib/collab-threads';
 import { findOfflineMentions, postOfflineMentionNotice, type OfflineMention } from '@/lib/collab-offline-mention-notice';
 import { spawnCollabAgentSmart } from '@/lib/claude-session';
 import {
@@ -264,10 +265,12 @@ export async function handleMessage(
   }
 
   let enrichedReplyTo: CollabMessage['replyTo'] = undefined;
+  let replyToTarget: CollabMessage | undefined = undefined;
   const replyToMessageId = validatedVoiceReply?.replyTo || body.replyTo;
   if (replyToMessageId) {
     const originalMessage = await withTimeout(findMessage(channel.id, replyToMessageId), 5000);
     if (originalMessage) {
+      replyToTarget = originalMessage;
       enrichedReplyTo = {
         id: originalMessage.id,
         from: originalMessage.from,
@@ -276,8 +279,28 @@ export async function handleMessage(
     }
   }
 
+  const threadRes = await resolveThreadRoot({
+    channelId: channel.id,
+    sender: participant,
+    rawThreadRootId: body.threadRootId,
+    replyToMessage: replyToTarget,
+    findInChannel: id => withTimeout(findMessage(channel.id, id), 5000),
+  });
+  if (!threadRes.ok) {
+    return NextResponse.json<CollabChannelActionResponse>(
+      { success: false, error: threadRes.error },
+      { status: threadRes.status },
+    );
+  }
+  const resolvedThreadRootId = threadRes.threadRootId;
   const roles = await readRolesData();
-  const recipients = computeRecipients(body.content || '', body.participantId, channel, roles);
+  const baseRecipients = computeRecipients(body.content || '', body.participantId, channel, roles);
+  const recipients = applyThreadRootRecipients(baseRecipients, {
+    sender: participant,
+    rootMessage: threadRes.rootMessage,
+    channel,
+    roles,
+  });
   const deliveryMode: 'targeted' | 'broadcast' = recipients ? 'targeted' : 'broadcast';
 
   const parsedMentions = parseAtMentions(body.content || '', channel.participants, channel.roster?.agents, roles);
@@ -350,6 +373,7 @@ export async function handleMessage(
     mentions,
     recipients,
     replyTo: enrichedReplyTo,
+    ...(resolvedThreadRootId && { threadRootId: resolvedThreadRootId }),
     image: processedImage,
     images: processedImages,
     ...(silent && { silent: true }),
@@ -368,7 +392,7 @@ export async function handleMessage(
   // collab_helper.py mid-reasoning AND wrapper posts stdout afterward —
   // two HTTP requests with identical content ~2s apart). Content-keyed
   // within a 10s window, same pattern as Ask-owner T1.4 dedup.
-  if (resolvedContent && participant.id && !body.voiceResponseContext) {
+  if (resolvedContent && participant.id && !resolvedThreadRootId && !body.voiceResponseContext) {
     const duplicate = await findRecentDuplicate(channel.id, participant.id, resolvedContent);
     if (duplicate) {
       prepareDurableDelivery(body.participantId, duplicate, channel);
@@ -668,6 +692,7 @@ export async function handleMessage(
     success: true,
     channelId: channel.id,
     messageId,
+    ...(newMessage.threadRootId && { threadRootId: newMessage.threadRootId }),
   });
 }
 
@@ -807,6 +832,54 @@ export async function handleEdit(
     success: true,
     channelId: channel.id,
     messageId: body.messageId,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// thread_title
+// ---------------------------------------------------------------------------
+
+export async function handleThreadTitle(
+  data: CollabChannelsData,
+  body: CollabChannelActionRequest,
+): Promise<NextResponse<CollabChannelActionResponse>> {
+  if (!body.channelId || !body.messageId || !body.participantId || typeof body.threadTitle !== 'string') {
+    return NextResponse.json<CollabChannelActionResponse>({
+      success: false,
+      error: 'channelId, messageId, participantId, and threadTitle are required',
+    }, { status: 400 });
+  }
+
+  const channel = data.channels.find((c: CollabChannel) => c.id === body.channelId);
+  if (!channel) {
+    return NextResponse.json<CollabChannelActionResponse>({ success: false, error: 'Channel not found' }, { status: 404 });
+  }
+
+  const target = await findMessage(channel.id, body.messageId as string);
+  if (!target) {
+    return NextResponse.json<CollabChannelActionResponse>({ success: false, error: 'Message not found' }, { status: 404 });
+  }
+
+  const rootId = target.threadRootId || target.id;
+  const cleaned = body.threadTitle.replace(/\s+/g, ' ').trim().slice(0, 120);
+
+  const updated = await updateMessage(channel.id, rootId, (msg) => {
+    if (cleaned) {
+      msg.threadTitle = cleaned;
+    } else {
+      delete msg.threadTitle;
+    }
+  });
+
+  if (!updated) {
+    return NextResponse.json<CollabChannelActionResponse>({ success: false, error: 'Thread root message not found' }, { status: 404 });
+  }
+
+  return NextResponse.json<CollabChannelActionResponse>({
+    success: true,
+    channelId: channel.id,
+    messageId: rootId,
+    ...(cleaned ? { threadTitle: cleaned } : {}),
   });
 }
 

@@ -66,6 +66,8 @@ export interface ChatNavbarProps {
   spellcheckOn: boolean;
   onToggleSpellcheck: () => void;
   computerUse: { running: number; stopping: boolean; onStop: () => void };
+  /** An agent driving the DevFlow server's own screen (Dell laptop): Stop it, or View the screen live. */
+  serverScreen?: { running: number; agents: string[]; viewerUrl: string; stopping: boolean; onStop: () => void };
   /** The Riley voice pill (Commander channel only). */
   voice?: React.ReactNode;
 }
@@ -154,7 +156,11 @@ export function ChatNavbar(p: ChatNavbarProps) {
   const extra = p.members.length - shown.length;
   const hiddenCount = p.members.filter(m => p.hiddenIds.has(m.id)).length;
   const cu = p.computerUse.running > 0;
-  const stopTip = `Stop Computer Use${p.computerUse.running > 1 ? ` (${p.computerUse.running} running)` : ''}`;
+  const stopTip = `Stop computer use on your PC${p.computerUse.running > 1 ? ` (${p.computerUse.running} running)` : ''}`;
+  const srv = p.serverScreen && p.serverScreen.running > 0 ? p.serverScreen : null;
+  const srvWho = srv ? (srv.agents.length === 1 ? srv.agents[0] : `${srv.running} agents`) : '';
+  const srvTip = srv ? `${srvWho} ${srv.agents.length === 1 ? 'is' : 'are'} driving the browser on the server` : '';
+  const openViewer = () => { if (srv?.viewerUrl) window.open(srv.viewerUrl, '_blank', 'noopener,noreferrer'); };
   const searching = p.search.open && chat;
 
   const item = (key: string, icon: NbIconName, text: string, run: () => void, opts: { on?: boolean; disabled?: boolean; danger?: boolean } = {}) => (
@@ -214,7 +220,7 @@ export function ChatNavbar(p: ChatNavbarProps) {
           </Link>
         </>
       )}
-      {cu && <><hr />{item('stop', 'stop', 'Stop Computer Use', p.computerUse.onStop, { danger: true, disabled: p.computerUse.stopping })}</>}
+      {cu && <><hr />{item('stop', 'stop', 'Stop computer use on PC', p.computerUse.onStop, { danger: true, disabled: p.computerUse.stopping })}</>}
     </>
   );
 
@@ -280,7 +286,7 @@ export function ChatNavbar(p: ChatNavbarProps) {
           </div>
 
           <button type="button" className="nb-stop" data-a="stopcu" data-tip={stopTip} aria-label={stopTip} disabled={p.computerUse.stopping} onClick={p.computerUse.onStop}>
-            <i /><NbIcon name="stop" size={13} /><span className="t">Stop Computer Use</span><span className="s">Stop</span>
+            <i /><NbIcon name="stop" size={13} /><span className="t">Stop Computer Use · PC</span><span className="s">Stop PC</span>
           </button>
 
           <div className="nb-cap">
@@ -334,6 +340,18 @@ export function ChatNavbar(p: ChatNavbarProps) {
           )}
         </div>
       </header>
+      {srv && (
+        // The top bar has no spare room at most widths (measured 5 Dec 2026), so the server notice is its own strip under it.
+        <div className="nb-srvbar" role="status" aria-label={srvTip}>
+          <i />
+          <span className="t">{srvTip}</span>
+          <span className="s">{srvWho} on the server</span>
+          <button type="button" className="nb-srvbar-view" data-a="srvview" data-tip="Watch the server screen live. You can click and type in it too." disabled={!srv.viewerUrl} onClick={openViewer}>View screen</button>
+          <button type="button" className="nb-srvbar-stop" data-a="srvstop" data-tip="Stop the agent driving the server's browser" disabled={srv.stopping} onClick={srv.onStop}>
+            <NbIcon name="stop" size={12} />Stop
+          </button>
+        </div>
+      )}
       {menu && typeof document !== 'undefined' && createPortal(
         <div ref={menuRef} className="mg-scope fm" role="menu" style={{ top: menu.top, right: menu.right }}>
           {menu.kind === 'who' ? whoMenu : burgerMenu}

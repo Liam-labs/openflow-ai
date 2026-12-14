@@ -49,5 +49,45 @@ class SeatToolResolveTests(unittest.TestCase):
         self.assertEqual(find(ROWS, "no-such-code"), [])
 
 
+class CrossChannelAssignTests(unittest.TestCase):
+    """SG-1-PSS7M-0404: a Team Lead reassigns a card of a channel whose lead is stopped, by the card's code. Only assign passes an unknown code on; DevFlow decides."""
+
+    class Link:
+        def __init__(self):
+            self.sent = []
+
+        def call(self, method, params):
+            body = params["body"]
+            self.sent.append(body)
+            if body["action"] == "tasks.list":
+                return {"success": True, "data": {"tasks": ROWS}}
+            return {"success": True, "data": {"task": {"id": body.get("taskId")}}}
+
+    def test_the_seat_tool_sends_an_unknown_code_on_for_assign_only(self):
+        link = self.Link()
+        channel_server.task_call(link, {"action": "assign", "taskId": "CSA-6VNVW-0023", "assigneeId": "roster-x"})
+        self.assertEqual(link.sent[-1]["action"], "tasks.assign")
+        self.assertEqual(link.sent[-1]["taskId"], "CSA-6VNVW-0023")
+        for action in ("claim", "get"):
+            with self.assertRaises(ValueError):
+                channel_server.task_call(self.Link(), {"action": action, "taskId": "CSA-6VNVW-0023"})
+
+    def test_the_cli_sends_an_unknown_code_on_for_assign_only(self):
+        sent = []
+        def request(body):
+            sent.append(body)
+            return {"task": {"id": body["taskId"], "code": "CSA-6VNVW-0023", "status": "todo", "title": "Card"}}
+        saved = (cli.request, cli.tasks_of, cli.identity)
+        cli.request, cli.tasks_of, cli.identity = request, (lambda who, *a: ROWS), (lambda: {"channelId": "c", "participantId": "p"})
+        try:
+            args = lambda cmd: type("A", (), {"cmd": cmd, "task": "CSA-6VNVW-0023", "assignee": "roster-x"})()
+            cli.run(args("assign"), out=lambda *_: None)
+            self.assertEqual(sent[-1]["action"], "tasks.assign")
+            self.assertEqual(sent[-1]["taskId"], "CSA-6VNVW-0023")
+            with self.assertRaises(cli.TasksCliError):
+                cli.run(args("claim"), out=lambda *_: None)
+        finally:
+            cli.request, cli.tasks_of, cli.identity = saved
+
 if __name__ == "__main__":
     unittest.main()

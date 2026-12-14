@@ -1,176 +1,100 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { Cpu, RefreshCw, RotateCcw, Square, AlertTriangle } from 'lucide-react';
-import { DataTable, StatusBadge } from './DataTable';
-import type { ColumnDef } from './DataTable';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import {
+  Cpu, RefreshCw, Search, RotateCcw, Square, AlertTriangle,
+  MoreHorizontal, ChevronLeft, ChevronRight, ArrowLeft, ArrowUp, ArrowDown,
+} from 'lucide-react';
 import { useEventStream } from '@/lib/contexts/EventStreamContext';
 import type { PM2Process, PM2Response } from '@/lib/types';
 import type { SystemsNavState, ContextPanelEntity } from './systems-types';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function fmtMem(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function CpuBar({ value }: { value: number }) {
-  const pct = Math.min(100, value);
-  const color = pct > 80 ? '#ef4444' : pct > 40 ? '#eab308' : '#22c55e';
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <div style={{
-        flex: 1, height: 3, background: 'rgba(var(--ink-ch), 0.06)',
-        borderRadius: 2, overflow: 'hidden', minWidth: 40,
-      }}>
-        <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 2, transition: 'width 0.4s ease' }} />
-      </div>
-      <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 11, color, width: 36, textAlign: 'right' }}>
-        {value.toFixed(1)}%
-      </span>
-    </div>
-  );
-}
+const STATUS_FILTERS = [
+  { value: 'all',     label: 'All' },
+  { value: 'online',  label: 'Online' },
+  { value: 'stopped', label: 'Stopped' },
+  { value: 'errored', label: 'Errored' },
+] as const;
 
-// ─── Columns ──────────────────────────────────────────────────────────────────
+type ProcStatusFilter = (typeof STATUS_FILTERS)[number]['value'];
+type SortKey = 'default' | 'name' | 'uptime' | 'cpu' | 'memory' | 'restarts';
 
-function buildColumns(
-  onAction: (proc: PM2Process, action: 'stop' | 'restart') => void
-): ColumnDef<PM2Process>[] {
-  return [
-    {
-      key: 'name',
-      header: 'Name',
-      sortable: true,
-      getValue: r => r.name,
-      render: r => (
-        <span style={{ fontWeight: 500, color: 'var(--foreground)' }}>{r.name}</span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      sortable: true,
-      width: '110px',
-      getValue: r => r.status,
-      render: r => <StatusBadge status={r.status} />,
-    },
-    {
-      key: 'pid',
-      header: 'PID',
-      sortable: true,
-      width: '70px',
-      align: 'right',
-      getValue: r => r.pid,
-      render: r => (
-        <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 11, color: 'var(--muted)' }}>{r.pid}</span>
-      ),
-    },
-    {
-      key: 'uptimeFormatted',
-      header: 'Uptime',
-      sortable: true,
-      width: '90px',
-      getValue: r => r.uptime,
-      render: r => <span style={{ color: 'var(--muted)', fontSize: 11 }}>{r.uptimeFormatted}</span>,
-    },
-    {
-      key: 'cpu',
-      header: 'CPU',
-      sortable: true,
-      width: '140px',
-      getValue: r => r.cpu,
-      render: r => <CpuBar value={r.cpu} />,
-    },
-    {
-      key: 'memory',
-      header: 'Memory',
-      sortable: true,
-      width: '90px',
-      align: 'right',
-      getValue: r => r.memory,
-      render: r => (
-        <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--muted)', fontSize: 11 }}>
-          {fmtMem(r.memory)}
-        </span>
-      ),
-    },
-    {
-      key: 'restarts',
-      header: 'Restarts',
-      sortable: true,
-      width: '80px',
-      align: 'right',
-      getValue: r => r.restarts,
-      render: r => (
-        <span style={{
-          fontVariantNumeric: 'tabular-nums',
-          color: r.restarts > 5 ? '#ef4444' : r.restarts > 0 ? '#eab308' : 'var(--muted)',
-          fontSize: 11,
-          display: 'flex', alignItems: 'center', gap: 3, justifyContent: 'flex-end',
-        }}>
-          {r.restarts > 5 && <AlertTriangle size={10} />}
-          {r.restarts}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      width: '60px',
-      align: 'right',
-      render: r => {
-        const isRunning = r.status === 'online' || r.status === 'launching';
-        return (
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }} onClick={e => e.stopPropagation()}>
-            <button
-              className="svc-action-btn"
-              style={{ color: isRunning ? '#f87171' : 'var(--muted)', opacity: isRunning ? 1 : 0.35 }}
-              disabled={!isRunning}
-              onClick={() => isRunning && onAction(r, 'stop')}
-              title="Stop"
-              aria-label="Stop"
-            >
-              <Square size={11} />
-            </button>
-            <button
-              className="svc-action-btn"
-              style={{ color: 'var(--tx-60a5fa)' }}
-              onClick={() => onAction(r, 'restart')}
-              title="Restart"
-              aria-label="Restart"
-            >
-              <RotateCcw size={11} />
-            </button>
-          </div>
-        );
-      },
-    },
-  ];
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
+const PAGE_SIZE = 30;
 
 interface ProcessesSectionProps {
   onNavigate: (partial: Partial<SystemsNavState>) => void;
   onEntitySelect: (entity: ContextPanelEntity) => void;
   onProcessCountChange?: (count: number) => void;
+  onSummaryChange?: (summary: { online: number; total: number }) => void;
 }
 
-const STATUS_FILTERS = [
-  { value: 'all',     label: 'All' },
-  { value: 'online',  label: 'Online',  variant: 'success' as const },
-  { value: 'stopped', label: 'Stopped' },
-  { value: 'errored', label: 'Errored', variant: 'error' as const },
-] as const;
+function StatusPillNonOnline({ status }: { status: string }) {
+  if (status === 'errored') {
+    return (
+      <span className="ops-pill ops-pill--danger">
+        <span className="ops-pill__dot" />
+        Errored
+      </span>
+    );
+  }
+  if (status === 'stopped') {
+    return (
+      <span className="ops-pill ops-pill--muted">
+        <span className="ops-pill__dot" />
+        Stopped
+      </span>
+    );
+  }
+  if (status === 'launching' || status === 'starting') {
+    return (
+      <span className="ops-pill">
+        <span className="ops-pill__dot" />
+        Launching
+      </span>
+    );
+  }
+  return null;
+}
 
-type ProcStatusFilter = (typeof STATUS_FILTERS)[number]['value'];
+function RestartsBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  if (count >= 10) {
+    return (
+      <span className="ops-pill ops-pill--danger" title={`${count} restarts`}>
+        <AlertTriangle size={11} strokeWidth={1.75} aria-hidden="true" />
+        {count}
+      </span>
+    );
+  }
+  return (
+    <span className="ops-pill" title={`${count} restart${count === 1 ? '' : 's'}`}>
+      {count}
+    </span>
+  );
+}
 
-export function ProcessesSection({ onEntitySelect, onProcessCountChange }: ProcessesSectionProps) {
+export function ProcessesSection({
+  onEntitySelect,
+  onProcessCountChange,
+  onSummaryChange,
+}: ProcessesSectionProps) {
   const [processes, setProcesses] = useState<PM2Process[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<ProcStatusFilter>('all');
+  const [query, setQuery] = useState('');
+  const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(0);
+  const [menuOpenKey, setMenuOpenKey] = useState<string | null>(null);
+  const [mobileProc, setMobileProc] = useState<PM2Process | null>(null);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const { data: sseData } = useEventStream<PM2Response>('pm2:status', {
     fallbackUrl: '/api/pm2',
@@ -196,9 +120,26 @@ export function ProcessesSection({ onEntitySelect, onProcessCountChange }: Proce
     }
   }, [onProcessCountChange]);
 
-  useEffect(() => { fetchProcesses(); }, [fetchProcesses]);
+  useEffect(() => { void fetchProcesses(); }, [fetchProcesses]);
 
-  const handleAction = useCallback(async (proc: PM2Process, action: 'stop' | 'restart') => {
+  // Close row action menu on outside click or Escape
+  useEffect(() => {
+    if (!menuOpenKey) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpenKey(null);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpenKey(null); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpenKey]);
+
+  const handleAction = useCallback(async (proc: PM2Process, action: 'start' | 'stop' | 'restart') => {
+    setActionBusy(proc.name);
+    setMenuOpenKey(null);
     try {
       await fetch('/api/pm2', {
         method: 'POST',
@@ -206,12 +147,16 @@ export function ProcessesSection({ onEntitySelect, onProcessCountChange }: Proce
         body: JSON.stringify({ action, target: proc.name, port: proc.port }),
       });
       await fetchProcesses();
-    } catch {
-      // ignore
+    } finally {
+      setActionBusy(null);
     }
   }, [fetchProcesses]);
 
-  const handleRowClick = useCallback((proc: PM2Process) => {
+  const handleRowSelect = useCallback((proc: PM2Process) => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      setMobileProc(proc);
+      return;
+    }
     onEntitySelect({
       id: String(proc.pm_id),
       name: proc.name,
@@ -225,88 +170,456 @@ export function ProcessesSection({ onEntitySelect, onProcessCountChange }: Proce
     });
   }, [onEntitySelect]);
 
-  const columns = React.useMemo(() => buildColumns(handleAction), [handleAction]);
-
-  const onlineCount  = processes.filter(p => p.status === 'online').length;
+  const onlineCount = processes.filter(p => p.status === 'online').length;
   const erroredCount = processes.filter(p => p.status === 'errored').length;
   const stoppedCount = processes.filter(p => p.status === 'stopped').length;
-  const totalCpu     = processes.reduce((sum, p) => sum + p.cpu, 0);
-  const totalMem     = processes.reduce((sum, p) => sum + p.memory, 0);
+  const totalCpu = processes.reduce((sum, p) => sum + p.cpu, 0);
+  const totalMem = processes.reduce((sum, p) => sum + p.memory, 0);
+  const maxMem = Math.max(...processes.map(p => p.memory), 1);
 
-  const filtered = React.useMemo(() => {
-    if (statusFilter === 'all') return processes;
-    return processes.filter(p => p.status === statusFilter);
-  }, [processes, statusFilter]);
+  useEffect(() => {
+    onSummaryChange?.({ online: onlineCount, total: processes.length });
+  }, [onlineCount, processes.length, onSummaryChange]);
 
-  if (isLoading) return <div className="systems-section__loading">Loading processes…</div>;
+  const sorted = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = processes.filter(p => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return p.name.toLowerCase().includes(q) || String(p.pid).includes(q);
+    });
 
-  return (
-    <div className="systems-section">
-      {/* Header — title + inline stats + refresh */}
-      <div className="systems-section__header">
-        <div className="systems-section__title-group">
-          <Cpu size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-          <h2 className="systems-section__title">Processes</h2>
-          <span className="systems-section__count">{processes.length}</span>
-          <span className="svc-stat-inline">
-            <span className="svc-stat-inline__dot svc-stat-inline__dot--online" />
-            {onlineCount} online
-          </span>
-          {erroredCount > 0 && (
-            <span className="svc-stat-inline svc-stat-inline--error">
-              <span className="svc-stat-inline__dot svc-stat-inline__dot--error" />
-              {erroredCount} errored
-            </span>
-          )}
-          {totalCpu > 0 && (
-            <span className="svc-stat-inline" style={{ color: totalCpu > 80 ? '#f87171' : 'rgba(var(--ink-ch), 0.45)' }}>
-              · {totalCpu.toFixed(1)}% CPU · {fmtMem(totalMem)}
-            </span>
-          )}
+    const attentionRank = (p: PM2Process) => {
+      if (p.status === 'errored') return 0;
+      if (p.status === 'stopped') return 1;
+      if (p.restarts >= 10) return 2;
+      return 3;
+    };
+
+    return [...list].sort((a, b) => {
+      if (sortKey === 'default') {
+        return attentionRank(a) - attentionRank(b) || a.name.localeCompare(b.name);
+      }
+      let cmp = 0;
+      if (sortKey === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sortKey === 'uptime') cmp = a.uptime - b.uptime;
+      else if (sortKey === 'cpu') cmp = a.cpu - b.cpu;
+      else if (sortKey === 'memory') cmp = a.memory - b.memory;
+      else if (sortKey === 'restarts') cmp = a.restarts - b.restarts;
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [processes, statusFilter, query, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageItems = sorted.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const rangeStart = sorted.length === 0 ? 0 : safePage * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(sorted.length, (safePage + 1) * PAGE_SIZE);
+
+  useEffect(() => { setPage(0); }, [statusFilter, query]);
+
+  const toggleSort = (key: Exclude<SortKey, 'default'>) => {
+    if (sortKey === key) {
+      setSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir(key === 'name' ? 'asc' : 'desc');
+    }
+  };
+
+  const SortIcon = ({ col }: { col: Exclude<SortKey, 'default'> }) => {
+    if (sortKey !== col) return null;
+    return sortDir === 'asc' ? <ArrowUp size={11} strokeWidth={1.75} /> : <ArrowDown size={11} strokeWidth={1.75} />;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="mg-panel ops-svc-shell" aria-busy="true" aria-label="Loading processes">
+        <div className="ops-svc-toolbar">
+          <div className="ops-mem-skeleton__card" style={{ width: 260, height: 36, borderRadius: 10 }} />
+          <div className="ops-mem-skeleton__card" style={{ width: 280, height: 30, borderRadius: 999 }} />
         </div>
-        <button
-          className="systems-section__btn"
-          onClick={fetchProcesses}
-          aria-label="Refresh"
-          title="Refresh"
-        >
-          <RefreshCw size={13} />
-        </button>
-      </div>
-
-      {/* Filter bar — status chips */}
-      <p className="systems-section__desc">All active PM2 processes — services, dev servers, and automation. View CPU/memory usage and restart from here.</p>
-      <div className="svc-filter-bar">
-        <div className="svc-filter-group">
-          {STATUS_FILTERS.map(sf => (
-            <button
-              key={sf.value}
-              className={`svc-filter-chip${statusFilter === sf.value ? ` svc-filter-chip--active${'variant' in sf ? ` svc-filter-chip--${sf.variant}` : ''}` : ''}`}
-              onClick={() => setStatusFilter(sf.value)}
-              aria-pressed={statusFilter === sf.value}
-            >
-              {sf.label}
-              <span className="svc-filter-chip__count">
-                {sf.value === 'all' ? processes.length
-                  : sf.value === 'online'  ? onlineCount
-                  : sf.value === 'stopped' ? stoppedCount
-                  : erroredCount}
-              </span>
-            </button>
+        <div className="ops-proc-scroll">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="ops-mem-skeleton__card" style={{ height: 40, borderRadius: 10, marginBottom: 4 }} />
           ))}
         </div>
       </div>
+    );
+  }
 
-      {/* Table */}
-      <DataTable<PM2Process>
-        columns={columns}
-        data={filtered}
-        rowKey={r => String(r.pm_id)}
-        onRowClick={handleRowClick}
-        pageSize={30}
-        initialSort={{ key: 'name', direction: 'asc' }}
-        emptyMessage="No processes match the current filter."
-      />
+  return (
+    <div className="mg-panel ops-svc-shell">
+      {/* Shared Services toolbar */}
+      <div className="ops-svc-toolbar">
+        <div className="ops-svc-toolbar__top">
+          <label className="ops-svc-search">
+            <Search size={14} strokeWidth={1.5} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Filter processes"
+              aria-label="Filter processes"
+            />
+          </label>
+          <button
+            type="button"
+            className="mg-iconbtn ops-svc-toolbar__refresh-mobile"
+            onClick={() => void fetchProcesses()}
+            aria-label="Refresh processes"
+            title="Refresh"
+          >
+            <RefreshCw size={15} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div className="ops-svc-filters" role="group" aria-label="Filter by status">
+          {STATUS_FILTERS.map(sf => {
+            const count =
+              sf.value === 'all' ? processes.length :
+              sf.value === 'online' ? onlineCount :
+              sf.value === 'stopped' ? stoppedCount :
+              erroredCount;
+            const active = statusFilter === sf.value;
+            return (
+              <button
+                key={sf.value}
+                type="button"
+                className={`ops-filter-pill${active ? ' ops-filter-pill--active' : ''}`}
+                onClick={() => setStatusFilter(sf.value)}
+                aria-pressed={active}
+              >
+                <span>{sf.label}</span>
+                <span className="ops-filter-pill__count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className="mg-iconbtn ops-svc-toolbar__refresh"
+          onClick={() => void fetchProcesses()}
+          aria-label="Refresh processes"
+          title="Refresh"
+        >
+          <RefreshCw size={15} strokeWidth={1.5} />
+        </button>
+      </div>
+
+      {/* Quiet totals line */}
+      <div className="ops-proc-summary">
+        <span>{totalCpu.toFixed(1)}% CPU</span>
+        <span style={{ opacity: 0.45 }}>·</span>
+        <span>{fmtMem(totalMem)} total memory</span>
+      </div>
+
+      {/* Calm list */}
+      <div className="ops-proc-wrap">
+        {/* Desktop sortable header row */}
+        <div className="ops-proc-hdr" role="row">
+          <button
+            type="button"
+            className={`ops-proc-col-btn${sortKey === 'name' ? ' ops-proc-col-btn--active' : ''}`}
+            onClick={() => toggleSort('name')}
+          >
+            Name <SortIcon col="name" />
+          </button>
+          <button
+            type="button"
+            className={`ops-proc-col-btn ops-proc-col-btn--right${sortKey === 'uptime' ? ' ops-proc-col-btn--active' : ''}`}
+            onClick={() => toggleSort('uptime')}
+          >
+            Uptime <SortIcon col="uptime" />
+          </button>
+          <button
+            type="button"
+            className={`ops-proc-col-btn ops-proc-col-btn--right${sortKey === 'cpu' ? ' ops-proc-col-btn--active' : ''}`}
+            onClick={() => toggleSort('cpu')}
+          >
+            CPU <SortIcon col="cpu" />
+          </button>
+          <button
+            type="button"
+            className={`ops-proc-col-btn ops-proc-col-btn--right${sortKey === 'memory' ? ' ops-proc-col-btn--active' : ''}`}
+            onClick={() => toggleSort('memory')}
+          >
+            Memory <SortIcon col="memory" />
+          </button>
+          <button
+            type="button"
+            className={`ops-proc-col-btn ops-proc-col-btn--right${sortKey === 'restarts' ? ' ops-proc-col-btn--active' : ''}`}
+            onClick={() => toggleSort('restarts')}
+          >
+            Restarts <SortIcon col="restarts" />
+          </button>
+          <span aria-hidden="true" />
+        </div>
+
+        <div className="ops-proc-scroll">
+          {pageItems.length === 0 ? (
+            <div className="ops-empty-line">
+              <Cpu className="ops-empty-line__icon" strokeWidth={1.5} aria-hidden="true" />
+              <span>No processes match the current filter</span>
+            </div>
+          ) : (
+            pageItems.map(proc => {
+              const key = `${proc.pm_id}-${proc.name}`;
+              const isOnline = proc.status === 'online';
+              const isStopped = proc.status === 'stopped';
+              const isErrored = proc.status === 'errored';
+              const isRunning = isOnline || proc.status === 'launching';
+              const needsAttn = isErrored || isStopped || proc.restarts >= 10;
+              const isMenuOpen = menuOpenKey === key;
+              const dotClass = isOnline
+                ? 'ops-svc-dot--online'
+                : isErrored
+                ? 'ops-svc-dot--errored'
+                : isStopped
+                ? 'ops-svc-dot--hollow'
+                : 'ops-svc-dot--launching';
+              const memPct = Math.max(3, Math.min(100, (proc.memory / maxMem) * 100));
+
+              return (
+                <React.Fragment key={key}>
+                  {/* Desktop row */}
+                  <div
+                    className={`ops-proc-row${isStopped ? ' ops-proc-row--stopped' : ''}${needsAttn ? ' ops-proc-row--attention' : ''}${isMenuOpen ? ' ops-proc-row--menu-open' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleRowSelect(proc)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleRowSelect(proc);
+                      }
+                    }}
+                  >
+                    <div className="ops-proc-name-cell">
+                      <span className={`ops-svc-dot ${dotClass}`} aria-hidden="true" />
+                      <span className="ops-proc-name" title={proc.name}>{proc.name}</span>
+                      <StatusPillNonOnline status={proc.status} />
+                      {proc.pid > 0 && (
+                        <span className="ops-proc-pid-chip">PID {proc.pid}</span>
+                      )}
+                    </div>
+
+                    <span className="ops-proc-num">{proc.uptimeFormatted || '—'}</span>
+
+                    <div className="ops-proc-cpu-cell">
+                      {proc.cpu > 1 ? (
+                        <>
+                          <span className="ops-proc-cpu-bar" aria-hidden="true">
+                            <i style={{ width: `${Math.min(100, proc.cpu)}%` }} />
+                          </span>
+                          <span style={{ color: proc.cpu > 80 ? 'var(--danger)' : 'var(--text)' }}>
+                            {proc.cpu.toFixed(1)}%
+                          </span>
+                        </>
+                      ) : (
+                        <span style={{ color: 'var(--faint)' }}>
+                          {proc.cpu > 0 ? `${proc.cpu.toFixed(1)}%` : '0%'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="ops-proc-mem-cell">
+                      <span className="ops-proc-mem-val">{fmtMem(proc.memory)}</span>
+                      <span className="ops-proc-mem-bar" aria-hidden="true">
+                        <i style={{ width: `${memPct.toFixed(1)}%` }} />
+                      </span>
+                    </div>
+
+                    <div className="ops-proc-restarts-cell">
+                      <RestartsBadge count={proc.restarts} />
+                    </div>
+
+                    <div className="ops-proc-acts" onClick={e => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="mg-act"
+                        title={`Restart ${proc.name}`}
+                        aria-label={`Restart ${proc.name}`}
+                        disabled={actionBusy === proc.name}
+                        onClick={() => void handleAction(proc, 'restart')}
+                      >
+                        <RotateCcw size={13} strokeWidth={1.5} />
+                      </button>
+                      <div className="ops-sd__more-wrap" ref={isMenuOpen ? menuRef : undefined}>
+                        <button
+                          type="button"
+                          className="mg-act"
+                          title="More actions"
+                          aria-label={`More actions for ${proc.name}`}
+                          aria-haspopup="menu"
+                          aria-expanded={isMenuOpen}
+                          onClick={() => setMenuOpenKey(isMenuOpen ? null : key)}
+                        >
+                          <MoreHorizontal size={14} strokeWidth={1.5} />
+                        </button>
+                        {isMenuOpen && (
+                          <div className="mg-menu ops-sd__more-menu" role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="mg-mi"
+                              onClick={() => void handleAction(proc, 'restart')}
+                            >
+                              <span className="mg-ti"><RotateCcw size={14} strokeWidth={1.5} /></span>
+                              <span className="mg-tx">
+                                <span>Restart</span>
+                                <small>Reload {proc.name}</small>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="mg-mi mg-mi--danger"
+                              disabled={!isRunning}
+                              onClick={() => isRunning && void handleAction(proc, 'stop')}
+                            >
+                              <span className="mg-ti"><Square size={13} strokeWidth={1.5} /></span>
+                              <span className="mg-tx">
+                                <span>Stop</span>
+                                <small>{isRunning ? 'Stop this process' : 'Already stopped'}</small>
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile 2-line touch row */}
+                  <button
+                    type="button"
+                    className={`ops-proc-mobile-row${needsAttn ? ' ops-proc-row--attention' : ''}`}
+                    onClick={() => setMobileProc(proc)}
+                  >
+                    <div className="ops-proc-mobile-row__top">
+                      <span className={`ops-svc-dot ${dotClass}`} aria-hidden="true" />
+                      <span className="ops-proc-mobile-row__name">{proc.name}</span>
+                      <StatusPillNonOnline status={proc.status} />
+                      <RestartsBadge count={proc.restarts} />
+                      <ChevronRight size={14} strokeWidth={1.5} style={{ color: 'var(--faint)', flex: 'none' }} aria-hidden="true" />
+                    </div>
+                    <div className="ops-proc-mobile-row__meta">
+                      {proc.uptimeFormatted || '—'} · {fmtMem(proc.memory)} · {proc.cpu > 0 ? `${proc.cpu.toFixed(1)}%` : '0%'} CPU
+                    </div>
+                  </button>
+                </React.Fragment>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Quiet pagination footer inside the panel (never overlays rows) */}
+      <footer className="ops-proc-footer">
+        <span>{rangeStart}–{rangeEnd} of {sorted.length}</span>
+        <div className="ops-proc-footer__nav">
+          <button
+            type="button"
+            className="mg-iconbtn"
+            disabled={safePage <= 0}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+            aria-label="Previous page"
+            title="Previous page"
+          >
+            <ChevronLeft size={15} strokeWidth={1.5} />
+          </button>
+          <span style={{ padding: '0 6px' }}>{safePage + 1} / {totalPages}</span>
+          <button
+            type="button"
+            className="mg-iconbtn"
+            disabled={safePage >= totalPages - 1}
+            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+            aria-label="Next page"
+            title="Next page"
+          >
+            <ChevronRight size={15} strokeWidth={1.5} />
+          </button>
+        </div>
+      </footer>
+
+      {/* Mobile full-screen process detail sheet (reuses Services sheet pattern) */}
+      {mobileProc && (
+        <div className="ops-svc-detail-pane ops-svc-detail-pane--mobile-open" role="dialog" aria-modal="true" aria-label={mobileProc.name}>
+          <div className="ops-sd">
+            <header className="ops-sd__header">
+              <button
+                type="button"
+                className="mg-iconbtn ops-sd__back"
+                onClick={() => setMobileProc(null)}
+                aria-label="Back to processes"
+              >
+                <ArrowLeft size={16} strokeWidth={1.5} />
+              </button>
+              <div className="ops-sd__icon" aria-hidden="true">
+                <Cpu size={16} strokeWidth={1.5} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h2 className="ops-sd__name">{mobileProc.name}</h2>
+              </div>
+              <span className={`ops-pill ${mobileProc.status === 'online' ? 'ops-pill--online' : mobileProc.status === 'errored' ? 'ops-pill--danger' : 'ops-pill--muted'}`}>
+                <span className="ops-pill__dot" />
+                {mobileProc.status === 'online' ? 'Online' : mobileProc.status === 'errored' ? 'Errored' : 'Stopped'}
+              </span>
+            </header>
+
+            <div className="ops-sd__body">
+              <div className="ops-sd__metrics">
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">PID</span>
+                  <span className="ops-sd__metric-val">{mobileProc.pid || '—'}</span>
+                </div>
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">Uptime</span>
+                  <span className="ops-sd__metric-val">{mobileProc.uptimeFormatted || '—'}</span>
+                </div>
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">CPU</span>
+                  <span className="ops-sd__metric-val">{mobileProc.cpu.toFixed(1)}%</span>
+                </div>
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">Memory</span>
+                  <span className="ops-sd__metric-val">{fmtMem(mobileProc.memory)}</span>
+                </div>
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">Restarts</span>
+                  <span className="ops-sd__metric-val" style={{ color: mobileProc.restarts >= 10 ? 'var(--danger)' : mobileProc.restarts > 0 ? 'var(--accent-soft)' : undefined }}>
+                    {mobileProc.restarts}
+                  </span>
+                </div>
+                <div className="ops-sd__metric-tile">
+                  <span className="ops-sd__metric-label">Port</span>
+                  <span className="ops-sd__metric-val">{mobileProc.port ?? '—'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="ops-sd__mobile-bar">
+              <button
+                type="button"
+                className="ops-btn ops-btn--primary"
+                disabled={actionBusy === mobileProc.name}
+                onClick={() => void handleAction(mobileProc, 'restart')}
+              >
+                Restart
+              </button>
+              <button
+                type="button"
+                className="ops-btn"
+                disabled={(mobileProc.status !== 'online' && mobileProc.status !== 'launching') || actionBusy === mobileProc.name}
+                onClick={() => void handleAction(mobileProc, 'stop')}
+              >
+                Stop
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -16,7 +16,7 @@ import re
 import subprocess
 
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "MultiEdit")
-WAIT_TOOLS = ("ScheduleWakeup", "Monitor", "CronCreate")
+WAIT_TOOLS = ("ScheduleWakeup", "Monitor", "CronCreate", "schedule", "Run schedule")
 TOUCH = re.compile(r"api/collab/tasks|tasks\.(?:claim|update|complete|create)|\b(?:collab-tasks|devflow-tasks)\b|/task-claim|mcp__devflow__task", re.I)
 # SG-2-AB9VN-0055 and -0056: only an actual `git commit` counts as a commit.
 # The original rule was any "git" followed later by "commit" anywhere in the text. It flagged read-only checks
@@ -1272,6 +1272,15 @@ _NOT_A_NAME = frozenset({"the", "a", "an", "some", "someone", "somebody", "whoev
 _WHO_IN_CHANNEL = re.compile(r"^@?([A-Za-z][\w'-]*)\s+in\s+([^(:,]+?)\s*(?:[(:,]|$)")
 
 
+def wait_explicit_channel(who):
+    """Return the channel explicitly named in `Name in Channel`, or None."""
+    text = str(who or "").strip()
+    if not text or _OWNER_WHO.match(text):
+        return None
+    m = _WHO_IN_CHANNEL.match(text)
+    return m.group(2).strip() if m else None
+
+
 def wait_outside_address(who):
     """How to reach the person a wait names when nobody in the seat's own channel answers to the name: "Riley in Engineering" as written, or the first word alone
     (the message tool finds the one channel that has that name, or says there are several). None for a wait on the owner."""
@@ -1357,11 +1366,12 @@ def wait_until_remaining_s(mark, now_s=None):
         return 0.0
 
 
-def waiting_on_me(tasks, sprints, agent_name, my_participant_id=None):
+def waiting_on_me(tasks, sprints, agent_name, my_participant_id=None, my_channel=None, my_channel_id=None):
     """Open tasks in active sprints or driven backlogs where another owner's structured waitingOn names `agent_name`."""
     if not agent_name:
         return []
     target = str(agent_name).strip().casefold()
+    own_channels = {str(c).strip().casefold() for c in (my_channel, my_channel_id) if str(c or "").strip()}
     active_sprints = {
         s.get("id") for s in (sprints or [])
         if (s.get("status") == "active" and not s.get("backlog")) or is_driven_backlog(s)
@@ -1383,6 +1393,12 @@ def waiting_on_me(tasks, sprints, agent_name, my_participant_id=None):
         who = str(mark.get("who") or "").strip()
         why = str(mark.get("why") or "").strip()
         if not who or not why:
+            continue
+        explicit_ch = wait_explicit_channel(who)
+        if explicit_ch and own_channels and explicit_ch.casefold() not in own_channels:
+            continue
+        who_ch_id = str(mark.get("whoChannelId") or "").strip()
+        if who_ch_id and own_channels and who_ch_id.casefold() not in own_channels:
             continue
         names = [n.casefold() for n in resolve_wait_targets(who)]
         if target in names:

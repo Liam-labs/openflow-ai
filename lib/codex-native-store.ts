@@ -3,6 +3,7 @@ import { constants as fsConstants, promises as fs } from 'fs';
 import path from 'path';
 
 import { readChannelMessages, loadArchivedMessages } from '@/lib/collab-message-io';
+import { isPgMessageStore } from '@/lib/collab-message-pg';
 import { withFileLock } from '@/lib/data-io';
 import { DataPaths } from '@/lib/data-paths';
 import type { ChannelMessagesData, CollabMessage } from '@/lib/types';
@@ -325,6 +326,9 @@ function emptyState(now: string): CodexNativeState {
 }
 
 async function readAllChannelMessages(channelId: string): Promise<ChannelMessagesData> {
+  if (isPgMessageStore()) {
+    return readChannelMessages(channelId);
+  }
   const [active, archived] = await Promise.all([
     readChannelMessages(channelId),
     loadArchivedMessages(channelId, ALL_ARCHIVES_CURSOR),

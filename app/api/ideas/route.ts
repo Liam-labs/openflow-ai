@@ -284,7 +284,7 @@ export const POST = tracked('/api/ideas', async (request: NextRequest) => {
           const idea = data.ideas.find(i => i.id === body.ideaId);
           if (!idea) return;
 
-          idea.archived = true;
+          idea.archived = body.archived !== false;      // archived: false restores it to the main list
           idea.updatedAt = new Date().toISOString();
           archivedIdea = idea;
           data.lastUpdated = new Date().toISOString();
@@ -490,6 +490,10 @@ export const POST = tracked('/api/ideas', async (request: NextRequest) => {
 
       case 'list': {
         const data = await readJsonFile<IdeaBoardData>(DATA_PATH, DEFAULT_DATA);
+        if (body.archived === true) {            // the Archived view: newest first
+          const archivedIdeas = data.ideas.filter(i => i.archived).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          return NextResponse.json<IdeaActionResponse>({ success: true, ideas: archivedIdeas });
+        }
         const activeIdeas = data.ideas.filter(i => !i.archived);
         activeIdeas.sort((a, b) => a.sortOrder - b.sortOrder);
 

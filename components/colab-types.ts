@@ -39,6 +39,8 @@ export interface TypingState {
 
 // Model registry entry
 export interface ModelCapabilities {
+  /** The effort levels the model takes, when its registry entry lists them. */
+  thinkingModes?: string[];
   reasoning?: boolean;
   reasoningOnly?: boolean;
   vision?: boolean;
@@ -55,6 +57,7 @@ export interface ModelEntry {
   aliases?: string[];
   provider: string;
   label: string;
+  shortLabel?: string;
   description?: string;
   tier: string;
   agentTypes: string[];

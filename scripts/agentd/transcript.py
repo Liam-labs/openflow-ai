@@ -165,8 +165,9 @@ class SeatTracker:
                 return []
             m = _CHANNEL_ID.search(str(payload.get("prompt") or ""))
             out = []
-            if m:  # a pushed message reached the model: the receipt, without waiting for the transcript flush
-                mid = m.group(1)
+            # Every message in the prompt, not only the first: two messages typed before one Enter arrive as ONE prompt, and the second was
+            # reported as never confirmed (Jack's seat, 3 Dec, SG-1-PSS7M-0366).
+            for mid in dict.fromkeys(_CHANNEL_ID.findall(str(payload.get("prompt") or ""))):
                 if mid not in self._delivered:
                     self._delivered.add(mid)
                     out.append(self._event("message.delivered", None, id=mid, via="hook"))
@@ -201,6 +202,8 @@ class SeatTracker:
             return [self._event("seat.permission_mode", rec, mode=mode)]
         if t == "queue-operation":
             return self._queue(rec)
+        if t == "attachment":
+            return self._hook_context(rec)
         if t == "user":
             return self._user(rec)
         if t == "assistant":
@@ -209,6 +212,19 @@ class SeatTracker:
             out = [self._event("turn.ended", rec)]
             return out + self._set_state("idle", rec)
         return []
+
+    def _hook_context(self, rec):
+        """Messages the manager handed over between tool calls (SG-1-PSS7M-0425) reach the model as a PostToolUse hook's context: Claude Code writes that as an
+        attachment record. A channel message named in it has been seen."""
+        a = rec.get("attachment") if isinstance(rec.get("attachment"), dict) else {}
+        if a.get("type") != "hook_additional_context" or a.get("hookEvent") != "PostToolUse":
+            return []
+        out = []
+        for each in dict.fromkeys(_CHANNEL_ID.findall("\n".join(str(c) for c in (a.get("content") or [])))):
+            if each not in self._seen:
+                self._seen.add(each)
+                out.append(self._event("message.seen", rec, id=each))
+        return out
 
     _TASK_ID = re.compile(r"<task-id>\s*([A-Za-z0-9_-]{4,40})\s*</task-id>")
     _TASK_STATUS = re.compile(r"<status>\s*([A-Za-z_]+)\s*</status>")
@@ -245,11 +261,16 @@ class SeatTracker:
         out = []
         if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
             self._local_prompt = False
-            for b in content:
-                if isinstance(b, dict) and b.get("type") == "tool_result":
-                    self.asks.pop(b.get("tool_use_id"), None)
-                    out.append(self._event("tool.result", rec, id=b.get("tool_use_id"), ok=not b.get("is_error"),
-                                           summary=_summary(b.get("content", ""))))
+            results = [b for b in content if isinstance(b, dict) and b.get("type") == "tool_result"]
+            for b in results:
+                self.asks.pop(b.get("tool_use_id"), None)
+                extra = {}
+                launched = rec.get("toolUseResult")
+                # A subagent started in the background (Agent tool, "Async agent launched"): its id names the task.notice that ends it (SG-1-PSS7M-0417).
+                if len(results) == 1 and isinstance(launched, dict) and launched.get("status") == "async_launched" and isinstance(launched.get("agentId"), str) and launched["agentId"]:
+                    extra["bg_task"] = launched["agentId"][:80]
+                out.append(self._event("tool.result", rec, id=b.get("tool_use_id"), ok=not b.get("is_error"),
+                                       summary=_summary(b.get("content", "")), **extra))
             return out + self._set_state("working", rec)
         if rec.get("isCompactSummary"):
             return []          # Claude's own compaction summary is written as a user row, but nobody asked anything: reading it as a prompt opened a turn that never closed (the real cause of the stuck `working`, 18 Nov 2026)
@@ -283,9 +304,10 @@ class SeatTracker:
         m = _CHANNEL_ID.search(text) if (origin.get("kind") == "channel" or "<channel " in text) else None
         if m:
             mid = m.group(1)
-            if mid not in self._seen:
-                self._seen.add(mid)
-                out.append(self._event("message.seen", rec, id=mid))
+            for each in dict.fromkeys(_CHANNEL_ID.findall(text)):      # every message in the prompt (SG-1-PSS7M-0366), the first still names the turn
+                if each not in self._seen:
+                    self._seen.add(each)
+                    out.append(self._event("message.seen", rec, id=each))
         self._local_output_at = None
         if self.state in ("idle", "starting", "ended"):
             out.append(self._event("turn.started", rec, message_id=mid, prompt=_summary(text, 500)))
@@ -348,6 +370,10 @@ class SeatTracker:
                 out.append(self._event("tool.call", rec, id=b.get("id"), name=b.get("name"), input_summary=_summary(b.get("input", {})), **({"real_answer": True} if real else {})))
                 if self.state != "blocked":  # the permission hook can beat the transcript: the question stays open until answered
                     out += self._set_state("tool", rec, detail=b.get("name"))
+        if not real and _text_of(msg.get("content")).strip() == "No response requested.":
+            # Claude's own line after it resumed a conversation whose last tool call was cut off: no turn runs and no turn_duration follows. The seat used to stay
+            # `working` for good, and every message for it waited (SG-1-PSS7M-0657).
+            return out + self._set_state("idle", rec)
         u = msg.get("usage")
         if isinstance(u, dict):
             out.append(self._event("usage", rec, input=u.get("input_tokens"), output=u.get("output_tokens"),

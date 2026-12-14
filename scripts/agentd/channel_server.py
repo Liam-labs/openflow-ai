@@ -12,10 +12,13 @@ import sys
 import threading
 import time
 
-try:
-    from agentd.wall import AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, seat_tool_names
-except ImportError:      # run as a script by Claude Code: its own folder is on the path
-    from wall import AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, seat_tool_names
+# Claude Code runs this file as a script, and a seat as the isolated user (devflow-agent) gets no PYTHONPATH from the manager.
+# wall.py is a package module (relative imports), so put the package's parent folder on the path and import it as agentd.wall
+# (SG-1-PSS7M-0362: every isolated seat's channel server died on import, and the seat was ended after 120 s).
+_PKG_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PKG_PARENT not in sys.path:
+    sys.path.insert(0, _PKG_PARENT)
+from agentd.wall import AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, PASSPORT_LOOKUP_TOOL, seat_tool_names  # noqa: E402
 
 INSTRUCTIONS_NATIVE = (
     # Natural replies (plan Natural-replies.md, task N4). Keep it this short: how to reply,
@@ -57,12 +60,12 @@ TOOLS = [
 
 TASK_FIELDS = {
     "list": {"status", "owner", "offset"}, "get": {"taskId"}, "claim": {"taskId"},
-    "update": {"taskId", "notes", "waitingOn", "status", "reminderProgress", "resolution"},
+    "update": {"taskId", "notes", "waitingOn", "status", "reminderProgress", "resolution", "description", "title"},
     "complete": {"taskId", "howItWorks", "resolution", "idempotencyKey"},
     "create": {"title", "description", "priority", "tags", "sprintId"},
-    # A Team Lead finalising a plan needs to open the sprint, not only its cards. These three were handled by the
-    # API but reachable from no tool, so a sprint could not be created from an agent session at all
-    # (found by the Team Lead, 24 Nov 2026, while boarding a new sprint).
+    # A Team Lead finalising a plan needs to open the sprint, assign cards, and fix card text. These were handled by
+    # the API and SEAT_LEAD_FIELDS/SEAT_TASK_FIELDS but not exposed by the tool.
+    "assign": {"taskId", "assigneeId"},
     "create-sprint": {"name", "description", "startDate", "endDate"},
     "create-phase": {"sprintId", "name", "description", "color"},
 }
@@ -71,14 +74,15 @@ TASK_API_ACTIONS = {"create-sprint": "sprints.create", "create-phase": "phases.c
 TASK_TOOL = {
     "name": "task",
     "description": "List short task rows (25 per page), get one full card, claim, update or complete it, or create a new card in your own channel (title required; no owner or status: the Team Lead assigns it). Filter list by status or owner ID. Use the task code (like SG-1-K7M4P-0014, shown on the card), a full ID, or a unique prefix of 8+ characters. "
-                   "Update appends notes after earlier notes. Blank notes leave them unchanged. The board keeps the newest 20,000 UTF-16 code units. "
+                   "Update appends notes after earlier notes and can also edit description or title. Blank notes leave them unchanged. The board keeps the newest 20,000 UTF-16 code units. "
                    "The notesUpdate result says whether it appended and how many code units were discarded from the start. "
                    "To complete a task, include howItWorks and the recorded test result. "
-                   "Only the channel's Team Lead may use create-sprint (name required) and create-phase (sprintId and name required).",
+                   "Only the channel's Team Lead may use assign (taskId and assigneeId required), create-sprint (name required) and create-phase (sprintId and name required).",
     "inputSchema": {
         "type": "object", "required": ["action"], "additionalProperties": False,
         "properties": {
             "action": {"type": "string", "enum": list(TASK_FIELDS)}, "taskId": {"type": "string"},
+            "assigneeId": {"type": "string"},
             "status": {"type": "string", "enum": ["todo", "in_progress", "done", "cancelled"]},
             "owner": {"type": "string"}, "offset": {"type": "integer", "minimum": 0},
             "notes": {"type": "string"}, "waitingOn": {"type": ["object", "null"], "properties": {
@@ -105,10 +109,12 @@ def task_request(args):
         raise ValueError("create-sprint needs a name")
     if action == "create-phase" and not (str(args.get("sprintId") or "").strip() and str(args.get("name") or "").strip()):
         raise ValueError("create-phase needs a sprintId and a name")
+    if action == "assign" and not str(args.get("assigneeId") or "").strip():
+        raise ValueError("assign needs an assigneeId")
     if action not in ("list", "create", "create-sprint", "create-phase") and not args.get("taskId"):
         raise ValueError("use the full taskId from list")
     if action == "update" and (len(args) <= 2 or args.get("status", "todo") not in ("todo", "in_progress")):
-        raise ValueError("update needs notes, waitingOn, reminderProgress, or an open status; use complete for finished work")
+        raise ValueError("update needs notes, description, title, waitingOn, reminderProgress, resolution, or an open status; use complete for finished work")
     return dict(args, action=TASK_API_ACTIONS.get(action, "tasks." + action))
 
 
@@ -161,11 +167,98 @@ def task_call(link, args):
                 data["nextOffset"] = offset + 25
             return {"success": True, "data": data}
         matches = find_task_rows(rows, task_id)
+        if not matches and action == "assign":
+            # A card of another channel, named by its code: a Team Lead may reassign it while that channel's own lead is stopped, and DevFlow decides
+            # (lib/task-assign-authority.ts, SG-1-PSS7M-0404). Every other action stays in the seat's own channel.
+            return link.call("seat.api", {"body": body})
         if len(matches) != 1:
             raise ValueError("ambiguous task ID; give more characters" if matches else "task not found in your channel")
         if action == "get":
             return {"success": True, "data": {"task": matches[0]}}
         body["taskId"] = matches[0]["id"]
+    return link.call("seat.api", {"body": body})
+
+
+ROSTER_FIELDS = {
+    "list": set(),
+    "roles": set(),
+    "provision": {"name", "roleId", "workingDirectory", "personality", "agentType", "model", "effort", "spawn", "runtime", "runLocation", "color"},
+}
+ROSTER_API_ACTIONS = {"list": "roster.list", "roles": "roles.list", "provision": "roster.provision"}
+ROSTER_READ_ONLY_ACTIONS = ("tasks.list", "roles.list", "roster.list")
+ROSTER_TOOL = {
+    "name": "roster",
+    "description": "Inspect your channel's team roster, look up standard roles and character names, or add a specialist seat to your own channel. "
+                   "Use action `roles` to list available role IDs, slugs and default characters. "
+                   "Use action `list` to see the seats currently in your channel. "
+                   "Only the channel's Team Lead may use action `provision` (name required; roleId accepts a role ID or slug such as `architect`, `frontend-dev`, `backend-dev`, or `3d-animator`; "
+                   "workingDirectory defaults to this project's root; personality defaults to name; set spawn false to stage a seat without starting it yet).",
+    "inputSchema": {
+        "type": "object", "required": ["action"], "additionalProperties": False,
+        "properties": {
+            "action": {"type": "string", "enum": list(ROSTER_FIELDS)},
+            "name": {"type": "string"},
+            "roleId": {"type": "string"},
+            "workingDirectory": {"type": "string"},
+            "personality": {"type": "string"},
+            "agentType": {"type": "string", "enum": ["claude", "antigravity", "codex", "grok", "deepseek"]},
+            "model": {"type": "string"},
+            "effort": {"type": "string"},
+            "spawn": {"type": "boolean"},
+            "runtime": {"type": "string"},
+            "runLocation": {"type": "string", "enum": ["desktop", "server"]},
+            "color": {"type": "string"},
+        },
+    },
+}
+
+
+def roster_request(args):
+    action = args.get("action")
+    if not isinstance(action, str) or action not in ROSTER_FIELDS or set(args) - {"action"} - ROSTER_FIELDS[action]:
+        raise ValueError("choose " + ", ".join(sorted(ROSTER_FIELDS)) + " with only that action's fields")
+    if action == "provision" and not str(args.get("name") or "").strip():
+        raise ValueError("provision needs a name")
+    return dict(args, action=ROSTER_API_ACTIONS[action])
+
+
+def _resolve_role_id(link, ref):
+    text = str(ref or "").strip()
+    if not text:
+        return None
+    res = link.call("seat.api", {"body": {"action": "roles.list"}})
+    if not res.get("success"):
+        return text
+    roles = ((res.get("data") or {}).get("roles") or [])
+    needle = text.casefold()
+    for key in ("id", "slug", "name"):
+        for r in roles:
+            if str(r.get(key) or "").casefold() == needle:
+                return str(r["id"])
+    raise ValueError(f"unknown role {text!r}; call roster with action='roles' to see valid slugs and IDs")
+
+
+def roster_call(link, args):
+    body = roster_request(args)
+    action = args["action"]
+    if action == "roles":
+        res = link.call("seat.api", {"body": {"action": "roles.list"}})
+        if not res.get("success"):
+            return res
+        keys = ("id", "slug", "name", "defaultCharacterId", "characterIds", "recommendedModel")
+        roles = [{k: r[k] for k in keys if k in r} for r in ((res.get("data") or {}).get("roles") or [])]
+        return {"success": True, "data": {"count": len(roles), "roles": roles}}
+    if action == "list":
+        res = link.call("seat.api", {"body": {"action": "roster.list"}})
+        if not res.get("success"):
+            return res
+        keys = ("id", "name", "status", "roleId", "personality", "model", "agentType", "participantId", "runLocation")
+        agents = [{k: a[k] for k in keys if k in a} for a in ((res.get("data") or {}).get("agents") or [])]
+        return {"success": True, "data": {"count": len(agents), "agents": agents}}
+    if body.get("roleId"):
+        body["roleId"] = _resolve_role_id(link, body["roleId"])
+    if not str(body.get("personality") or "").strip():
+        body["personality"] = str(body["name"]).strip()
     return link.call("seat.api", {"body": body})
 
 
@@ -231,11 +324,11 @@ class ManagerLink:
             except NotSent as second:
                 raise RuntimeError("the manager could not be reached; nothing was written") from second
             except (OSError, ConnectionError) as lost:          # this time the request WAS written and the answer did not come: the outcome is unknown, so a write is not repeated
-                if method == "seat.api" and params["body"]["action"] != "tasks.list":
+                if method == "seat.api" and params["body"]["action"] not in ROSTER_READ_ONLY_ACTIONS:
                     raise RuntimeError("the board acknowledgement was lost; list the task before retrying") from lost
                 raise
         except (OSError, ConnectionError) as first:  # a request may have reached the manager and the answer was lost: read-only calls are repeated, a write is never repeated blind
-            write = method == "seat.api" and params["body"]["action"] != "tasks.list"
+            write = method == "seat.api" and params["body"]["action"] not in ROSTER_READ_ONLY_ACTIONS
             try:
                 self._reopen()
             except (OSError, ConnectionError, RuntimeError) as down:
@@ -349,10 +442,11 @@ def handle(msg, link, seat, *, tasks_only=False, context_only=False):
         offered = [] if tasks_only else list(TOOLS)
         walled = os.environ.get("AGENTD_WALLED") == "1"
         if walled:                                   # the manager refuses the rest as well; this only keeps them out of the seat's list
-            by_name = {t["name"]: t for t in offered + [AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL]}
+            by_name = {t["name"]: t for t in offered + [AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, PASSPORT_LOOKUP_TOOL]}
             offered = [by_name[name] for name in seat_tool_names() if name in by_name]
         if link.task_available() and not walled:
             offered.append(TASK_TOOL)
+            offered.append(ROSTER_TOOL)
         send({"jsonrpc": "2.0", "id": mid, "result": {"tools": offered}})
     elif method == "tools/call":
         name, args = params.get("name"), params.get("arguments") or {}
@@ -373,8 +467,15 @@ def handle(msg, link, seat, *, tasks_only=False, context_only=False):
                 if r.get("success") is False:
                     send({"jsonrpc": "2.0", "id": mid, "result": text_result(json.dumps(r.get("error")), True)})
                     return
+            elif name == "roster":
+                if not link.task_available():
+                    raise RuntimeError("seat-scoped roster access is unavailable")
+                r = roster_call(link, args)
+                if r.get("success") is False:
+                    send({"jsonrpc": "2.0", "id": mid, "result": text_result(json.dumps(r.get("error")), True)})
+                    return
             elif tasks_only:
-                raise ValueError("this server offers only the task tool")
+                raise ValueError("this server offers only the task and roster tools")
             else:
                 r = link.call("seat.tool", {"seat_id": seat, "tool": name, "args": args})
             send({"jsonrpc": "2.0", "id": mid, "result": text_result(json.dumps(r) if not isinstance(r, str) else r)})

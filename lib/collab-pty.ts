@@ -29,7 +29,8 @@ import { isWindowsPerMessageAgent } from './roster-spawn-mode';
 import { generateAgentName, generateAgentColor } from './collab-utils';
 import { DataPaths } from './data-paths';
 import { readJsonFile, writeJsonFile } from './data-io';
-import { commitMonitorChanges } from './collab-roster-merge';
+import { commitMonitorChanges, type MonitorMergeReport } from './collab-roster-merge';
+import { startingTimeoutMs, committedOnly } from './crash-pass-alerts';
 import { mutateChannels, saveChannels } from './collab-channel-store';
 import { emitAgentError } from './event-bus';
 import { logEvent } from './log-writer';
@@ -97,7 +98,6 @@ const TASKKILL_EXE = '/mnt/c/WINDOWS/system32/taskkill.exe';
 const CRASH_DETECT_INTERVAL_MS = 30_000;
 
 // Starting status timeout (30 seconds) - if still starting, mark crashed
-const STARTING_TIMEOUT_MS = 30_000;
 
 // Staggered respawn: delay between auto-respawn requests (prevents thundering herd)
 const RESPAWN_STAGGER_MS = 5_000;
@@ -2469,6 +2469,7 @@ async function detectCrashedAgents(): Promise<void> {
   const baseline = structuredClone(channelsData);
 
   let modified = false;
+  const startingAlerts: Array<{ agentId: string; channelId: string; raise: () => Promise<void> }> = [];
 
   for (const channel of channelsData.channels) {
     if (!channel.roster?.agents?.length) continue;
@@ -2641,7 +2642,7 @@ async function detectCrashedAgents(): Promise<void> {
       // Timeout agents stuck in "starting" status
       if (agent.status === 'starting' && agent.lastStartedAt) {
         const startedAge = Date.now() - new Date(agent.lastStartedAt).getTime();
-        if (startedAge > STARTING_TIMEOUT_MS) {
+        if (startedAge > startingTimeoutMs(agent)) {
           agent.status = 'stopped';
           agent.crashCount = (agent.crashCount || 0) + 1;
           agent.lastStoppedAt = new Date().toISOString();
@@ -2651,17 +2652,20 @@ async function detectCrashedAgents(): Promise<void> {
           // Writing a crash report here would just add noise with no output to show.
           const isChrome = (agent.claudeFlags || []).includes('--chrome');
           if (!isChrome) {
-            logEvent('agent', 'critical', `${agent.name} stuck in starting state (timeout)`, {
-              event: 'crash',
-              agentName: agent.name,
-              channelId: channel.id,
-              channelName: channel.name,
-              crashCount: agent.crashCount,
-              error: 'Starting state timeout',
-            }).catch(() => {});
-            try {
-              await writeCrashReport(agent, channel.id, channel.name);
-            } catch {}
+            const crashCount = agent.crashCount;
+            startingAlerts.push({ agentId: agent.id, channelId: channel.id, raise: async () => {
+              logEvent('agent', 'critical', `${agent.name} stuck in starting state (timeout)`, {
+                event: 'crash',
+                agentName: agent.name,
+                channelId: channel.id,
+                channelName: channel.name,
+                crashCount,
+                error: 'Starting state timeout',
+              }).catch(() => {});
+              try {
+                await writeCrashReport(agent, channel.id, channel.name);
+              } catch {}
+            } });
           }
 
           channel.roster.lastUpdated = new Date().toISOString();
@@ -2671,9 +2675,8 @@ async function detectCrashedAgents(): Promise<void> {
     }
   }
 
-  if (modified) {
-    await commitPassChanges('Crash detection', baseline, channelsData);
-  }
+  const report = modified ? await commitPassChanges('Crash detection', baseline, channelsData) : null;
+  for (const alert of committedOnly(startingAlerts, report)) await alert.raise();
 }
 
 /**
@@ -2686,7 +2689,7 @@ async function commitPassChanges(
   pass: string,
   baseline: CollabChannelsData,
   changed: CollabChannelsData,
-): Promise<void> {
+): Promise<MonitorMergeReport> {
   const report = await commitMonitorChanges(`pty-${pass.toLowerCase().replace(/\s+/g, '-')}`, baseline, changed);
   if (report.skipped.length > 0) {
     console.warn(
@@ -2694,6 +2697,7 @@ async function commitPassChanges(
       report.skipped.map(item => `${item.agentId.slice(0, 8)} (${item.fields.join(', ')})`).join('; '),
     );
   }
+  return report;
 }
 
 // ============================================

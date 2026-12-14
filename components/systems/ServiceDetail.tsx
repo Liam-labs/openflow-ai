@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { ArrowLeft, Server, RefreshCw, ExternalLink, Search, X, Download, ArrowDown, CheckCircle2, XCircle, AlertCircle, Clock, Play, Pause, ChevronDown, Wifi } from 'lucide-react';
+import { ArrowLeft, Server, RefreshCw, ExternalLink, Search, X, Download, ArrowDown, CheckCircle2, XCircle, AlertCircle, Clock, Play, Pause, ChevronDown, Wifi, MoreHorizontal, Trash2, Info, Copy, Check } from 'lucide-react';
 import { StatusBadge, MetricCard } from './DataTable';
 import type { ServiceTab } from './systems-types';
 import type { Project, PM2Process, WatchdogState, WatchdogStatusResponse, WatchdogEvent, WatchdogEventType, PM2Response, ProjectHealthStatus, HealthCheck, CronJob as CronJobType, CronExecution } from '@/lib/types';
@@ -99,6 +99,22 @@ export function ServiceDetail({ serviceId, tab, onTabChange, onBack }: ServiceDe
 
   const [unregisterOpen, setUnregisterOpen] = useState(false);
   const [unregistering, setUnregistering]   = useState(false);
+  const [moreOpen, setMoreOpen]             = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   const handleUnregister = useCallback(async () => {
     if (!project) return;
@@ -160,33 +176,74 @@ export function ServiceDetail({ serviceId, tab, onTabChange, onBack }: ServiceDe
   );
   if (!project) return <div className="svc-detail__loading" style={{ color: 'var(--tx-ef4444)' }}>Service not found.</div>;
 
+  const statusPillClass =
+    status === 'online' ? 'ops-pill--online' :
+    status === 'errored' ? 'ops-pill--danger' :
+    status === 'launching' ? '' :
+    'ops-pill--muted';
+  const statusLabel =
+    status === 'online' ? 'Online' :
+    status === 'errored' ? 'Errored' :
+    status === 'launching' ? 'Starting' :
+    'Stopped';
+
   return (
-    <div className="svc-detail">
-      <header className="svc-detail__header">
-        <button className="svc-detail__back-btn" onClick={onBack} aria-label="Back">
-          <ArrowLeft size={16} />
+    <div className="ops-sd">
+      <header className="ops-sd__header">
+        <button type="button" className="mg-iconbtn ops-sd__back" onClick={onBack} aria-label="Back to services">
+          <ArrowLeft size={16} strokeWidth={1.5} />
         </button>
-        <div className="svc-detail__icon">
-          <Server size={16} color="var(--accent)" />
+        <div className="ops-sd__icon" aria-hidden="true">
+          <Server size={16} strokeWidth={1.5} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 className="svc-detail__name">{project.name}</h2>
+          <h2 className="ops-sd__name" title={project.name}>{project.name}</h2>
         </div>
-        <StatusBadge status={status} />
-        <div className="svc-detail__actions">
-          <button className="svc-detail__action-btn" disabled={!canStart || actionLoading} onClick={() => pm2Action('start')}>Start</button>
-          <button className="svc-detail__action-btn" disabled={!canStop || actionLoading} onClick={() => pm2Action('stop')}>Stop</button>
-          <button className="svc-detail__action-btn" disabled={actionLoading} onClick={() => pm2Action('restart')}>Restart</button>
-          <span className="svc-detail__action-divider" aria-hidden="true" />
-          <button className="svc-detail__action-btn svc-detail__action-btn--danger" onClick={() => setUnregisterOpen(true)}>Unregister</button>
+        <span className={`ops-pill ${statusPillClass}`}>
+          <span className="ops-pill__dot" />
+          {statusLabel}
+        </span>
+        <div className="ops-sd__actions">
+          <button type="button" className={`ops-btn${canStart ? ' ops-btn--primary' : ''}`} disabled={!canStart || actionLoading} onClick={() => pm2Action('start')}>Start</button>
+          <button type="button" className="ops-btn" disabled={!canStop || actionLoading} onClick={() => pm2Action('stop')}>Stop</button>
+          <button type="button" className="ops-btn" disabled={actionLoading} onClick={() => pm2Action('restart')}>Restart</button>
+          <div className="ops-sd__more-wrap" ref={moreRef}>
+            <button
+              type="button"
+              className="mg-iconbtn"
+              aria-label="More service actions"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(v => !v)}
+            >
+              <MoreHorizontal size={16} strokeWidth={1.5} />
+            </button>
+            {moreOpen && (
+              <div className="mg-menu ops-sd__more-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="mg-mi mg-mi--danger"
+                  onClick={() => { setMoreOpen(false); setUnregisterOpen(true); }}
+                >
+                  <span className="mg-ti"><Trash2 size={14} strokeWidth={1.5} /></span>
+                  <span className="mg-tx">
+                    <span>Unregister</span>
+                    <small>Remove from {PRODUCT_NAME}</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      <nav className="svc-detail__tabs">
+      <nav className="ops-sd__tabs" aria-label="Service sections">
         {TABS.map(t => (
           <button
             key={t.id}
-            className={`svc-detail__tab${tab === t.id ? ' svc-detail__tab--active' : ''}`}
+            type="button"
+            className={`ops-sd__tab${tab === t.id ? ' ops-sd__tab--active' : ''}`}
             onClick={() => onTabChange(t.id)}
           >
             {t.label}
@@ -194,7 +251,7 @@ export function ServiceDetail({ serviceId, tab, onTabChange, onBack }: ServiceDe
         ))}
       </nav>
 
-      <div className="svc-detail__content">
+      <div className="ops-sd__body">
         <div key={tab} className="systems-tab-content-enter">
           {tab === 'overview' && <OverviewTab project={project} process={process} onRefresh={fetchData} />}
           {tab === 'logs' && <LogsTab serviceName={project.server?.pm2Name ?? project.name} />}
@@ -202,6 +259,26 @@ export function ServiceDetail({ serviceId, tab, onTabChange, onBack }: ServiceDe
           {tab === 'health' && <HealthTab projectId={project.id} project={project} process={process} />}
           {tab === 'cron' && <CronTab project={project} />}
         </div>
+      </div>
+
+      {/* Mobile sticky bottom action bar */}
+      <div className="ops-sd__mobile-bar">
+        {canStart ? (
+          <button type="button" className="ops-btn ops-btn--primary" disabled={actionLoading} onClick={() => pm2Action('start')}>Start</button>
+        ) : (
+          <button type="button" className="ops-btn" disabled={!canStop || actionLoading} onClick={() => pm2Action('stop')}>Stop</button>
+        )}
+        <button type="button" className="ops-btn" disabled={actionLoading} onClick={() => pm2Action('restart')}>Restart</button>
+        <button
+          type="button"
+          className="mg-iconbtn"
+          style={{ width: 40, height: 40, border: '1px solid var(--line)' }}
+          aria-label="More service actions"
+          onClick={() => setUnregisterOpen(true)}
+          title="Unregister"
+        >
+          <MoreHorizontal size={16} strokeWidth={1.5} />
+        </button>
       </div>
 
       {unregisterOpen && (
@@ -268,30 +345,37 @@ const EVENT_COLORS: Record<WatchdogEventType, string> = {
   circuit_broken:   '#dc2626',
 };
 
-function SvgSparkline({ data, width = 160, height = 40 }: { data: number[]; width?: number; height?: number }) {
-  if (data.length < 2) {
-    return (
-      <svg width={width} height={height} aria-hidden="true">
-        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="rgba(var(--ink-ch), 0.1)" strokeWidth="1" strokeDasharray="3 3" />
-      </svg>
-    );
+function SvgSparkline({ data, height = 148 }: { data: number[]; width?: number; height?: number }) {
+  const w = 480;
+  const pts = data.length >= 2 ? data.slice(-60) : [0, 0, 0, 0, 0, 0];
+  const rawMax = Math.max(...pts, 0);
+  const baselineOffset = Math.min(22, Math.round(height * 0.22));
+  const coords = pts.map((v, i) => ({
+    x: (i / (pts.length - 1)) * w,
+    y: rawMax <= 0
+      ? height - baselineOffset
+      : height - baselineOffset - (v / Math.max(rawMax, 1)) * (height - baselineOffset - 12),
+  }));
+
+  let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i];
+    const p1 = coords[i + 1];
+    const midX = ((p0.x + p1.x) / 2).toFixed(1);
+    lineD += ` C ${midX} ${p0.y.toFixed(1)}, ${midX} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
   }
-  const max = Math.max(...data, 1);
-  const pts = data.map((v, i) => {
-    const x = (i / (data.length - 1)) * width;
-    const y = height - 2 - (v / max) * (height - 8);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
+  const areaD = `${lineD} L ${w} ${height} L 0 ${height} Z`;
+
   return (
-    <svg width={width} height={height} aria-hidden="true">
-      <polyline
-        points={pts.join(' ')}
-        fill="none"
-        stroke="rgba(37,99,235,0.85)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: '100%', height, display: 'block' }} aria-hidden="true">
+      <defs>
+        <linearGradient id="ops-sd-cpu-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaD} fill="url(#ops-sd-cpu-grad)" />
+      <path d={lineD} fill="none" stroke="var(--accent-soft)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -301,13 +385,14 @@ function OverviewTab({ project, process: initialProcess, onRefresh: _onRefresh }
   process: PM2Process | null;
   onRefresh: () => void;
 }) {
-  const MAX_HISTORY = 20;
+  const MAX_HISTORY = 60;
   const MAX_EVENTS  = 8;
 
   const cpuHistoryRef = useRef<number[]>([]);
   const [cpuSeries, setCpuSeries]       = useState<number[]>([]);
   const [liveProcess, setLiveProcess]   = useState<PM2Process | null>(initialProcess);
   const [events, setEvents]             = useState<WatchdogEvent[]>([]);
+  const [copiedCwd, setCopiedCwd]       = useState(false);
 
   // Seed from initial prop
   useEffect(() => {
@@ -363,30 +448,42 @@ function OverviewTab({ project, process: initialProcess, onRefresh: _onRefresh }
   const cpuPct  = proc?.cpu ?? 0;
   const links   = Object.entries(project.links).filter(([, v]) => !!v) as [string, string][];
 
+  const cwdVal = proc?.cwd ?? project.path ?? '';
+  const copyCwd = () => {
+    if (!cwdVal) return;
+    void navigator.clipboard?.writeText(cwdVal).then(() => {
+      setCopiedCwd(true);
+      setTimeout(() => setCopiedCwd(false), 1500);
+    });
+  };
+
   const metrics = [
-    { label: 'CPU',      value: proc ? `${cpuPct.toFixed(1)}%` : '—',             alert: cpuPct > 80 },
-    { label: 'Memory',   value: proc?.memoryFormatted ?? '—' },
-    { label: 'Uptime',   value: proc?.uptimeFormatted ?? '—' },
-    { label: 'Restarts', value: proc?.restarts !== undefined ? String(proc.restarts) : '—', warn: (proc?.restarts ?? 0) > 5 },
-    { label: 'PID',      value: proc?.pid ? String(proc.pid) : '—' },
-    { label: 'Port',     value: project.server?.port ? String(project.server.port) : '—' },
+    { label: 'CPU',      value: proc ? `${cpuPct.toFixed(1)}%` : '—', alert: cpuPct > 80, accent: false },
+    { label: 'Memory',   value: proc?.memoryFormatted ?? '—',         alert: false,       accent: false },
+    { label: 'Uptime',   value: proc?.uptimeFormatted ?? '—',         alert: false,       accent: false },
+    { label: 'Restarts', value: proc?.restarts !== undefined ? String(proc.restarts) : '—', alert: (proc?.restarts ?? 0) > 25, accent: (proc?.restarts ?? 0) > 0 && (proc?.restarts ?? 0) <= 25 },
+    { label: 'PID',      value: proc?.pid ? String(proc.pid) : '—',   alert: false,       accent: false },
+    { label: 'Port',     value: project.server?.port ? String(project.server.port) : '—', alert: false, accent: false },
   ];
 
   return (
-    <div className="sov-do">
-      {/* Description */}
+    <div>
+      {/* Plain --accent-tint callout with info icon, no thick left bar */}
       {project.description && (
-        <p className="sov-do__desc">{project.description}</p>
+        <div className="ops-sd__callout">
+          <Info size={15} strokeWidth={1.5} style={{ color: 'var(--accent-soft)', flex: 'none' }} aria-hidden="true" />
+          <span>{project.description}</span>
+        </div>
       )}
 
-      {/* Live metrics strip */}
-      <div className="sov-do__metrics" role="list" aria-label="Service metrics">
+      {/* 6 stat tiles matching Overview health strip */}
+      <div className="ops-sd__metrics" role="list" aria-label="Service metrics">
         {metrics.map(m => (
-          <div key={m.label} className="sov-do__metric" role="listitem">
-            <span className="sov-do__metric-label">{m.label}</span>
+          <div key={m.label} className="ops-sd__metric-tile" role="listitem">
+            <span className="ops-sd__metric-label">{m.label}</span>
             <span
-              className="sov-do__metric-value"
-              style={{ color: m.alert ? '#ef4444' : m.warn ? '#f97316' : undefined }}
+              className="ops-sd__metric-val"
+              style={{ color: m.alert ? 'var(--danger)' : m.accent ? 'var(--accent-soft)' : undefined }}
             >
               {m.value}
             </span>
@@ -394,49 +491,62 @@ function OverviewTab({ project, process: initialProcess, onRefresh: _onRefresh }
         ))}
       </div>
 
-      {/* Sparkline + info cards row */}
-      <div className="sov-do__cards-row">
-        <div className="sov-do__sparkline-card">
-          <div className="sov-do__sparkline-header">
-            <span className="sov-do__card-title">CPU Usage</span>
-            <span className="sov-do__sparkline-live"
-              style={{ color: cpuPct > 80 ? '#ef4444' : cpuPct > 50 ? '#f97316' : 'rgba(96,165,250,0.9)' }}
-            >
+      {/* Full-width CPU gradient area chart + 2-column Process details */}
+      <div className="ops-sd__grid">
+        <div className="ops-sd__card">
+          <div className="ops-sd__card-hdr">
+            <span>CPU usage</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: cpuPct > 80 ? 'var(--danger)' : 'var(--accent-soft)', fontVariantNumeric: 'tabular-nums', textTransform: 'none', letterSpacing: 0 }}>
               {cpuPct.toFixed(1)}%
             </span>
           </div>
-          <SvgSparkline data={cpuSeries} width={160} height={40} />
-          <div className="sov-do__gauge-bar" role="progressbar" aria-valuenow={cpuPct} aria-valuemin={0} aria-valuemax={100}>
-            <div
-              className="sov-do__gauge-fill"
-              style={{
-                width: `${Math.min(100, cpuPct)}%`,
-                background: cpuPct > 80 ? '#ef4444' : cpuPct > 50 ? '#f97316' : 'rgba(37,99,235,0.75)',
-              }}
-            />
-          </div>
+          <SvgSparkline data={cpuSeries} height={148} />
         </div>
 
-        <div className="sov-do__proc-card">
-          <div className="sov-do__card-title">Process</div>
-          <div className="sov-do__proc-row"><span className="sov-do__proc-label">Mode</span><span className="sov-do__proc-val">{proc?.execMode ?? '—'}</span></div>
-          <div className="sov-do__proc-row"><span className="sov-do__proc-label">PM2 ID</span><span className="sov-do__proc-val">{proc?.pm_id !== undefined ? String(proc.pm_id) : '—'}</span></div>
-          <div className="sov-do__proc-row"><span className="sov-do__proc-label">Category</span><span className="sov-do__proc-val">{project.category}</span></div>
-          <div className="sov-do__proc-row"><span className="sov-do__proc-label">CWD</span><span className="sov-do__proc-val sov-do__proc-val--mono">{proc?.cwd ?? project.path ?? '—'}</span></div>
-        </div>
-
-        {links.length > 0 && (
-          <div className="sov-do__links-card">
-            <div className="sov-do__card-title">Quick Links</div>
-            {links.map(([key, url]) => (
-              <a key={key} href={url} target="_blank" rel="noreferrer" className="sov-do__link">
-                <ExternalLink size={11} aria-hidden="true" />
-                <span>{key === 'local' ? 'Open local' : key === 'repo' ? 'Repository' : key === 'docs' ? 'Docs' : key}</span>
-              </a>
-            ))}
+        <div className="ops-sd__card">
+          <div className="ops-sd__card-hdr">
+            <span>Process</span>
           </div>
-        )}
+          <div className="ops-sd__kv-grid">
+            <div className="ops-sd__kv">
+              <span className="ops-sd__kv-label">Mode</span>
+              <span className="ops-sd__kv-val">{proc?.execMode ?? '—'}</span>
+            </div>
+            <div className="ops-sd__kv">
+              <span className="ops-sd__kv-label">PM2 ID</span>
+              <span className="ops-sd__kv-val">{proc?.pm_id !== undefined ? String(proc.pm_id) : '—'}</span>
+            </div>
+            <div className="ops-sd__kv">
+              <span className="ops-sd__kv-label">Category</span>
+              <span className="ops-sd__kv-val">{project.category}</span>
+            </div>
+            <div className="ops-sd__kv">
+              <span className="ops-sd__kv-label">PM2 name</span>
+              <span className="ops-sd__kv-val">{project.server?.pm2Name ?? project.name}</span>
+            </div>
+            {cwdVal && (
+              <div className="ops-sd__kv ops-sd__kv--full">
+                <span className="ops-sd__kv-label">Working directory</span>
+                <button type="button" className="ops-sd__cwd-chip" onClick={copyCwd} title="Copy path">
+                  <span>{cwdVal}</span>
+                  {copiedCwd ? <Check size={13} style={{ color: 'var(--online)', flex: 'none' }} /> : <Copy size={13} style={{ flex: 'none' }} />}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
+
+      {links.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+          {links.map(([key, url]) => (
+            <a key={key} href={url} target="_blank" rel="noreferrer" className="ops-btn" style={{ textDecoration: 'none' }}>
+              <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>{key === 'local' ? 'Open local' : key === 'repo' ? 'Repository' : key === 'docs' ? 'Docs' : key}</span>
+            </a>
+          ))}
+        </div>
+      )}
 
       {/* Events timeline */}
       {events.length > 0 && (

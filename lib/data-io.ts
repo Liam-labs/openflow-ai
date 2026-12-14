@@ -57,6 +57,10 @@ const CACHE_TTL_MS = 5_000; // 5s — long enough to collapse burst reads, short
  */
 export class JsonCache {
   private cache = new Map<string, CacheEntry>();
+  private inflight = new Map<string, Promise<unknown>>();
+  private genCounter = 0;
+  private invalidatedGen = new Map<string, number>();
+  private clearedGen = 0;
 
   async get<T>(filePath: string, defaultValue: T, loader: () => Promise<T>): Promise<T> {
     const resolved = path.resolve(filePath);
@@ -64,17 +68,45 @@ export class JsonCache {
     if (entry && Date.now() < entry.expiresAt) {
       return entry.data as T;
     }
-    const data = await loader();
-    this.cache.set(resolved, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-    return data;
+    const existing = this.inflight.get(resolved);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+    // Coalesce concurrent cold/expired reads of the same file into one disk read + JSON.parse
+    // so burst callers (e.g. startup timers or polling routes) never block the event loop.
+    const startedGen = ++this.genCounter;
+    const pending = loader().then(
+      (data) => {
+        if (this.inflight.get(resolved) === pending) {
+          this.inflight.delete(resolved);
+        }
+        if (startedGen > this.clearedGen && startedGen > (this.invalidatedGen.get(resolved) ?? 0)) {
+          this.cache.set(resolved, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+        }
+        return data;
+      },
+      (err) => {
+        if (this.inflight.get(resolved) === pending) {
+          this.inflight.delete(resolved);
+        }
+        throw err;
+      },
+    );
+    this.inflight.set(resolved, pending);
+    return pending;
   }
 
   invalidate(filePath: string): void {
-    this.cache.delete(path.resolve(filePath));
+    const resolved = path.resolve(filePath);
+    this.cache.delete(resolved);
+    this.inflight.delete(resolved);
+    this.invalidatedGen.set(resolved, ++this.genCounter);
   }
 
   clear(): void {
     this.cache.clear();
+    this.inflight.clear();
+    this.clearedGen = ++this.genCounter;
   }
 
   get size(): number {

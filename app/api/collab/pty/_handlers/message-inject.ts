@@ -19,6 +19,7 @@ import { buildWindowsTerminalAttachLaunch } from '@/lib/windows-terminal-launch'
 import { resolveWorkingWslInterop } from '@/lib/windows-interop';
 import type { AgentRosterEntry } from '@/lib/types';
 import { buildSeatParticipant, reconcileParticipantWithRoster } from '@/lib/collab-participants';
+import { writeRolePromptFile } from '@/lib/role-prompt-file';
 import {
   spawnCollabPtySession,
   spawnWindowsPtySession,
@@ -1390,9 +1391,12 @@ export async function handleRosterSpawn(
   }
 
   try {
-    const orphansKilled = await killOrphanedWrapperProcesses(agent.name, channelId, excludePid);
-    if (orphansKilled > 0) {
-      await new Promise(r => setTimeout(r, 500));
+    // Manager seats have no legacy wrapper process; skip the pgrep shell call on manager starts/wakes.
+    if (agent.runtime !== 'manager') {
+      const orphansKilled = await killOrphanedWrapperProcesses(agent.name, channelId, excludePid);
+      if (orphansKilled > 0) {
+        await new Promise(r => setTimeout(r, 500));
+      }
     }
 
     const availableMB = await getAvailableMemoryMB();
@@ -1442,12 +1446,19 @@ export async function handleRosterSpawn(
     // Legacy roster records may not have a harness value. Treat that as Claude
     // consistently for both scaffold validation and the launcher below.
     const spawnAgentType = normalizeSpawnAgentType(agent.agentType);
-    const effectiveWorkDir = await setupAgentWorkspace(
-      agent.workingDirectory, agent.name, agent.roleId, agent.personality, spawnAgentType,
-      false, filesHostFor(agent),
-    );
+    // Waking a sleeping manager seat whose workspace was already provisioned skips the multi-second
+    // scaffolding sync (sync.py + patch-hooks.py); fresh starts and cold starts still run full setup.
+    const isHibernatingManagerWake = (agent.status as string) === 'hibernating' && agent.runtime === 'manager' && Boolean(agent.effectiveWorkingDirectory);
+    const effectiveWorkDir = isHibernatingManagerWake
+      ? agent.effectiveWorkingDirectory!
+      : await setupAgentWorkspace(
+          agent.workingDirectory, agent.name, agent.roleId, agent.personality, spawnAgentType,
+          false, filesHostFor(agent),
+        );
 
-    const preSpawnFiles = await snapshotSessionFiles(effectiveWorkDir, agent.model, spawnAgentType);
+    const preSpawnFiles = agent.runtime === 'manager'
+      ? new Set<string>()
+      : await snapshotSessionFiles(effectiveWorkDir, agent.model, spawnAgentType);
 
     const effectiveFlags = [...(agent.claudeFlags || [])];
     // Resolve the short id (sonnet/opus/haiku) to its canonical apiId so the
@@ -1549,13 +1560,12 @@ export async function handleRosterSpawn(
       if (activeTasks.length > 0) {
         const taskLines = buildActiveTaskLines(activeTasks);
         const taskBlock = buildActiveTaskContext(taskLines);
-        const spawnTempFile = `/tmp/role-prompt-${agentId}.md`;
         if (roleTempFile) {
           const existing = await fs.readFile(roleTempFile, 'utf-8');
-          await fs.writeFile(roleTempFile, existing + taskBlock, 'utf-8');
+          await fs.writeFile(roleTempFile, existing + taskBlock, { encoding: 'utf-8', mode: 0o600 });
+          await fs.chmod(roleTempFile, 0o600);
         } else {
-          await fs.writeFile(spawnTempFile, taskBlock.trimStart(), 'utf-8');
-          roleTempFile = spawnTempFile;
+          roleTempFile = await writeRolePromptFile(agentId, taskBlock.trimStart());
         }
       }
     } catch { /* task injection optional */ }
@@ -1564,13 +1574,12 @@ export async function handleRosterSpawn(
     const rehydrateContent = buildRehydrateBlock(rehydrate);
     if (rehydrateContent) {
       try {
-        const rehydrateTempFile = `/tmp/role-prompt-${agentId}.md`;
         if (roleTempFile) {
           const existing = await fs.readFile(roleTempFile, 'utf-8');
-          await fs.writeFile(roleTempFile, existing + '\n' + rehydrateContent, 'utf-8');
+          await fs.writeFile(roleTempFile, existing + '\n' + rehydrateContent, { encoding: 'utf-8', mode: 0o600 });
+          await fs.chmod(roleTempFile, 0o600);
         } else {
-          await fs.writeFile(rehydrateTempFile, rehydrateContent.trimStart(), 'utf-8');
-          roleTempFile = rehydrateTempFile;
+          roleTempFile = await writeRolePromptFile(agentId, rehydrateContent.trimStart());
         }
       } catch { /* rehydrate injection optional */ }
     }

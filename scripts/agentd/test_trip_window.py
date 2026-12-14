@@ -29,6 +29,8 @@ for line in sys.stdin:
         if command["action"] == "your_turn" and mode == "press-first":
             print(json.dumps({"event": "owner_done"}), flush=True)
         print(json.dumps({"id": command["id"], "ok": True, "result": {"did": command["action"], "env": sorted(os.environ)}}), flush=True)
+    if command["action"] == "close" and mode != "stays":
+        sys.exit(0)
     if command["action"] == "your_turn" and mode == "press":
         print(json.dumps({"event": "owner_done"}), flush=True)
         print(json.dumps({"event": "owner_done"}), flush=True)
@@ -73,7 +75,7 @@ class TripWindowTests(unittest.IsolatedAsyncioTestCase):
     async def test_only_the_six_actions_and_their_own_values_reach_the_window(self):
         w = self.window()
         for args in (None, [], {}, {"action": "screenshot"}, {"action": "run", "code": "x"}, {"action": "read", "profile": "mine"}, {"action": "open", "url": "https://a", "hosts": ["evil"]},
-                     {"action": "open", "headless": True}, {"action": "click"}, {"action": "type", "ref": "e1"}, {"action": "type", "ref": "e1", "text": 5}, {"action": "open", "url": "x" * 3000}):
+                     {"action": "open", "headless": True}, {"action": "open", "job": "pay"}, {"action": "open", "airline": "other"}, {"action": "read", "airline": "wizzair"}, {"action": "close", "job": "bag"}, {"action": "click"}, {"action": "type", "ref": "e1"}, {"action": "type", "ref": "e1", "text": 5}, {"action": "open", "url": "x" * 3000}):
             with self.assertRaises(trip_window.WindowRefused, msg=args):
                 await w.call(args)
         self.assertIsNone(w.proc)
@@ -85,21 +87,28 @@ class TripWindowTests(unittest.IsolatedAsyncioTestCase):
         os.environ["MADE_UP_SECRET"] = "x"
         self.addCleanup(os.environ.pop, "MADE_UP_SECRET", None)
         got = await self.window().call({"action": "open"})
-        self.assertLessEqual(set(got["env"]) - {"LC_CTYPE"}, {"HOME", "PATH", "LANG", "DISPLAY"})
+        self.assertLessEqual(set(got["env"]) - {"LC_CTYPE"}, {"HOME", "PATH", "LANG", "DISPLAY", "TRIP_WINDOW_AIRLINE"})
 
-    async def test_nothing_happens_while_a_game_may_be_running_except_handing_the_window_back(self):
+    async def test_a_window_is_for_the_airline_it_was_opened_with(self):
+        w = self.window()
+        await w.call({"action": "open", "job": "check_in", "airline": "wizzair"}, "seat-1")
+        self.assertEqual(w.airline, "wizzair")
+        await w.call({"action": "open"}, "seat-1")                                        # the same window again: no airline needed
+        with self.assertRaisesRegex(trip_window.WindowRefused, "this window is for wizzair"):
+            await w.call({"action": "open", "airline": "easyjet"}, "seat-1")
+        self.assertEqual(self.sent(), [{"action": "open", "job": "check_in"}, {"action": "open"}])
+        await w.call({"action": "close"}, "seat-1")
+        await w.call({"action": "open"}, "seat-1")
+        self.assertEqual(w.airline, "easyjet")
+
+    async def test_game_running_opens_with_no_focus_instead_of_refusing(self):
         w = self.window()
         self.game_free = False
-        with self.assertRaisesRegex(trip_window.WindowRefused, "game"):
-            await w.call({"action": "open"})
-        self.assertIsNone(w.proc)
-        self.game_free = True
-        await w.call({"action": "open"})
-        self.game_free = False
-        with self.assertRaisesRegex(trip_window.WindowRefused, "game"):
-            await w.call({"action": "click", "ref": "e1"})
+        got = await w.call({"action": "open"})
+        self.assertIn("TRIP_WINDOW_NO_FOCUS", got["env"])
+        await w.call({"action": "click", "ref": "e1"})
         await w.call({"action": "hand_over"})
-        self.assertEqual([c["action"] for c in self.sent()], ["open", "hand_over"])
+        self.assertEqual([c["action"] for c in self.sent()], ["open", "click", "hand_over"])
 
     async def test_only_open_starts_a_window_and_a_program_that_cannot_start_leaves_none(self):
         with self.assertRaisesRegex(trip_window.WindowRefused, "no window is open"):
@@ -154,6 +163,33 @@ class TripWindowTests(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs("agentd.trip_window", "ERROR"):
             await w.call({"action": "your_turn"}, "seat-1")
             self.assertEqual((await w.call({"action": "read"}, "seat-1"))["did"], "read")
+
+    async def test_a_job_that_stops_can_close_its_own_window_and_the_same_run_can_open_another(self):
+        w = self.window()
+        await w.call({"action": "open", "job": "bag"}, "seat-1")
+        self.assertEqual(await w.call({"action": "close"}, "seat-1"), {"closed": True})
+        self.assertIsNone(w.proc)
+        self.assertFalse(os.path.exists(w.path))
+        await w.call({"action": "open", "job": "check_in"}, "seat-1")
+        self.assertIsNotNone(w.proc)
+        self.assertEqual(self.sent(), [{"action": "open", "job": "bag"}, {"action": "close"}, {"action": "open", "job": "check_in"}])
+
+    async def test_a_window_that_does_not_go_when_asked_is_ended(self):
+        w = self.window("stays")
+        await w.call({"action": "open"}, "seat-1")
+        proc = w.proc
+        with mock.patch.object(trip_window, "CLOSE_S", 0.2):
+            await w.call({"action": "close"}, "seat-1")
+        self.assertIsNotNone(proc.returncode)
+        self.assertIsNone(w.proc)
+
+    async def test_a_window_that_was_handed_over_cannot_be_closed_by_the_seat(self):
+        w = self.window()
+        await w.call({"action": "open"}, "seat-1")
+        await w.call({"action": "hand_over"}, "seat-1")
+        with self.assertRaisesRegex(trip_window.WindowRefused, "handed over"):
+            await w.call({"action": "close"}, "seat-1")
+        self.assertIsNone(w.proc.returncode)
 
     async def test_after_hand_over_nothing_more_is_sent_while_the_window_is_there(self):
         w = self.window()
@@ -281,6 +317,82 @@ class TripWindowTests(unittest.IsolatedAsyncioTestCase):
             os.chmod(guard, 0o755)
             self.assertIs(await trip_window.game_clear(guard), want, body)
         self.assertIs(await trip_window.game_clear(guard + ".missing"), False)
+
+    async def test_stderr_is_logged_and_surfaced_when_program_crashes_before_ready(self):
+        script = os.path.join(self.folder, "crash.py")
+        with open(script, "w") as f:
+            f.write("import sys\nsys.stderr.write('Error: chrome extension service_worker missing browserContextId\\n')\nsys.exit(1)\n")
+        async def always_clear():
+            return True
+        w = trip_window.TripWindow(self.folder, command=lambda: [sys.executable, script], clear=always_clear, display=None)
+        with self.assertRaisesRegex(trip_window.WindowRefused, "chrome extension service_worker missing browserContextId"):
+            await w.call({"action": "open"}, "seat-crash")
+        self.assertTrue(os.path.isfile(w.stderr_path))
+        self.assertEqual(os.stat(w.stderr_path).st_mode & 0o777, 0o600)
+        with open(w.stderr_path, encoding="utf-8") as f:
+            self.assertIn("chrome extension service_worker missing browserContextId", f.read())
+
+    async def test_open_restarts_stale_window_when_script_mtime_advances(self):
+        w = self.window()
+        await w.call({"action": "open"}, "seat-stale")
+        first_pid = w.proc.pid
+        script_path = w.script_path
+        self.assertIsNotNone(script_path)
+        st = os.stat(script_path)
+        os.utime(script_path, (st.st_atime + 10, st.st_mtime + 10))
+        await w.call({"action": "open"}, "seat-stale")
+        self.assertIsNotNone(w.proc)
+        self.assertNotEqual(w.proc.pid, first_pid)
+
+
+    async def test_restarted_manager_can_close_orphaned_non_handed_over_window_SG_1_PSS7M_0752(self):
+        w1 = self.window()
+        await w1.call({"action": "open", "job": "check_in", "airline": "easyjet"}, "seat-orph")
+        proc = w1.proc
+        with open(w1.path, encoding="utf-8") as f:
+            self.assertIs(json.load(f)["handed"], False)
+        w2 = self.window()                                                       # restarted manager: no handle on proc
+        with self.assertRaisesRegex(trip_window.WindowRefused, "still open"):
+            await w2.call({"action": "open", "job": "check_in", "airline": "easyjet"}, "seat-orph")
+        res = await w2.call({"action": "close"}, "seat-orph")
+        self.assertEqual(res, {"closed": True})
+        await proc.wait()
+        self.assertFalse(os.path.exists(w2.path))
+        await w2.call({"action": "open", "job": "bag", "airline": "easyjet"}, "seat-orph")
+        self.assertIsNotNone(w2.proc)
+        await w2.call({"action": "close"}, "seat-orph")
+
+    async def test_restarted_manager_still_locks_handed_over_window_on_close_SG_1_PSS7M_0752(self):
+        w1 = self.window()
+        await w1.call({"action": "open", "job": "bag", "airline": "easyjet"}, "seat-ho")
+        await w1.call({"action": "hand_over"}, "seat-ho")
+        proc = w1.proc
+        try:
+            with open(w1.path, encoding="utf-8") as f:
+                self.assertIs(json.load(f)["handed"], True)
+            w2 = self.window()
+            with self.assertRaisesRegex(trip_window.WindowRefused, "still open"):
+                await w2.call({"action": "close"}, "seat-ho")
+            self.assertIsNone(proc.returncode)
+        finally:
+            if proc.returncode is None:
+                proc.terminate()
+                await proc.wait()
+
+    async def test_start_passes_trip_window_allow_per_job_SG_1_PSS7M_0752(self):
+        seen = []
+        real = asyncio.create_subprocess_exec
+        async def spy(*args, **kwargs):
+            seen.append(dict(kwargs.get("env") or {}))
+            return await real(*args, **kwargs)
+        with mock.patch.object(trip_window.asyncio, "create_subprocess_exec", spy):
+            w = self.window()
+            await w.call({"action": "open", "job": "check_in", "airline": "wizzair"}, "seat-j1")
+            await w.call({"action": "close"}, "seat-j1")
+            await w.call({"action": "open", "job": "bag", "airline": "easyjet"}, "seat-j1")
+            await w.call({"action": "close"}, "seat-j1")
+        self.assertEqual(seen[0].get("TRIP_WINDOW_ALLOW"), "check_in")
+        self.assertEqual(seen[1].get("TRIP_WINDOW_ALLOW"), "")
 
 
 if __name__ == "__main__":

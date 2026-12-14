@@ -122,8 +122,12 @@ def error_records(err):
             "message": {"model": "<synthetic>", "role": "assistant", "content": [{"type": "text", "text": text}]}}
     if name in ("usageLimitExceeded", "sessionBudgetExceeded"):
         return [dict(base, error="rate_limit", quotaLimits={"rateLimitType": "seven_day", "resetsAt": err.get("resetsAt") or 0})]
+    if name in ("apiKeySpendLimitExceeded", "projectSpendLimitExceeded", "organizationSpendLimitExceeded"):
+        return [dict(base, error="billing_error")]
     if name == "rateLimitExceeded":
         return [dict(base, error="rate_limit")]
+    if name == "serverOverloaded":
+        return [dict(base, error="overloaded")]
     status = info.get("httpConnectionFailed", {}).get("httpStatusCode") if isinstance(info, dict) and isinstance(info.get("httpConnectionFailed"), dict) else None
     if name == "unauthorized" or (name == "httpConnectionFailed" and status in (401, 403)) or (not name or name in ("other", "unknown")) and AUTH_FAILURE_TEXT.search(text):
         return [dict(base, error="authentication_failed")]        # a missing login arrives as a plain 401 message, with no codexErrorInfo (Thorne, 12 Nov)

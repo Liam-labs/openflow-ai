@@ -86,7 +86,7 @@ export async function postTeamNotice(input: TeamNoticeInput): Promise<TeamNotice
     content: text, timestamp: now,
     ...(input.audience === 'agent' ? { silent: true } : {}),
     mentions: [lead.id], recipients: [lead.id],
-    metadata: { deliveryMode: 'targeted', systemKind: 'notification', client: { kind: 'devflow.team-notice', expectsReply: false, ...(input.audience === 'agent' ? { audience: 'agent' } : {}) } },
+    metadata: { ...(input.audience === 'agent' ? { isHidden: true } : {}), deliveryMode: 'targeted', systemKind: 'notification', client: { kind: 'devflow.team-notice', expectsReply: false, ...(input.audience === 'agent' ? { audience: 'agent' } : {}) } },
   };
   const canonical = await appendMessageIfAbsent(channel.id, message);
   if (canonical.appended) {

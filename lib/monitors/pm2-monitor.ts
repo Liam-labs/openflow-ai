@@ -2,14 +2,11 @@
  * PM2 process monitor
  * Polls `pm2 jlist` every 5s and emits status + change events via SSE.
  */
-import { exec as execCb } from 'child_process';
-import { promisify } from 'util';
 import { eventBus } from '../event-bus';
 import { parsePM2Processes, getPortsInUse, overlayActualPorts } from '../pm2-utils';
-import { getActualListeningPorts, getChildPidMap } from '../port-utils';
+import { readPm2Snapshot } from '../port-utils';
 import { logEvent } from '../log-writer';
 
-const execAsync = promisify(execCb);
 const INTERVAL = 5_000;
 
 export function startPm2Monitor(): () => void {
@@ -19,14 +16,8 @@ export function startPm2Monitor(): () => void {
     try {
       if (eventBus.getClientCount() === 0) return;
 
-      const { stdout } = await execAsync('pm2 jlist', { timeout: 10000 });
-      const rawProcesses = parsePM2Processes(stdout);
-
-      const [actualPorts, childPidMap] = await Promise.all([
-        getActualListeningPorts(),
-        getChildPidMap(),
-      ]);
-      const processes = overlayActualPorts(rawProcesses, actualPorts, childPidMap);
+      const { pm2, actualPorts, childPidMap } = await readPm2Snapshot();
+      const processes = overlayActualPorts(parsePM2Processes(pm2), actualPorts, childPidMap);
 
       for (const proc of processes) {
         const name = proc.name || String(proc.pm_id);

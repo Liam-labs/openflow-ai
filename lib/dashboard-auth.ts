@@ -290,14 +290,23 @@ export async function login(password: string, ip: string, userAgent: string, now
       return { ok: false as const, reason: 'wrong' as const };
     }
     delete store.attempts[ip];
-    const cookie = randomBytes(32).toString('base64url');
-    // Drop dead sessions, and the oldest ones beyond the cap.
-    for (const [key, rec] of Object.entries(store.sessions)) if (!sessionUsable(rec, now)) delete store.sessions[key];
-    const keys = Object.keys(store.sessions).sort((a, b) => store.sessions[a].createdAt - store.sessions[b].createdAt);
-    while (keys.length >= MAX_SESSIONS) delete store.sessions[keys.shift()!];
-    store.sessions[sessionKey(cookie)] = { createdAt: now, lastSeenAt: now, expiresAt: now + SESSION_ABSOLUTE_MS, ip, userAgent: userAgent.slice(0, 200) };
-    return { ok: true as const, cookie, maxAgeSeconds: Math.floor(SESSION_ABSOLUTE_MS / 1000) };
+    return mintSessionInStore(store, ip, userAgent, now);
   });
+}
+
+function mintSessionInStore(store: DashboardAuthStore, ip: string, userAgent: string, now: number) {
+  const cookie = randomBytes(32).toString('base64url');
+  // Drop dead sessions, and the oldest ones beyond the cap.
+  for (const [key, rec] of Object.entries(store.sessions)) if (!sessionUsable(rec, now)) delete store.sessions[key];
+  const keys = Object.keys(store.sessions).sort((a, b) => store.sessions[a].createdAt - store.sessions[b].createdAt);
+  while (keys.length >= MAX_SESSIONS) delete store.sessions[keys.shift()!];
+  store.sessions[sessionKey(cookie)] = { createdAt: now, lastSeenAt: now, expiresAt: now + SESSION_ABSOLUTE_MS, ip, userAgent: userAgent.slice(0, 200) };
+  return { ok: true as const, cookie, maxAgeSeconds: Math.floor(SESSION_ABSOLUTE_MS / 1000) };
+}
+
+/** Issue a new browser session directly (only for verified one-time browser handoffs minted by an already-signed-in session). */
+export async function createSession(ip: string, userAgent: string, now = Date.now()): Promise<{ ok: true; cookie: string; maxAgeSeconds: number }> {
+  return mutate((store) => mintSessionInStore(store, ip, userAgent, now));
 }
 
 export async function logout(cookieValue: string | null): Promise<void> {

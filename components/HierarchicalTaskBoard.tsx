@@ -45,6 +45,7 @@ import { CreateSprintModal } from './modals/CreateSprintModal';
 import { CreatePhaseModal } from './modals/CreatePhaseModal';
 
 import { getDevflowHome } from '@/lib/home-dir';
+import { registerTaskBoardWebMcpTools } from '@/lib/webmcp-tasks';
 interface HierarchicalTaskBoardProps {
   channelId: string;
   participantId: string;
@@ -209,6 +210,15 @@ export function HierarchicalTaskBoard({
       setLoading(false);
     }
   }, [channelId, expandedSprints.size]);
+
+  useEffect(() => {
+    if (!channelId || !participantId) return;
+    return registerTaskBoardWebMcpTools({
+      channelId,
+      participantId,
+      onMutated: () => { void fetchData(); },
+    });
+  }, [channelId, participantId, fetchData]);
 
   // Fetch feature docs for this channel
   const fetchFeatureDocs = useCallback(async () => {

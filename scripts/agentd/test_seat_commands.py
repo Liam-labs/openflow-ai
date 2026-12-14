@@ -61,6 +61,19 @@ class SeatCommandTests(tm.ManagerTests):
         m._seat_tools_dir()
         self.assertEqual(os.readlink(link), os.path.join(SCRIPTS, "devflow-tasks"))      # a stale one is replaced
 
+    async def test_a_seats_git_is_the_guard_and_it_protects_the_devflow_checkout(self):
+        m = await self.boot()
+        env, _ = await self._seat_env_of_a_start(m, "cmd6")
+        found = shutil.which("git", path=env["PATH"])
+        self.assertEqual(found, os.path.join(m.dir, "seat-bin", "git"))
+        self.assertEqual(os.path.realpath(found), os.path.join(SCRIPTS, "git-guard", "git"))
+        self.assertFalse([k for k in env if k.startswith("DEVFLOW_GIT") or k == "DEVFLOW_PROTECTED_GIT_TREES"])
+
+    async def test_a_seats_colab_is_the_shutdown_guard(self):
+        m = await self.boot()
+        env, _ = await self._seat_env_of_a_start(m, "cmd7")
+        self.assertEqual(os.path.realpath(shutil.which("colab", path=env["PATH"])), os.path.join(SCRIPTS, "google-compute", "colab"))
+
     async def test_a_command_whose_script_is_missing_is_left_out_and_the_others_are_kept(self):
         m = await self.boot()
         original = agentd_manager.SEAT_COMMANDS

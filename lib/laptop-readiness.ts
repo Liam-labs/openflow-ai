@@ -32,7 +32,7 @@ export function evaluateReadiness(input: { probes: Record<'claude' | 'codex', Pr
   return { ready: checks.every(c => c.ok), mode: input.desktopCommands ? 'files-and-commands' : 'files-only', checks };
 }
 
-const isStopped = (status: unknown) => status === 'stopped' || status === 'crashed';
+const isStopped = (status: unknown) => status === 'stopped' || status === 'crashed' || status === 'hibernating';
 
 /** Decide a roster change of "where the agent runs". null means allowed. Moving back to the desktop never needs the laptop to be ready. */
 export function decideRunLocationChange(input: {

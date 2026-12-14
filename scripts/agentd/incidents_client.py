@@ -26,9 +26,19 @@ _NON_SLUG_RE = re.compile(r"[^a-z0-9:/_.-]+")
 def enabled() -> bool:
     if os.environ.get("DEVFLOW_INCIDENTS_FROM_LOGS", "1").strip() == "0":
         return False
-    if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("DEVFLOW_INCIDENTS_IN_TESTS", "0").strip() != "1":
+    if _under_test_runner() and os.environ.get("DEVFLOW_INCIDENTS_IN_TESTS", "0").strip() != "1":
         return False
     return True
+
+
+def _under_test_runner() -> bool:
+    """pytest sets PYTEST_CURRENT_TEST; `python -m unittest` sets nothing, so look at what __main__ is. A full test_manager run under unittest put
+    15 fixture errors ("fake ... on testhost") on the live error board on 7 Dec 2026, because only the pytest check existed."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return True
+    spec = getattr(sys.modules.get("__main__"), "__spec__", None)
+    name = getattr(spec, "name", "") or ""
+    return name.split(".")[0] in {"unittest", "pytest", "_pytest"}
 
 
 def clean_fingerprint(*parts: object) -> str:

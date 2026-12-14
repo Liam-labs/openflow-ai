@@ -56,6 +56,22 @@ export function resolveTaskRef(tasks: CollabTask[], channelId: string, ref: unkn
   return { ok: false, reason: 'not found' };
 }
 
+/**
+ * A wait can name several cards ("A,B", SG-1-PSS7M-0608): resolve each one. Fails on the first that is not found or is ambiguous,
+ * naming it. Duplicates (the same card named twice) collapse to one.
+ */
+export function resolveTaskRefs(tasks: CollabTask[], channelId: string, raw: unknown): { ok: true; tasks: CollabTask[] } | { ok: false; ref: string } {
+  const parts = (typeof raw === 'string' ? raw : '').split(/[\s,;]+/).map(r => r.trim()).filter(Boolean);
+  if (parts.length === 0) return { ok: false, ref: String(raw ?? '') };
+  const found: CollabTask[] = [];
+  for (const part of parts) {
+    const r = resolveTaskRef(tasks, channelId, part);
+    if (!r.ok) return { ok: false, ref: part };
+    if (!found.includes(r.task)) found.push(r.task);
+  }
+  return { ok: true, tasks: found };
+}
+
 export type SprintRefResult =
   | { ok: true; sprint: CollabSprint; via: 'id' | 'code' | 'short code' }
   | { ok: false; reason: 'not found' | 'ambiguous'; matches?: CollabSprint[] };

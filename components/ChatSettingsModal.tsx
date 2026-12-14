@@ -1,9 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import {
-  ArrowRight,
   Settings,
   X,
   FolderOpen,
@@ -13,14 +11,12 @@ import {
   Volume2,
   VolumeX,
   EyeOff,
-  Mic,
   Sparkles,
 } from 'lucide-react';
 import { ScaffoldingFilesPanel } from './ScaffoldingFilesPanel';
 import { AnchorRulesPanel } from './AnchorRulesPanel';
 import { ToolsPanel } from './ToolsPanel';
 import { StructurePromptPanel } from './StructurePromptPanel';
-import { RILEY_VOICE_ENABLED } from './RileyVoiceEnabled';
 
 type ChatSettingsTab = 'general' | 'scaffolding' | 'tools' | 'anchor' | 'structure';
 
@@ -142,26 +138,6 @@ export function ChatSettingsModal({
                 </div>
                 <div className="h-px bg-white/10" />
                 <div className="space-y-3">
-                  {/* Riley Voice setup */}
-                  {RILEY_VOICE_ENABLED && (
-                    <Link
-                      href="/riley-voice"
-                      onClick={onClose}
-                      className="flex items-center justify-between px-4 py-4 rounded-xl bg-blue-500/10 border border-blue-400/25 hover:bg-blue-500/15 hover:border-blue-400/40 transition-colors group"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center flex-shrink-0">
-                          <Mic className="text-blue-300" style={{ width: 18, height: 18 }} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-white">Riley Voice setup</p>
-                          <p className="text-[12px] text-white/55 mt-0.5">Configure wake listening and Riley’s speech</p>
-                        </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-blue-300/70 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                    </Link>
-                  )}
-
                   {/* Spell check */}
                   <div className="flex items-center justify-between px-4 py-4 rounded-xl bg-white/[0.05] border border-white/10 hover:bg-white/[0.08] transition-colors">
                     <div className="flex items-center gap-4">

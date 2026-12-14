@@ -37,6 +37,17 @@
 .nb-stop .s{display:none}
 .nb-stop i{width:7px;height:7px;border-radius:50%;background:var(--danger);animation:nbblink 1.4s ease-in-out infinite}
 @keyframes nbblink{50%{opacity:.3}}
+/* An agent driving the DevFlow server's own screen: a strip under the bar with who, View screen and Stop. Same danger language as the PC Stop. */
+.nb-srvbar{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 16px;background:var(--danger-tint);border-bottom:1px solid var(--danger);color:var(--danger);font:600 13px/18px var(--font-sans)}
+.nb-srvbar i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--danger);animation:nbblink 1.4s ease-in-out infinite}
+.nb-srvbar .t,.nb-srvbar .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-srvbar .s{display:none}
+.nb-srvbar button{flex:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--radius-lg);font:700 13px/18px var(--font-sans);cursor:pointer;white-space:nowrap}
+.nb-srvbar-view{border:1px solid var(--line-strong);background:var(--card);color:var(--text)}
+.nb-srvbar-view:hover:not(:disabled){border-color:var(--accent-soft);background:var(--selected)}
+.nb-srvbar-stop{border:1px solid var(--danger);background:transparent;color:var(--danger)}
+.nb-srvbar-stop:hover:not(:disabled){background:var(--danger-tint)}
+.nb-srvbar button:disabled{opacity:.5;cursor:default}
 .nb-burger,.nb-panel,.nb-people{display:none}
 /* participants */
 .nb-stack{display:none;align-items:center}
@@ -117,8 +128,17 @@
 .nb.sr .nb-tab span,.nb.sr .nb-ops span{display:none}
 .nb.sr .nb-tab{padding:0 12px}.nb.sr .nb-ops{padding:0 10px}
 .nb.sr .nbsearch input{width:120px}
-/* With a computer-use session running, Stop takes room: fold the toolbar into the menu a little earlier (under 1300px, not 1200) so the right-hand group does not reach the tabs. */
-@container (min-width:1200px) and (max-width:1299px){.nb.cu .nb-cap{display:none}.nb.cu .nb-burger{display:inline-grid}}
+/* Narrow hosts: the short form of the server notice. */
+@container (max-width:899px){.nb-srvbar .t{display:none}.nb-srvbar .s{display:block}.nb-srvbar{padding:0 10px}}
+/* Phones pin the bar (.collab-header-fixed) over a fixed-height spacer: make the spacer room for the strip too. */
+.collab-panel:has(.nb-srvbar) .collab-header-spacer{margin-bottom:36px}
+@media (prefers-reduced-motion:reduce){.nb-srvbar i{animation:none}}
+/* With a computer-use session running, the Stop pill must never sit under the tabs.
+   The right-hand column is never narrower than its contents, so the tabs move left instead of covering Stop. To make room, the bar
+   folds the toolbar into the menu under 1600px (not 1200) and shows the tabs as icons only under 1400px (not 1024). */
+.nb.cu{grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)}
+@container (min-width:1200px) and (max-width:1599px){.nb.cu .nb-cap{display:none}.nb.cu .nb-burger{display:inline-grid}}
+@container (max-width:1399px){.nb.cu .nb-tab span{display:none}.nb.cu .nb-tab{padding:0 12px}}
 /* The kit drops the Operations link below 760px and puts it nowhere else, so a phone (or a very narrow pane) had no way to Operations. Keep it, icon only. */
 @container (max-width:759px){.nb .nb-ops{display:inline-grid;place-items:center;width:34px;padding:0}.nb .nb-ops span{display:none}}
 /* In Commander the Riley pill shares the left side with the avatars; below 1500px they would touch the tabs, so the avatars wait for more room. */
