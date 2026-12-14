@@ -76,3 +76,6 @@ brew.sh  # install.sh on a Mac without Homebrew: the page the user is told to op
 code.claude.com  # test fixture URL in scripts/agentd/fake_agent.py (never contacted at runtime)
 x.y  # placeholder test URL in scripts/agentd/test_artlinks.py (never contacted at runtime)
 cdn.jsdelivr.net  # CSP allowlist in lib/channel-tool-csp.ts (DESIGN_KIT_CSP) for Three.js inside sandboxed design-kit example pages; the app itself never contacts it
+fcm.googleapis.com  # only when you configure FCM push notifications in lib/push/fcm.ts
+oauth2.googleapis.com  # only when you configure FCM push notifications (OAuth2 service-account token exchange in lib/push/fcm.ts)
+www.googleapis.com  # OAuth2 scope URL literal in lib/push/fcm.ts for FCM push notifications (never contacted directly)
