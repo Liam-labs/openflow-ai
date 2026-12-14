@@ -4,9 +4,75 @@ All notable changes to OpenFlow are recorded in this file.
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-14
+
+Eighth tester release. OpenFlow catches up with shared chat, task-board and agent-seat fixes, and corrects the first screen of the small Windows download.
+
+On 14 December, before this release, our tester checked the new features on a local server. The checks covered threads, owner participants, durable role prompts, and task-board WebMCP tools. All checks passed. "Known limits" says what those tests did not cover.
+
+### Added
+
+- **Message threads:** you can reply to a message in a thread. The thread opens in a panel beside the chat, and the main chat shows how many replies it has.
+- **Task board tools for browser assistants:** the task board registers its tools with WebMCP. An AI assistant in the browser can read and change cards.
+
 ### Fixed
 
-- **OpenFlow Desktop small download first screen:** when the app does not bundle OpenFlow inside it (the small Windows download), the **On this computer** choice now states that it downloads OpenFlow first (about 1.1 GB) instead of claiming everything is already inside the app. The 1.2 GB installer keeps its existing text.
+- **Small Windows download first screen:** on the small Windows download, **On this computer** now says it downloads OpenFlow first (about 1.1 GB). The 1.2 GB installer keeps its old text.
+- **Agent-to-agent chatter:** OpenFlow recognises messages between agents that do not address you. The chat can fold them out of your way.
+- **You are in every channel:** OpenFlow adds you to each channel as a participant. Your messages and question cards always show you as the sender.
+- **Role prompts survive a restart:** OpenFlow saves each agent's role prompt in its data folder, not a temporary folder. A restart no longer loses it.
+- **Fewer false "stuck" alerts:** the crash check no longer reports an agent as stuck seconds after it joined.
+- **Desktop build dependencies:** updated the `desktop/` build-tool packages to clear `npm audit` advisories and fix the Dependabot update.
+
+### Known limits
+
+- **New v0.1.7 features:** on 14 December our tester ran browser, API and unit checks on the new features. The checks covered threads, owner participants, durable role prompts across a restart, and WebMCP task-board tools. They did not start a live agent CLI process or test `devflow_add_task` and `devflow_delete_task` against a sprint. If you call `devflow_add_task` without a `sprintId` on a channel with no sprints, the API returns an error (`unknown sprint: backlog`).
+- **Windows:** there are two ways, and both use WSL2. Windows without WSL is not supported.
+  - We ran the v0.1.4 Windows download from start to finish on a Windows 11 computer. The install took 30 seconds. **On this computer** unpacked OpenFlow, chose a free port and opened the setup wizard in 36 seconds. After **Start my team**, the three starter agents answered in the app window in 21 seconds.
+  - Our test put the Claude sign-in in place for that run. A person has not yet typed the sign-in in the Windows download.
+  - The terminal route in a WSL2 Ubuntu window has passed a full run with real agents.
+- **Port 3000:** the install does not choose a free port by itself. If another program uses port 3000, you start OpenFlow on another port. The README says how.
+- **Mac:**
+  - OpenFlow Desktop's **On this computer** choice on a Mac has a machine test only. A test on an Apple-chip Mac test machine opens the download, starts OpenFlow from it and starts one stand-in agent. A person has not installed it on a Mac yet.
+  - The Mac download is for a Mac with an Apple chip (M1 or newer). It does not open on a Mac with an Intel chip. On an Intel Mac, use the terminal install or a container. The v0.1.2 download still opens there and installs onto a server.
+  - The terminal install on a Mac is checked by the Mac CI on every change. A person has not finished it yet.
+- **Ready-made image:** a person has done a full run with real agents in it. Its first start needs the internet for about a minute, to fetch Claude Code and Antigravity.
+- **OpenFlow Desktop:**
+  - Our test finished a run with real agents from the v0.1.4 Windows download. Nobody outside our team has run the Windows download or the Mac download yet.
+  - **The small Windows download:** on 5 December, after v0.1.6, our tester ran the released file on a Windows 11 computer, and it passed.
+    - In Chrome, the **Desktop app** entry of an OpenFlow at v0.1.6 showed v0.1.6. Its **Download for Windows** button pointed at the fixed address of the small download. That address gave the v0.1.6 file, which is 122 MB.
+    - The installed app has no OpenFlow inside it. **I already have OpenFlow** opened the pasted address. The tester signed in, and F11 switched full screen on and off. At the next start, the app opened the same address by itself.
+    - That test has three limits. First, our test tools read the link from the button and installed the app without the install screens. So no person has pressed the button by hand, and nobody has clicked through the Windows "not code-signed" warning for the small download. Second, the OpenFlow in the test ran on the same computer as the app. Third, we have not run **On this computer** from the small download.
+    - Use the small download to open an OpenFlow that you already have. For **On this computer**, take the 1.2 GB download, which has OpenFlow inside it.
+    - A small download for the Mac does not exist.
+    - An OpenFlow at v0.1.5 still gives the 1.2 GB file from its **Desktop app** entry. Update that OpenFlow, or take the small file from the release page.
+  - **The microphone:** on 5 December, before v0.1.6, our tester ran it on a Windows 11 computer with a test build of the small download, and it passed.
+    - The app showed the question once. After **Yes**, the page got the microphone. The app did not ask again in the same session or after a restart.
+    - After **No** on a fresh profile, the app refused the microphone. The app did not ask again in the same session or after a restart.
+    - The app refused the camera, with no question. It also refused a frame inside the page, with no question.
+    - **Switch or install OpenFlow…** removed the saved answer.
+    - That test has three limits. First, a stand-in sound source took the place of a real microphone. So no person has spoken into a real microphone in the app. Second, the page in the test was a test page on the same computer. Nobody has used OpenFlow's own voice features in the app yet. Third, no person has run the microphone question on a Mac.
+    - Notifications from OpenFlow do not arrive in the app window. Use a browser for notifications.
+    - Windows has its own microphone switch, in **Settings > Privacy & security > Microphone**. If that switch is off for desktop apps, the app gets no sound even after you answer Yes.
+  - **I already have OpenFlow:** before v0.1.5, our tester ran it on a Windows 11 computer with a test build of the app. The app refused a plain `http://` address on the internet. It opened a real server's address, and it opened that address again by itself at the next start. No person has run this choice on a Mac.
+  - **Download from inside OpenFlow:** on 5 December our tester ran it on a Windows 11 computer with the released v0.1.5, and it passed. That test downloaded the 1.2 GB file, because the small download did not exist then. Our test tools read the link from the button and installed the app without the install screens. So no person has pressed the button by hand, and nobody has clicked through the Windows "not code-signed" warning.
+  - The downloads are not code-signed. Windows and macOS show a warning the first time. [desktop/README.md](desktop/README.md) says how to open the app.
+- **Your own server:**
+  - **Update from the dashboard:** on 3 December we ran it on a rented server with a browser test. The install command prepared the server. The browser showed the banner, and one press of **Update** moved the server to the real v0.1.4 release in 25 seconds. The page then offered the reload. A second run with a broken release went back to the old release, and the banner said so. The owner account and a test file in the data folder were still there at the end.
+  - That test has three limits. It started from a test copy marked 0.1.3, because v0.1.3 itself has no banner. It ran as a second OpenFlow beside a live one on the same server. That server already held the v0.1.4 files, so the test did not measure the download. An earlier test on a test computer downloaded v0.1.4 in about two and a half minutes.
+  - No person has yet updated a real server from one release to the next with the **Update** button.
+  - **When you update from v0.1.4:** the banner fault is in v0.1.4 itself, so you see it one more time. After you press **Update**, the banner keeps showing the **Update** button. The update still runs. Press once, wait about a minute for **New version ready**, then reload the page. From v0.1.5 on, the banner changes to "Updating" at once.
+  - Going back restores the program and not your data. No release changes stored data today.
+  - The **Update** button replaces OpenFlow inside its container. It does not change the install files on the server. When a release changes those files, its notes will say to run the install command again.
+  - On 1 December our free-name service lost its records. A server installed before 01:30 UTC that day lost its free web address. Run the install command again on that server, and it gets a new address. A server installed after that time is not affected.
+  - We ran one renewal of the free web address by hand on a real server, and it worked. We have not yet watched the weekly timer start a renewal by itself. The warning for a failed renewal is checked by automated tests only.
+  - Automated tests install the real packages on all five named systems. On a real server, we have tested Ubuntu 26.04 only.
+- **Your own AI account:** sign in with your own Claude, ChatGPT or Google subscription, or add your own API key. OpenFlow does not provide one. Each provider has its own terms for subscription use, and signing in is between you and that provider. A person has completed the Claude and ChatGPT sign-ins. The Google (Antigravity) sign-in is checked by tests only.
+- **"Has not answered" note:** the fix is checked against recorded screens of a working agent. Antigravity's screen is not covered yet.
+- **Trust:** agents run commands with your permissions on your machine. OpenFlow is for one person, or a small team that trusts each other. Read [SECURITY.md](SECURITY.md).
+- **Not in this version:** the newer Session Manager, Context Manager, sprint automation and Live Apps from DevFlow. They are planned for v0.2.0.
+- **Optional connections not yet proven end to end:** Slack, WhatsApp and the Cloudflare wizard. The Gateway and Backups pages say they are unavailable.
+- **Model features** are built but switched off.
 
 ## [0.1.6] - 2026-12-05
 
