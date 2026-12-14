@@ -28,23 +28,6 @@ def request(url, data=None, headers=None, method=None, env=None):
     return urllib.request.Request(url, data=data, headers=merged, method=method)
 
 
-def read_api_token(env=None, home=None):
-    """Return the DevFlow API bearer token from env or the owner-only agentd token file, never ~/.secrets."""
-    env = os.environ if env is None else env
-    token = (env.get("DEVFLOW_API_TOKEN") or env.get("DEVFLOW_FULL_ACCESS_TOKEN") or "").strip()
-    if token:
-        return token
-    path = env.get("AGENTD_DEVFLOW_TOKEN_FILE") or os.path.join(home or os.path.expanduser("~"), ".config", "devflow", "agentd-api-token")
-    try:
-        st = os.stat(path)
-        if st.st_uid != os.getuid() or st.st_mode & 0o077:
-            return ""
-        with open(path, encoding="utf-8") as f:
-            return f.read().strip()
-    except OSError:
-        return ""
-
-
 def agentd_token_headers(env=None, home=None):
     """Authorization for the calls the SESSION MANAGER makes to /api/agent (a seat's cross-channel reply). The manager is infrastructure: it reads the token
     from an owner-only FILE (AGENTD_DEVFLOW_TOKEN_FILE, default ~/.config/devflow/agentd-api-token) and never from its environment, because the manager's

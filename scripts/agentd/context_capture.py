@@ -382,10 +382,8 @@ class ContextCapture:
         self.loading = True
         self._finish()
 
-    def finish_acp(self, replay, *, idle=False, recover_conflict=False, late_replay=False):
-        replay_items = list(replay) if (recover_conflict or late_replay) else replay
-        if late_replay and idle and self.runtime == 'antigravity':
-            replay_items.extend(self._take_pending_without_cursor())
+    def finish_acp(self, replay, *, idle=False, recover_conflict=False):
+        replay_items = list(replay) if recover_conflict else replay
         source = ACPHistory(self.binding, native_session_id=self.native_session)
         watermark = -1
         def records():
@@ -412,22 +410,6 @@ class ContextCapture:
                 raise
             self._quarantine_conflict(exc, native_export=replay_items)
         self._finish(acp_watermark=watermark)
-
-    def _take_pending_without_cursor(self):
-        """Antigravity events carry no replay cursor at all (agy 1.x sends no `_meta.eventId` and no `isReplay`), and a large history keeps streaming
-        after the adapter's quiet window closes. On an idle refresh, with no turn running, an event held in `pending` is the tail of that replay,
-        not live input: it goes to the replay, in order. Anything else stays pending (SG-1-PSS7M-0428: a seat stuck incomplete on every idle retry)."""
-        self.pending.seek(0)
-        late, keep = [], []
-        for line in self.pending:
-            event = json.loads(line)
-            meta = (event.get('params') or {}).get('_meta') or {}
-            (keep if meta.get('eventId') else late).append(line)
-        self.pending.seek(0)
-        self.pending.truncate()
-        for line in keep:
-            self.pending.write(line)
-        return [json.loads(line) for line in late]
 
     def _finish(self, acp_watermark=None):
         self.pending.seek(0)

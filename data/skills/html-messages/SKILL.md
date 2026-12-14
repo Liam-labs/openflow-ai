@@ -1,9 +1,7 @@
 ---
 name: html-messages
 description: >
-  Rich AgentChat messages: HTML blocks for tables of 3+ rows, multi-item
-  status, before/after comparisons and review findings, plus sandbox blocks
-  for charts and tools. Not for one-line answers.
+  Use HTML fenced code blocks in AgentChat for structured data — status dashboards, comparisons, review findings, task grids, sprint progress. Trigger when: you're about to send a message with a table (3+ rows), status of multiple items, before/after comparison, color-tiered review findings, or task assignments. NOT for: single metrics, stack traces, yes/no answers, one-line updates. Also covers `sandbox` blocks for interactive content (charts, tools, animations). Use /html-messages before posting any structured output to the collab channel.
 ---
 
 # HTML Messages

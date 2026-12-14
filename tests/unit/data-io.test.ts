@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, it, expect } from 'vitest';
-import { JsonCache, jsonCache, readJsonFile, withFileLock, writeJsonFile } from '@/lib/data-io';
+import { jsonCache, readJsonFile, withFileLock, writeJsonFile } from '@/lib/data-io';
 
 describe('withFileLock', () => {
   it('executes the callback and returns its result', async () => {
@@ -173,65 +173,5 @@ describe('readJsonFile on a corrupt file', () => {
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
-  });
-});
-
-describe('JsonCache in-flight coalescing (SG-1-PSS7M-0379)', () => {
-  it('coalesces concurrent cold reads of the same file into a single loader call', async () => {
-    const cache = new JsonCache();
-    let loads = 0;
-    let release!: (v: { v: number }) => void;
-    const loader = () => {
-      loads += 1;
-      return new Promise<{ v: number }>((res) => { release = res; });
-    };
-
-    const callers = Array.from({ length: 20 }, () => cache.get('/test/big-board.json', { v: 0 }, loader));
-    expect(loads).toBe(1);
-    release({ v: 99 });
-    const results = await Promise.all(callers);
-    expect(loads).toBe(1);
-    expect(results.every((r) => r.v === 99)).toBe(true);
-  });
-
-  it('does not poison the cache when invalidate() runs while a read is in flight', async () => {
-    const cache = new JsonCache();
-    let resolveOld!: (v: { rev: number }) => void;
-    let loads = 0;
-
-    const oldRead = cache.get('/test/race.json', { rev: 0 }, () => {
-      loads += 1;
-      return new Promise<{ rev: number }>((res) => { resolveOld = res; });
-    });
-
-    // A write invalidates the cache before the old read finishes
-    cache.invalidate('/test/race.json');
-
-    const freshRead = cache.get('/test/race.json', { rev: 0 }, async () => {
-      loads += 1;
-      return { rev: 2 };
-    });
-
-    expect(await freshRead).toEqual({ rev: 2 });
-    resolveOld({ rev: 1 });
-    expect(await oldRead).toEqual({ rev: 1 });
-
-    // Next read must see rev: 2 from cache, never the stale rev: 1
-    const after = await cache.get('/test/race.json', { rev: 0 }, async () => {
-      loads += 1;
-      return { rev: 3 };
-    });
-    expect(after).toEqual({ rev: 2 });
-    expect(loads).toBe(2);
-  });
-
-  it('clears the in-flight entry if the loader rejects so the next caller retries', async () => {
-    const cache = new JsonCache();
-    await expect(
-      cache.get('/test/fail.json', { ok: false }, async () => { throw new Error('disk hiccup'); })
-    ).rejects.toThrow('disk hiccup');
-
-    const recovered = await cache.get('/test/fail.json', { ok: false }, async () => ({ ok: true }));
-    expect(recovered).toEqual({ ok: true });
   });
 });

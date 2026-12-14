@@ -23,7 +23,7 @@ _T_START=$(_telemetry_now_ms 2>/dev/null || echo 0)
 _T_AGENT="$(basename "$PWD")"
 trap 'record_fire "${_T_AGENT:-?}" "memory-cap-check" "PreToolUse" "$?" "$(( $(_telemetry_now_ms 2>/dev/null || echo 0) - _T_START ))" 2>/dev/null || true' EXIT
 
-MEMORY_CAP=4000   # the same limit as agentd/memory_check.py
+MEMORY_CAP=2200
 EXPERTISE_CAP=3000
 
 FILE_TYPE="${1:-}"
