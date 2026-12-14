@@ -12,7 +12,7 @@ export function incidentsFromLogsEnabled(): boolean {
   return false;
 }
 
-export function mapLogSourceToSystem(source?: string): string {
+export function mapLogSourceToSystem(source?: string, _extra?: unknown): string {
   return typeof source === 'string' && source.trim() ? source.trim() : 'openflow';
 }
 

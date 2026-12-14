@@ -27,7 +27,7 @@ export type TouchResult =
   | { ok: true; session: ComputerUseSession }
   | { ok: false; reason: 'not_found' | 'not_active' };
 
-export async function beginServerScreenSession(_agent: unknown): Promise<never> {
+export async function beginServerScreenSession(_agent: unknown): Promise<ComputerUseSession> {
   throw Object.assign(new Error('Server screen is not enabled in OpenFlow.'), { statusCode: 501 });
 }
 

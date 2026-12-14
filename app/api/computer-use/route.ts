@@ -25,6 +25,7 @@ import { countActiveDesktopSessions, stopTask, taskStatus } from '@/app/api/agen
 import { disposeHeadlessRegistryEntry } from '@/lib/computer-use-headless';
 import { DEPS_INSTALL_DIR_WIN, loadDepsInstallStatus } from '@/app/api/computer-use/deps-install';
 import { fail, ERROR_CODE_HTTP_STATUS } from '@/app/api/computer-use/error-codes';
+import { countActivePcSessions, summarizeServerScreen, beginServerScreenSession, touchServerScreenSession, endServerScreenSession } from '@/lib/computer-use-server-screen';
 
 const execAsync = promisify(exec);
 
@@ -49,9 +50,6 @@ const DEFAULT_DATA: ComputerUseSessionsData = {
 async function loadData(): Promise<ComputerUseSessionsData> {
   return readJsonFile<ComputerUseSessionsData>(DataPaths.computerUseSessions, DEFAULT_DATA);
 }
-
-/** Active sessions with no action for this long are no longer counted as running. */
-const ACTIVE_SESSION_IDLE_MS = 30 * 60 * 1000;
 
 export const GET = tracked('/api/computer-use', async (request: NextRequest) => {
   const authDenied = await requireAuthOrLocal(request, 'read');
@@ -82,18 +80,17 @@ export const GET = tracked('/api/computer-use', async (request: NextRequest) => 
       const data = await loadData();
       // A session nobody has touched for a while is abandoned, not running (a Setup Wizard
       // session left open overnight kept the "Stop Computer Use" button on screen).
+      // activeSessions is the PC (bridge and headless); the server's own screen is reported separately so the bar can
+      // say which machine is being driven.
       const now = Date.now();
-      const activeSessions = data.sessions.filter((s) => {
-        if (s.status !== 'active') return false;
-        const last = Date.parse(s.lastActionAt || s.createdAt || '');
-        return !Number.isFinite(last) || now - last < ACTIVE_SESSION_IDLE_MS;
-      }).length;
+      const activeSessions = countActivePcSessions(data.sessions, now);
       const activeTasks = data.tasks.filter((t) => t.status === 'running').length;
       return NextResponse.json({
         success: true,
         activeSessions,
         activeTasks,
         bridge: data.bridgeStatus,
+        serverScreen: summarizeServerScreen(data.sessions, now),
       });
     }
 
@@ -129,6 +126,19 @@ export const POST = tracked('/api/computer-use', async (request: NextRequest) =>
   try {
     const body = await request.json();
     const { action } = body;
+
+    // The server's own screen (scripts/devflow-screen). Not gated on the PC computer-use switch: it never touches the host PC.
+    if (action === 'server.begin') {
+      const session = await beginServerScreenSession(body.agent);
+      return NextResponse.json({ success: true, sessionId: session.id });
+    }
+    if (action === 'server.touch') {
+      const result = await touchServerScreenSession(body.sessionId, body.command);
+      return NextResponse.json({ success: true, ...result });
+    }
+    if (action === 'server.end') {
+      return NextResponse.json({ success: true, closed: await endServerScreenSession(body.sessionId) });
+    }
 
     // Safety gate: bridge.start requires computer-use to be enabled.
     // session.stop is ungated — must work even when CU is disabled so orphaned sessions can be cleaned up.

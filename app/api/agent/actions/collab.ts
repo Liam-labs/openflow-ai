@@ -21,6 +21,7 @@ import {
   deleteChannelMessages,
 } from '@/lib/collab-message-io';
 import { parseAtMentions } from '@/lib/collab-utils';
+import { applyThreadRootRecipients, resolveThreadRoot } from '@/lib/collab-threads';
 import { eventBus } from '@/lib/event-bus';
 import { emitApiEvent } from '@/lib/log-emitter';
 import { ensureChannelProject } from '@/lib/channel-project-bootstrap';
@@ -42,6 +43,7 @@ import type {
 import { appPath } from '@/lib/app-paths';
 import { saveFileToDisk, MAX_FILES_PER_MESSAGE } from '@/app/api/collab/_collab-shared';
 import { PRODUCT_NAME } from '@/lib/brand';
+import { ensureOwnerInChannel } from '@/lib/channel-owner-participant';
 import { selfOrigin } from '@/lib/self-origin';
 
 const CHANNELS_PATH = DataPaths.collabChannels;
@@ -296,6 +298,7 @@ export async function createChannel(
 
     // Auto-add browser user so the human is always a participant
     ensureBrowserUserInChannel(newChannel, data, now);
+    ensureOwnerInChannel(newChannel, data, now);   // the owner's canonical id too (SG-1-PSS7M-0413)
 
     data.channels.push(newChannel);
     await saveChannels(data);
@@ -672,7 +675,7 @@ async function saveMessageAttachments(
 export async function message(
   body: AgentApiRequest,
   _auth: AgentAuthContext
-): Promise<{ messageId: string; sent: boolean; offlineRecipients?: string[]; offlineMentions?: string[]; attachments?: AttachmentReport }> {
+): Promise<{ messageId: string; sent: boolean; threadRootId?: string; offlineRecipients?: string[]; offlineMentions?: string[]; attachments?: AttachmentReport }> {
   const isCrossChannel = body.action === 'collab.cross_channel_message';
   const channelId = isCrossChannel ? body.targetChannelId : body.channelId;
   const participantId = isCrossChannel ? body.sourceParticipantId : body.participantId;
@@ -681,6 +684,7 @@ export async function message(
   const content = body.content;
   const mentions = body.mentions;
   const replyTo = body.replyTo;
+  const threadRootId = body.threadRootId;
   const silent = body.silent === true;
   const isHidden = body.isHidden === true;
 
@@ -753,7 +757,7 @@ export async function message(
       throw new Error(`${isCrossChannel ? 'Source participant' : 'Participant'} not found: ${participantId}`);
     }
 
-    if (!silent && !isCrossChannel) {
+    if (!silent && !isCrossChannel && !threadRootId) {
       const duplicate = await findRecentDuplicate(channel.id, participant.id, content);
       if (duplicate) {
         prepareDurableDelivery(participant.id, duplicate, channel);
@@ -781,6 +785,7 @@ export async function message(
 
     // Enrich replyTo if message ID provided
     let enrichedReplyTo: CollabMessage['replyTo'] = undefined;
+    let replyToTarget: CollabMessage | undefined = undefined;
     if (typeof replyTo === 'string') {
       let originalMessage = await findMessage(channelId as string, replyTo);
       // A cross-channel reply normally references the incoming message stored
@@ -790,6 +795,7 @@ export async function message(
         originalMessage = await findMessage(sourceChannel!.id, replyTo);
       }
       if (originalMessage) {
+        replyToTarget = originalMessage;
         enrichedReplyTo = {
           id: originalMessage.id,
           from: originalMessage.from,
@@ -798,9 +804,27 @@ export async function message(
       }
     }
 
+    const threadRes = await resolveThreadRoot({
+      channelId: channel.id,
+      sender: participant,
+      rawThreadRootId: threadRootId,
+      replyToMessage: replyToTarget,
+      findInChannel: id => findMessage(channel.id, id),
+    });
+    if (!threadRes.ok) {
+      throw invalidField(threadRes.error);
+    }
+    const resolvedThreadRootId = threadRes.threadRootId;
+
     // Compute recipients and mentions based on @mentions
     const roles = await readRolesData();
     let recipients = computeRecipients(content, participantId as string, channel, roles);
+    recipients = applyThreadRootRecipients(recipients, {
+      sender: participant,
+      rootMessage: threadRes.rootMessage,
+      channel,
+      roles,
+    });
     // Services that know an addressee's participant ID but not their display
     // name (e.g. an email watch alerting the agent that owns it) target it
     // explicitly instead of broadcasting to every agent in the channel.
@@ -812,10 +836,13 @@ export async function message(
     }
     if (isCrossChannel && typeof targetParticipantId === 'string') {
       const explicitTarget = channel.participants.find(p => p.id === targetParticipantId);
-      if (!explicitTarget) {
+      const rosterTarget = !explicitTarget
+        ? channel.roster?.agents.find(a => a.participantId === targetParticipantId)
+        : undefined;
+      if (!explicitTarget && !rosterTarget) {
         throw new Error(`Target participant not found: ${targetParticipantId}`);
       }
-      recipients = [explicitTarget.id];
+      recipients = [explicitTarget?.id ?? rosterTarget!.participantId!];
       const browserUser = channel.participants.find(p => p.type === 'user' && p.id.startsWith('browser-user-'));
       if (browserUser && !recipients.includes(browserUser.id)) recipients.push(browserUser.id);
     }
@@ -869,9 +896,10 @@ export async function message(
     const parsedMentions = parseAtMentions(content, channel.participants, channel.roster?.agents, roles);
     const resolvedMentions = parsedMentions.length > 0 ? parsedMentions : (Array.isArray(mentions) ? mentions : undefined);
 
-    const agentRecipientIds = recipients?.filter(id => channel.participants.some(
-      p => p.id === id && p.type !== 'user'
-    ));
+    const agentRecipientIds = recipients?.filter(id =>
+      channel.participants.some(p => p.id === id && p.type !== 'user')
+      || Boolean(channel.roster?.agents.some(a => a.participantId === id))
+    );
     const recipientId = agentRecipientIds?.length === 1 ? agentRecipientIds[0] : undefined;
     const deliveredContent = isCrossChannel
       ? buildCrossChannelPrompt({
@@ -929,6 +957,7 @@ export async function message(
       mentions: resolvedMentions,
       recipients,  // undefined = broadcast, array = targeted delivery
       replyTo: enrichedReplyTo,
+      ...(resolvedThreadRootId && { threadRootId: resolvedThreadRootId }),
       images: processedImages,
       metadata: {
         deliveryMode,
@@ -948,7 +977,8 @@ export async function message(
             senderProjectPath: participant.projectPath,
             targetParticipantId: recipientId,
             targetParticipantName: recipientId
-              ? channel.participants.find(p => p.id === recipientId)?.name
+              ? (channel.participants.find(p => p.id === recipientId)?.name
+                ?? channel.roster?.agents.find(a => a.participantId === recipientId)?.name)
               : undefined,
             replyTargetParticipantId: participant.id,
           },
@@ -1020,6 +1050,7 @@ export async function message(
 
     return {
       messageId,
+      ...(newMessage.threadRootId && { threadRootId: newMessage.threadRootId }),
       sent: true,
       ...(offlineRecipients && { offlineRecipients }),
       ...(offlineMentions.length > 0 && { offlineMentions: offlineMentions.map(o => o.name) }),
@@ -1042,10 +1073,24 @@ export async function poll(
   oldestTimestamp?: string;
 }> {
   const channelId = body.channelId;
-  const since = body.since;
+  const since = typeof body.since === 'string' && body.since.trim() ? body.since.trim() : undefined;
+  const until = typeof body.until === 'string' && body.until.trim() ? body.until.trim() : undefined;
+  const before = typeof body.before === 'string' && body.before.trim() ? body.before.trim() : undefined;
+  const sender = typeof body.sender === 'string' && body.sender.trim() ? body.sender.trim() : undefined;
+  const limit = typeof body.limit === 'number' && Number.isFinite(body.limit) ? body.limit : undefined;
+  const oldestFirst = body.oldestFirst === true;
 
   if (!channelId || typeof channelId !== 'string') {
     throw invalidField('channelId is required');
+  }
+  if (since && Number.isNaN(Date.parse(since))) {
+    throw invalidField('since must be a valid ISO timestamp');
+  }
+  if (until && Number.isNaN(Date.parse(until))) {
+    throw invalidField('until must be a valid ISO timestamp');
+  }
+  if (before && Number.isNaN(Date.parse(before))) {
+    throw invalidField('before must be a valid ISO timestamp');
   }
 
   const data = await loadChannelsData();
@@ -1057,9 +1102,14 @@ export async function poll(
 
   const now = new Date().toISOString();
 
-  // Read from per-channel message file, filtered to messages targeted at this participant
+  // Read from message store (Postgres or per-channel file), applying sender/date/recipient filters
   const result = await getMessagesPaginated(channelId as string, {
-    since: typeof since === 'string' ? since : undefined,
+    since,
+    until,
+    before,
+    sender,
+    limit,
+    oldestFirst,
     participantId: typeof body.participantId === 'string' ? body.participantId : undefined,
   });
 

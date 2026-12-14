@@ -51,7 +51,7 @@ import { sendCrossChannelCopy } from './_handlers/cross-channel-copy';
 
 // Import action handlers
 import { handleCreate, handleJoin, handleLeave, handleDelete, handleArchive, handleRestore, handleListArchived, handlePermanentlyDelete, type LeaveCallerKind } from './_handlers/lifecycle';
-import { handleMessage, handleReact, handlePin, handleEdit, handleDeleteMessage, handleRecall } from './_handlers/messaging';
+import { handleMessage, handleReact, handlePin, handleEdit, handleThreadTitle, handleDeleteMessage, handleRecall } from './_handlers/messaging';
 import { handleCreateGroup, handleRenameGroup, handleReorderGroups, handleDeleteGroup, handleMoveChannelToGroup } from './_handlers/groups';
 
 /**
@@ -149,6 +149,8 @@ async function handleGet(request: NextRequest) {
     const { searchParams } = request.nextUrl;
     const channelId = searchParams.get('channelId');
     const since = searchParams.get('since');
+    const until = searchParams.get('until');
+    const sender = searchParams.get('sender');
     const before = searchParams.get('before');
     const participantId = searchParams.get('participantId');
     const limitParam = searchParams.get('limit');
@@ -227,8 +229,8 @@ async function handleGet(request: NextRequest) {
 
     const data = await readData();
 
-    // Poll for new messages (since param)
-    if (channelId && since) {
+    // Poll / filtered search for messages (since, until, or sender param)
+    if (channelId && (since || until || sender)) {
       const channel = data.channels.find(c => c.id === channelId);
       if (!channel) {
         return NextResponse.json<CollabPollResponse>({
@@ -240,7 +242,9 @@ async function handleGet(request: NextRequest) {
       }
 
       const result = await getMessagesPaginated(channelId, {
-        since,
+        since: since || undefined,
+        until: until || undefined,
+        sender: sender || undefined,
         limit,
         participantId: participantId || undefined,
         oldestFirst,
@@ -265,8 +269,10 @@ async function handleGet(request: NextRequest) {
         }
       }
 
-      const allMsgData = await readChannelMessages(channelId);
-      computeUnreadCounts(channel, allMsgData.messages);
+      if (!sender && !until) {
+        const allMsgData = await readChannelMessages(channelId);
+        computeUnreadCounts(channel, allMsgData.messages);
+      }
       computePresenceStatus(channel);
       const responseMessages = messagesForRequester(result.messages, channel, participantId);
 
@@ -484,6 +490,7 @@ async function handlePost(request: NextRequest) {
         case 'react':            return handleReact(data, body, now);
         case 'pin':              return handlePin(data, body, now);
         case 'edit':             return handleEdit(data, body, now);
+        case 'thread_title':     return handleThreadTitle(data, body);
         case 'delete_message':   return handleDeleteMessage(data, body, now);
         case 'leave':            return handleLeave(data, body, now, leaveCaller);
         case 'delete':           return handleDelete(data, body, now);
