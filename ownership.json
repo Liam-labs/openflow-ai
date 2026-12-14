@@ -284,7 +284,7 @@
     },
     {
       "path": "lib/skill-router-jev.ts",
-      "kind": "openflow-only"
+      "kind": "core"
     },
     {
       "path": "lib/tailnet-owner.ts",
