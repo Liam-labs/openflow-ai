@@ -232,6 +232,8 @@ export async function deleteMessage(channelId: string, messageId: string): Promi
 export interface PaginationOptions {
   before?: string;        // ISO timestamp cursor — return messages older than this
   since?: string;         // ISO timestamp — return messages newer than this
+  until?: string;         // ISO timestamp upper bound — return messages at or before this
+  sender?: string;        // Filter by sender name (case-insensitive) or participant ID
   limit?: number;         // Max messages to return (default 50, max 200)
   participantId?: string; // Filter by recipient (targeted delivery)
   oldestFirst?: boolean;  // Polling catch-up: page forward from `since`
@@ -255,37 +257,55 @@ export async function getMessagesPaginated(
   channelId: string,
   options: PaginationOptions = {}
 ): Promise<PaginatedMessages> {
-  const { before, since, limit: rawLimit, participantId, oldestFirst } = options;
+  const { before, since, until, sender, limit: rawLimit, participantId, oldestFirst } = options;
   const limit = Math.min(Math.max(rawLimit || 50, 1), 200);
+  const senderLower = sender?.trim().toLowerCase() || '';
+
+  const matchesFilters = (m: CollabMessage): boolean => {
+    if (participantId && m.recipients && !m.recipients.includes(participantId)) return false;
+    if (senderLower) {
+      const name = (m.from?.name || '').trim().toLowerCase();
+      const id = (m.from?.id || '').trim().toLowerCase();
+      if (name !== senderLower && id !== senderLower) return false;
+    }
+    return true;
+  };
 
   // Read active messages
   const data = await readChannelMessages(channelId);
-  let messages = data.messages;
+  const messages = data.messages.filter(matchesFilters);
 
-  // Apply recipient filtering if participantId provided
-  if (participantId) {
-    messages = messages.filter(m => {
-      if (!m.recipients) return true; // Broadcast
-      return m.recipients.includes(participantId);
+  // Date-range / polling mode: `since` and/or `until`
+  if (since || until) {
+    const sinceDate = since ? new Date(since) : null;
+    const untilDate = until ? new Date(until) : null;
+    let pool = messages;
+    const oldestActiveTs = data.messages.length > 0 ? new Date(data.messages[0].timestamp) : null;
+    if ((sinceDate && (!oldestActiveTs || sinceDate < oldestActiveTs)) || (untilDate && (!oldestActiveTs || untilDate < oldestActiveTs))) {
+      const archived = await loadArchivedMessages(channelId, until || new Date().toISOString());
+      if (archived.length > 0) {
+        const seen = new Set(pool.map(m => m.id));
+        const extra = archived.filter(m => !seen.has(m.id) && matchesFilters(m));
+        if (extra.length > 0) {
+          pool = [...extra, ...pool].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+        }
+      }
+    }
+    const matched = pool.filter(m => {
+      const t = new Date(m.timestamp).getTime();
+      if (sinceDate) {
+        if (untilDate ? t < sinceDate.getTime() : t <= sinceDate.getTime()) return false;
+      }
+      if (untilDate && t > untilDate.getTime()) return false;
+      return true;
     });
-  }
-
-  // Polling mode: return messages newer than `since`
-  if (since) {
-    const sinceDate = new Date(since);
-    // Use > (not >=) — boundary message was already processed by the caller.
-    // >= caused the same message to be returned on every poll, wasting bandwidth.
-    // Client dedup (injected_message_ids) catches edge cases if needed.
-    const newMessages = messages.filter(m => new Date(m.timestamp) > sinceDate);
-    // Apply limit to prevent message floods on catch-up polls.
-    // Return the NEWEST messages (tail of the sorted array) so agents
-    // see the most recent state, not the oldest backlog.
-    const limited = newMessages.length > limit
-      ? (oldestFirst ? newMessages.slice(0, limit) : newMessages.slice(-limit))
-      : newMessages;
+    const limited = matched.length > limit
+      ? (oldestFirst ? matched.slice(0, limit) : matched.slice(-limit))
+      : matched;
     return {
       messages: limited,
-      hasMore: newMessages.length > limit,
+      hasMore: matched.length > limit,
+      oldestTimestamp: limited.length > 0 ? limited[0].timestamp : undefined,
     };
   }
 
