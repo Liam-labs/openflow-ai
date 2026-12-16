@@ -74,7 +74,7 @@ def main():
             slim = {k: payload.get(k) for k in ("model", "effort", "cost", "context_window", "rate_limits", "session_id")}
             f.write((json.dumps({"id": "2", "method": "seat.status", "params": {"seat_id": seat, "status": slim}}) + "\n").encode())
         else:
-            slim = {k: payload.get(k) for k in ("hook_event_name", "tool_name", "tool_input", "message", "notification_type", "prompt_id", "prompt", "permission_mode", "scratchpad_dir", "cwd", "stop_hook_active", "source", "session_id", "agent_id")}
+            slim = {k: payload.get(k) for k in ("hook_event_name", "tool_name", "tool_input", "message", "notification_type", "prompt_id", "prompt", "permission_mode", "scratchpad_dir", "cwd", "stop_hook_active")}
             f.write((json.dumps({"id": "2", "method": "seat.hook", "params": {"seat_id": seat, "event": EVENT, "payload": slim}}) + "\n").encode())
         answer = f.readline()
         if EVENT == "PreToolUse":
@@ -84,10 +84,6 @@ def main():
         elif EVENT == "PermissionRequest":
             if (json.loads(answer or "{}").get("result") or {}).get("allow") is True:
                 print(allow_permission_output())
-        elif EVENT == "PostToolUse":
-            context = (json.loads(answer or "{}").get("result") or {}).get("context")
-            if context:   # messages held while the turn stays open, handed over between tool calls (SG-1-PSS7M-0425)
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": context}}))
         elif EVENT == "Stop":
             block_stop = (json.loads(answer or "{}").get("result") or {}).get("block_stop")
             if block_stop:

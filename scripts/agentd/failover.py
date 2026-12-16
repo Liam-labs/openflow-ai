@@ -15,12 +15,7 @@ import os
 import time
 
 MODES = ("off", "shadow", "on")
-PROVEN_RUNTIMES = ("claude", "codex", "antigravity")
-FALLBACK_TARGETS = {
-    "claude": ("codex",),
-    "codex": ("claude",),
-    "antigravity": ("codex",),           # SG-1-PSS7M-0736: Neon falls back to Codex only, never Claude
-}
+PROVEN_RUNTIMES = ("claude", "codex")    # the only pairs seat.switch can carry a conversation between today (Claude and Codex, both ways)
 MIN_WAIT_S = 600                         # a limit that clears sooner than this is waited out, not worked around
 MAX_DROP = 15                            # intelligence points a fallback may lose against the model that ran out; beyond that the seat holds
 TARGET_CAP = 3                           # seats one outage may send to the same model
@@ -71,13 +66,9 @@ def selector_for(home_model, runtimes, exclude):
     return {"pick": "closest", "to": home_model, "runtime": ",".join(runtimes), "maxDrop": MAX_DROP, "exclude": list(exclude)}
 
 
-def other_runtimes(source_runtime, home_runtime=None):
-    """The runtimes a conversation can move to from `source_runtime`. (The same runtime shares the account that just ran out; Antigravity falls back to Codex only and never hops onward to Claude.)"""
-    targets = list(FALLBACK_TARGETS.get(source_runtime, ()))
-    if home_runtime and home_runtime != source_runtime:
-        allowed = {home_runtime, *FALLBACK_TARGETS.get(home_runtime, ())}
-        targets = [r for r in targets if r in allowed]
-    return targets
+def other_runtimes(source_runtime):
+    """The runtimes a conversation can move to from `source_runtime`: the other proven one. (The same runtime shares the account that just ran out.)"""
+    return [r for r in PROVEN_RUNTIMES if r != source_runtime] if source_runtime in PROVEN_RUNTIMES else []
 
 
 async def _call(fn, *args):
@@ -85,15 +76,13 @@ async def _call(fn, *args):
     return await out if hasattr(out, "__await__") else out
 
 
-async def decide(home_model, source_runtime, select, evidence, tried=(), counts=None, home_runtime=None):
+async def decide(home_model, source_runtime, select, evidence, tried=(), counts=None):
     """What to do about one stopped seat. `select(selector)` is the one lookup, `evidence(runtime)` is the provider's own proof that a runtime has allowance (or None);
     either may be a plain function or a coroutine. Returns {"action": "switch", "target": {...}, "evidence": {...}, "attempts": [...]} or {"action": "hold", "why": "...",
     "attempts": [...]}. A lookup that finds nothing is a hold, never an error: the seat then waits exactly as it does today."""
-    runtimes = other_runtimes(source_runtime, home_runtime=home_runtime)
+    runtimes = other_runtimes(source_runtime)
     if not runtimes:
-        if home_runtime and home_runtime != source_runtime and source_runtime in FALLBACK_TARGETS:
-            return {"action": "hold", "kind": "no_candidate", "why": f"a {home_runtime} seat on {source_runtime} fallback has no other allowed fallback runtime", "attempts": []}
-        return {"action": "hold", "kind": "unsupported", "why": f"a {source_runtime} seat cannot be switched yet: only Claude, Codex and Antigravity (to Codex) today", "attempts": []}
+        return {"action": "hold", "kind": "unsupported", "why": f"a {source_runtime} seat cannot be switched yet: only between Claude and Codex today", "attempts": []}
     counts = counts or {}
     excluded, attempts = list(tried), []
     for _ in range(MAX_TRIES):

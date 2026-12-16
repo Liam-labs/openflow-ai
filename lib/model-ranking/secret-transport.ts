@@ -11,6 +11,8 @@ interface Options {
   helper?: string;
   /** Fixture-only loopback server; the production worker uses the fixed AA endpoint. */
   fixtureEndpoint?: string;
+  /** Fixture-only loopback server for text-to-image rankings. */
+  imageFixtureEndpoint?: string;
 }
 
 /** One launcher invocation per pass. Only the child holds the provider key. */
@@ -23,6 +25,7 @@ export async function openSecretTransport(options: Options = {}) {
   }
   const args = ['model-ranking', '--', '/usr/bin/python3', options.helper ?? appPath('scripts/model-ranking-fetch.py'), '--socket', socketPath];
   if (options.fixtureEndpoint) args.push('--fixture-endpoint', options.fixtureEndpoint);
+  if (options.imageFixtureEndpoint) args.push('--image-fixture-endpoint', options.imageFixtureEndpoint);
   const child = spawn(/*turbopackIgnore: true*/ options.launcher ?? appPath('scripts/devflow-secret-exec'), args, {
     env, detached: true, stdio: ['ignore', 'pipe', 'ignore'],
   });
@@ -66,12 +69,13 @@ export async function openSecretTransport(options: Options = {}) {
     const request: typeof fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       const page = Number(url.searchParams.get('page'));
-      if (!Number.isInteger(page) || page < 1 || page > 12) throw new Error('invalid AA pagination');
+      if (!Number.isInteger(page) || page < 1 || page > 20) throw new Error('invalid AA pagination');
+      const isImage = url.pathname.includes('text-to-image') || url.searchParams.get('aa_kind') === 'text-to-image';
       const abort = () => socket!.destroy();
       init?.signal?.addEventListener('abort', abort, { once: true });
       try {
         if (init?.signal?.aborted) throw new Error('AA unreachable');
-        socket!.write(JSON.stringify({ page }) + '\n');
+        socket!.write(JSON.stringify(isImage ? { kind: 'text-to-image', page } : { page }) + '\n');
         const line = await responses.next();
         if (line.done) throw new Error('AA unreachable');
         const reply = JSON.parse(line.value) as { status: number; body?: unknown };

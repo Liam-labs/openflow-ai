@@ -37,19 +37,6 @@ def invalid_output_split(text):
 
 
 CONTINUE_TEXT = "Your last reply was cut off by a model error. Please continue where you were."
-ORPHAN_BG_WAKEUP_TEXT = (
-    "A background tool finished while the session manager was reconnecting after a restart, "
-    "and the previous turn closed with NO_REPLY before you could act on its result. "
-    "Please check the completed tool result and continue where you were (or reply NO_REPLY if nothing further is needed)."
-)
-
-
-def _is_silent_no_reply(text):
-    """True when the closing text is a silent NO_REPLY (bare NO_REPLY or an unaddressed note ending with NO_REPLY)."""
-    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
-    if not lines or lines[-1] != "NO_REPLY":
-        return False
-    return len(lines) == 1 or not lines[0].startswith("@")
 
 # agy keeps each conversation in its own file, <id>.db, in ~/.gemini/antigravity-cli/conversations. The id the manager recorded when the seat started can stop existing
 # (15 Nov 2026: Zelenka's recorded 3d5d5e62 was gone after a compaction, and her real conversation was 21503106): loading it "worked", and the first message then failed with
@@ -61,76 +48,6 @@ STORE_SCAN_LIMIT = 300                      # the fallback scan's newest files (
 
 def conversation_store(home=None):
     return os.path.join(home or os.path.expanduser("~"), ".gemini", "antigravity-cli", "conversations")
-
-
-def conversation_brain_dir(home=None, store_dir=None):
-    """Directory holding agy's per-conversation brain logs (<id>/.system_generated/logs/transcript.jsonl)."""
-    if store_dir:
-        return os.path.join(os.path.dirname(os.path.normpath(store_dir)), "brain")
-    return os.path.join(home or os.path.expanduser("~"), ".gemini", "antigravity-cli", "brain")
-
-
-def read_antigravity_checkpoint(conversation_id, *, home=None, brain_dir=None, store_dir=None):
-    """Read the latest DONE compaction CHECKPOINT from agy's conversation logs, or None if not compacted.
-    Uses transcript.jsonl to locate the latest CHECKPOINT quickly and upgrades truncated content from
-    transcript_full.jsonl when present."""
-    if not conversation_id or not isinstance(conversation_id, str):
-        return None
-    base = brain_dir or conversation_brain_dir(home=home, store_dir=store_dir)
-    logs_dir = os.path.join(base, conversation_id, ".system_generated", "logs")
-    compact_path = os.path.join(logs_dir, "transcript.jsonl")
-    full_path = os.path.join(logs_dir, "transcript_full.jsonl")
-    if not os.path.isfile(compact_path):
-        return None
-    latest = None
-    try:
-        with open(compact_path, "r", encoding="utf-8", errors="replace") as f:
-            for line_no, line in enumerate(f, 1):
-                if '"CHECKPOINT"' not in line:
-                    continue
-                try:
-                    rec = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(rec, dict):
-                    continue
-                if rec.get("type") == "CHECKPOINT" and rec.get("status") == "DONE":
-                    content = rec.get("content")
-                    if isinstance(content, str) and content.strip():
-                        latest = (line_no, rec)
-    except OSError:
-        return None
-    if latest is None:
-        return None
-    line_no, rec = latest
-    content = rec["content"]
-    step_index = rec.get("step_index")
-    truncated = rec.get("truncated_fields") or []
-    if "content" in truncated and os.path.isfile(full_path):
-        try:
-            with open(full_path, "r", encoding="utf-8", errors="replace") as f:
-                for full_line_no, line in enumerate(f, 1):
-                    if full_line_no == line_no or (step_index is not None and '"CHECKPOINT"' in line):
-                        try:
-                            full_rec = json.loads(line)
-                        except ValueError:
-                            continue
-                        if not isinstance(full_rec, dict):
-                            continue
-                        if full_rec.get("type") == "CHECKPOINT" and full_rec.get("status") == "DONE":
-                            if step_index is None or full_rec.get("step_index") == step_index:
-                                full_content = full_rec.get("content")
-                                if isinstance(full_content, str) and full_content.strip():
-                                    content = full_content
-                                    if full_line_no == line_no:
-                                        break
-        except OSError:
-            pass
-    return {
-        "step_index": int(step_index) if isinstance(step_index, int) else line_no,
-        "created_at": rec.get("created_at"),
-        "content": content,
-    }
 
 
 def conversation_workspace(db_path):
@@ -364,8 +281,7 @@ class AntigravityAdapter(GrokAdapter):
         for rid in list(self._orphan_prompts):
             if rid in completed:
                 self._orphan_prompt_ended(completed[rid])
-        wakeup_task = getattr(self, "_orphan_wakeup_task", None)
-        return bool(self._orphan_prompts) or bool(self.running) or bool(wakeup_task is not None and not wakeup_task.done())
+        return bool(self._orphan_prompts)
 
     def _orphan_prompt_ended(self, params):
         rid = params.get("requestId")
@@ -383,6 +299,7 @@ class AntigravityAdapter(GrokAdapter):
         self.running -= 1
         if self.running:
             return
+        self._context_turn_end()
         self._stream_end()
         # Authoritative full turn text from stdio_bridge (or sidecar fallback) ensures no pre-restart prefix is lost.
         bridge_full = params.get("turnText") if isinstance(params.get("turnText"), str) else ""
@@ -396,29 +313,6 @@ class AntigravityAdapter(GrokAdapter):
                 if len(merged) > len(current):
                     self.tr.text = [merged]
         self._clear_partial()
-        final_text = "".join(self.tr.text)
-        tool_completed = getattr(self, "_orphan_tool_completed", False)
-        self._orphan_tool_completed = False
-        if (
-            not self.closed
-            and not params.get("error")
-            and tool_completed
-            and _is_silent_no_reply(final_text)
-            and not getattr(self, "_orphan_wakeup_sent", False)
-        ):
-            try:
-                loop = asyncio.get_running_loop()
-            except RuntimeError:
-                loop = None
-            if loop is not None:
-                # 6 Dec 2026 (SG-1-PSS7M-0314): an adopted turn whose background tool finished while agentd
-                # restarted closed with the pre-restart NO_REPLY without waking the model to act on the result.
-                # Keep the turn open (suppress the stale NO_REPLY turn_completed) and send one follow-up wakeup prompt.
-                self._orphan_wakeup_sent = True
-                self.tr.text = []
-                self._orphan_wakeup_task = loop.create_task(self._prompt(ORPHAN_BG_WAKEUP_TEXT, _retry=True))
-                return
-        self._context_turn_end()
         # This is an actual session/prompt response from the surviving process,
         # not a fabricated work/goal-completion event.
         result = params.get("result") or {}
@@ -440,25 +334,6 @@ class AntigravityAdapter(GrokAdapter):
             return None
         store = self.conversation_store_dir or conversation_store(self.conversation_store_home)
         return store if (os.path.isdir(store) and os.access(store, os.R_OK | os.X_OK)) else None
-
-    def _conversation_db_mb(self, session_id):
-        store = self._store()
-        if not store or not session_id:
-            return 0.0
-        try:
-            return os.path.getsize(os.path.join(store, f"{session_id}.db")) / (1024.0 * 1024.0)
-        except OSError:
-            return 0.0
-
-    def _load_timeout_s(self, session_id):
-        """Scale session/load RPC timeout from the SQLite conversation file size (60s base + 0.5s/MB, capped at 300s)."""
-        mb = self._conversation_db_mb(session_id)
-        return min(300.0, max(60.0, 60.0 + mb * 0.5))
-
-    def _load_quiet_cap_s(self, session_id):
-        """Scale post-load replay drain window from the SQLite conversation file size (20s base + 0.3s/MB, capped at 180s)."""
-        mb = self._conversation_db_mb(session_id)
-        return min(180.0, max(20.0, 20.0 + mb * 0.3))
 
     bound = False                    # B12: the conversation id was named by the caller. Only that conversation will do: no lookup by folder, no new one
 
@@ -555,9 +430,6 @@ class AntigravityAdapter(GrokAdapter):
     mcp_override = None             # a service seat's tool servers, given to the seat at start instead of read from the folder's `.mcp.json` (they carry a token, so they are never written down)
     service_tool_prefix = None      # a service seat: only a call to a tool whose name starts with one of these is allowed (("mcp_voice_",)); every other request for permission is refused
 
-    # agy keeps what an earlier start gave it: the same text is stored once, but changed text is added after the old one (proved on the real program, 12 Dec 2026, SG-1-PSS7M-0719).
-    LATEST_GUIDANCE = "If startup guidance appears more than once in these instructions, only the LAST copy is current. Ignore the earlier copies.\n\n"
-
     @staticmethod
     def workspace_bootstrap(cwd, *, portable=False):
         return load_bootstrap(cwd, required=os.path.isdir(os.path.join(cwd, ".claude", "rules")),
@@ -579,30 +451,22 @@ class AntigravityAdapter(GrokAdapter):
         if self.mcp_override is None:  # service clients keep exactly their own prompt and tools
             context = self.workspace_bootstrap(config_cwd, portable=bool(self.history_server))
             if context.text:
-                append = self.LATEST_GUIDANCE + context.text + ("\n\n" + append if append else "")
+                append = context.text + ("\n\n" + append if append else "")
                 self.bootstrap_info = {"files": list(context.files), "sha256": context.digest, "bytes": len(context.text.encode("utf-8"))}
         if append:
             p["_meta"] = {"antigravity": {"systemPrompt": {"append": append}}}
         return p
 
     async def _permission(self, msg):
-        """A service seat has no hooks to gate it and does not run with auto-approve: it may call only the tools it was given (eager `mcp_<server>_<tool>`, kind "other", or agy 1.5.30+ lazy `call_mcp_tool` whose ServerName matches an allowed prefix). A shell, file or browser request is refused. Any other seat takes the Grok path."""
+        """A service seat has no hooks to gate it and does not run with auto-approve: it may call only the tools it was given (the name agy shows for an MCP tool is
+        `mcp_<server>_<tool>`, kind "other"). A shell, file or browser request is refused. Any other seat takes the Grok path."""
         if self.service_tool_prefix is None:
             return await super()._permission(msg)
         params = msg.get("params") or {}
         call = params.get("toolCall") or {}
         name = str(call.get("name") or call.get("title") or "")
-        kind = str(call.get("kind") or "other")
         prefixes = (self.service_tool_prefix,) if isinstance(self.service_tool_prefix, str) else tuple(self.service_tool_prefix)
-        ok = kind == "other" and any(name.startswith(x) and len(name) > len(x) for x in prefixes)
-        if not ok and name == "call_mcp_tool" and kind in ("execute", "other"):
-            raw_args = call.get("args")
-            tool_args = raw_args if isinstance(raw_args, dict) and raw_args else call.get("rawInput")
-            if isinstance(tool_args, dict):
-                server = tool_args.get("ServerName")
-                tool = tool_args.get("ToolName")
-                if isinstance(server, str) and server and isinstance(tool, str) and tool.strip():
-                    ok = f"mcp_{server}_" in prefixes
+        ok = str(call.get("kind") or "other") == "other" and any(name.startswith(x) and len(name) > len(x) for x in prefixes)
         opts = params.get("options") or []
         pick = next((o for o in opts if str(o.get("kind", "")).startswith("allow" if ok else "reject")), None)
         result = {"outcome": {"outcome": "selected", "optionId": pick["optionId"]}} if pick else {"outcome": {"outcome": "cancelled"}}
@@ -619,9 +483,6 @@ class AntigravityAdapter(GrokAdapter):
     BG_TURN_FLUSH_DELAY = 2.0       # seconds of quiet after agent_message_chunk while an open background tool holds session/prompt open
     _bg_flush = None
     _bg_flushed = False
-    _orphan_tool_completed = False
-    _orphan_wakeup_sent = False
-    _orphan_wakeup_task = None
 
     def _open_tools_set(self):
         tools = getattr(self, "_open_tools", None)
@@ -685,9 +546,6 @@ class AntigravityAdapter(GrokAdapter):
                 tid = up.get("toolCallId")
                 if tid:
                     self._open_tools_set().discard(tid)
-                sid = (msg.get("params") or {}).get("sessionId")
-                if not self.thread_id or sid in (None, self.thread_id):
-                    self._orphan_tool_completed = True
             return
         if kind == "agent_thought_chunk":
             self._cancel_bg_flush()
@@ -756,7 +614,6 @@ class AntigravityAdapter(GrokAdapter):
         self._cancel_unprompted_flush()
         self._cancel_bg_flush()
         self._bg_flushed = False
-        self._orphan_tool_completed = False
         if not _retry:
             self._retried = False                            # a new prompt from outside starts a fresh turn: its one retry is unspent
         self.running += 1

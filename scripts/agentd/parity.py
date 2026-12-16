@@ -179,7 +179,7 @@ class GrokRuntime(Runtime):
 
     def __init__(self, *a):
         super().__init__(*a)
-        key = open(os.path.expanduser("~/.config/devflow/xai-api-key")).read().strip()
+        key = subprocess.run(["bash", "-c", "source ~/.secrets; printenv GROK_API_KEY"], capture_output=True, text=True).stdout.strip()
         self.env = {**os.environ, "XAI_API_KEY": key}
         self.env.pop("GROK_API_KEY", None)
 

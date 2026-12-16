@@ -43,19 +43,6 @@ class CodexErrorTests(unittest.TestCase):
     def test_the_text_is_kept_for_the_message(self):
         self.assertIn("Missing bearer", error_records({"message": "401 Unauthorized: Missing bearer"})[0]["message"]["content"][0]["text"])
 
-    def test_codex_0_174_0_spend_limit_and_overloaded_variants(self):
-        from agentd.unavailable import classify_claude_error
-
-        for variant in ("apiKeySpendLimitExceeded", "projectSpendLimitExceeded", "organizationSpendLimitExceeded"):
-            with self.subTest(variant=variant):
-                rec = error_records({"message": "You hit your spend cap set in your workspace.", "codexErrorInfo": variant})[0]
-                self.assertEqual(rec["error"], "billing_error")
-                self.assertEqual(classify_claude_error(rec, now=0)["reason"], "credit")
-
-        overloaded = error_records({"message": "Server overloaded", "codexErrorInfo": "serverOverloaded"})[0]
-        self.assertEqual(overloaded["error"], "overloaded")
-        self.assertEqual(classify_claude_error(overloaded, now=0)["reason"], "rate_limit")
-
 
 
 class CodexRecordTests(unittest.TestCase):

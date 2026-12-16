@@ -96,6 +96,8 @@ export function recordRunningConversation(agent: AgentRosterEntry, id: string, s
 
 export interface ConversationCheck { exists?: boolean; held_by?: { agent?: string; seat_id?: string } }
 
+const TRANSIENT_CHECK_ERROR = /did not answer agentd-call in time|command expired before execution/i;
+
 /**
  * The wake proof for an Antigravity seat: the conversation exists in agy's store on the machine that runs the seat (the manager's own answer, from the same
  * store its bound start reads), and no other agent's seat holds it. `ask` is the manager call `conversation.check`.
@@ -104,11 +106,18 @@ export async function proveAntigravity(
   agent: Pick<AgentRosterEntry, 'name' | 'agentType' | 'nativeConversations' | 'lastClaudeSessionId'>,
   ask: (id: string) => Promise<{ ok: true; result?: ConversationCheck } | { ok: false; error?: string }>,
   authoritativeId?: string | null,
+  retryDelayMs = 2000,
 ): Promise<{ ok: true; sessionId: string } | { ok: false; reason: string }> {
   const id = (authoritativeId || recordedConversation(agent, 'antigravity')?.id || '').toLowerCase();
   if (!id) return { ok: false, reason: noConversationReason(agent) };
   if (!ANTIGRAVITY_ID.test(id)) return { ok: false, reason: `the recorded Antigravity conversation id (${id.slice(0, 8)}) is not valid` };
-  const r = await ask(id);
+  let r = await ask(id);
+  // SG-1-PSS7M-0786: conversation.check is read-only and idempotent; retry once on transient
+  // hostd/agentd relay timeouts (e.g. WSL boot / seat recovery) before failing the wake.
+  if (!r.ok && TRANSIENT_CHECK_ERROR.test(r.error ?? '')) {
+    if (retryDelayMs > 0) await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+    r = await ask(id);
+  }
   if (!r.ok) return { ok: false, reason: `the session manager could not check the Antigravity conversation: ${r.error || 'no answer'}` };
   if (r.result?.exists !== true) return { ok: false, reason: `the Antigravity conversation ${id.slice(0, 8)} is not in agy's store on the machine that runs the seat` };
   const holder = r.result.held_by?.agent;
