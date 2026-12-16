@@ -362,11 +362,19 @@ def claude_login_expiry():
 
 
 def grok_key():
-    """The xAI API key Grok uses: XAI_API_KEY or GROK_API_KEY from the environment. The value is only ever sent to xAI, never printed or stored."""
+    """The xAI API key Grok uses: XAI_API_KEY or GROK_API_KEY from the environment, else that line in ~/.secrets. The value is only ever sent to xAI, never printed or stored."""
     for name in ("XAI_API_KEY", "GROK_API_KEY"):
         key = os.environ.get(name, "").strip()
         if key:
             return key
+    try:
+        with open(os.path.join(HOME, ".secrets")) as f:
+            for line in f:
+                m = re.match(r"\s*(?:export\s+)?(?:XAI|GROK)_API_KEY\s*=\s*(.*)$", line.rstrip("\n"))
+                if m:
+                    return m.group(1).strip().strip("'\"")
+    except OSError:
+        pass
     return ""
 
 

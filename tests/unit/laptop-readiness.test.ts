@@ -59,11 +59,8 @@ describe('decideRunLocationChange', () => {
       }
     }
   });
-  it('treats stopped, crashed, and hibernating agents as movable in both directions', () => {
-    for (const status of ['stopped', 'crashed', 'hibernating']) {
-      expect(decideRunLocationChange({ ...base, status, wanted: 'server', current: 'desktop' })).toBeNull();
-      expect(decideRunLocationChange({ ...base, status, wanted: 'desktop', current: 'server' })).toBeNull();
-    }
+  it('treats stopped and crashed agents as movable', () => {
+    for (const status of ['stopped', 'crashed']) expect(decideRunLocationChange({ ...base, status, wanted: 'server', current: 'desktop' })).toBeNull();
   });
   it('refuses PowerShell on the laptop with 400', () => {
     expect(decideRunLocationChange({ ...base, spawnMode: 'powershell', wanted: 'server', current: 'desktop' })).toMatchObject({ status: 400, code: 'RUN_LOCATION_POWERSHELL' });

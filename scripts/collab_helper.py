@@ -884,14 +884,17 @@ def _agent_api_call(data: dict, timeout: int = 10) -> dict:
         or os.environ.get('DEVFLOW_FULL_ACCESS_TOKEN', '').strip()
     )
     if not token:
-        tok_path = os.environ.get("AGENTD_DEVFLOW_TOKEN_FILE") or os.path.expanduser("~/.config/devflow/agentd-api-token")
-        try:
-            st = os.stat(tok_path)
-            if st.st_uid == os.getuid() and not (st.st_mode & 0o077):
-                with open(tok_path, "r", encoding="utf-8") as f:
-                    token = f.read().strip()
-        except OSError:
-            pass
+        secrets_path = os.path.expanduser("~/.secrets")
+        if os.path.isfile(secrets_path):
+            try:
+                with open(secrets_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        m = re.match(r'^\s*(?:export\s+)?DEVFLOW_API_TOKEN=["\']?([^"\'\s]+)["\']?', line)
+                        if m:
+                            token = m.group(1)
+                            break
+            except Exception:
+                pass
     if not token:
         raise RuntimeError(
             "DEVFLOW_API_TOKEN is unavailable; refusing an unsafe local-channel "

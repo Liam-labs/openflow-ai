@@ -86,24 +86,18 @@ _TRY_AT = re.compile(r"try again at\s+([^.\n]{3,40})", re.I)
 # agy 1.5.16 stopped printing a countdown and now prints an absolute time ("model gemini-4-neon is out of quota until
 # 2026-11-22T00:00:00Z"). Without this the sentence told a person the limit was used up and never when it comes back.
 _RESET_UNTIL = re.compile(r"\b(?:out of quota|quota exhausted|available)\s+until\s+(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)", re.I)
-# agy 1.5.30: "You've reached your weekly quota limit. Resets ..." and "Quota limit reached" (probe 12 Dec 2026, SG-1-PSS7M-0636).
-_RUNTIME_LIMIT = re.compile(r"hit your usage limit|usage_limit_exceeded|quota reached|quota limit reached|reached your (?:[\w-]+ ){0,4}quota limit|quota (?:is )?exceeded|quota_exhausted|out of quota|exhausted your (?:quota|capacity)|usage limit", re.I)
-# codex-cli 0.174.0 added workspace "spend cap" and "workspace credit limit" messages (probe 7 Dec 2026, SG-1-PSS7M-0363).
-# agy 1.5.30: "Your AI credits balance is too low to continue.", "Out of AI credits" and "out of prepaid AI credits" (probe 12 Dec 2026, SG-1-PSS7M-0636).
-_RUNTIME_CREDIT = re.compile(r"purchase more credits|out of (?:prepaid )?(?:AI )?credits|no credits|insufficient (?:credit|balance|funds)|prepaid balance is insufficient|prepaid wallet is empty|credits? balance|credit limit|spend(?:ing)? (?:limit|cap)|exceed(?:s|ed)? your available credits|available credits", re.I)
+_RUNTIME_LIMIT = re.compile(r"hit your usage limit|usage_limit_exceeded|quota reached|quota (?:is )?exceeded|quota_exhausted|out of quota|exhausted your (?:quota|capacity)|usage limit", re.I)
+_RUNTIME_CREDIT = re.compile(r"purchase more credits|out of credits|no credits|insufficient (?:credit|balance|funds)|prepaid balance is insufficient|prepaid wallet is empty|credit balance|spend(?:ing)? limit|exceed(?:s|ed)? your available credits|available credits", re.I)
 _GROK_BUILD_CREDIT = re.compile(r"\bGrok Build usage balance exhausted\b", re.I)
-_RUNTIME_RATE = re.compile(r"experiencing high traffic|rate_limit_exceeded|rate limit|too many requests|server_overloaded|overloaded|\b429\b|RESOURCE_EXHAUSTED|MODEL_CAPACITY_EXHAUSTED|PREFILL_QUEUE_OVERLOADED", re.I)
+_RUNTIME_RATE = re.compile(r"rate_limit_exceeded|rate limit|too many requests|server_overloaded|overloaded|\b429\b|RESOURCE_EXHAUSTED|MODEL_CAPACITY_EXHAUSTED|PREFILL_QUEUE_OVERLOADED", re.I)
 _CAPACITY_EXHAUSTED = re.compile(r"MODEL_CAPACITY_EXHAUSTED|PREFILL_QUEUE_OVERLOADED|overloaded prefill queue", re.I)
 CAPACITY_RETRY_S = 60                              # temporary model capacity congestion clears shortly; retry in a minute
-_AGY_TRANSIENT_404 = re.compile(r"NOT_FOUND\s*\(code 404\):\s*Requested entity was not found", re.I)
-AGY_TRANSIENT_404_RETRY_S = 30                     # transient upstream Gemini/Antigravity entity 404 mid-session (incident #332 / SG-1-PSS7M-0760)
 _RUNTIME_LOGIN = re.compile(r"sign in again|log ?in again|signed in to another account|refresh token was rejected|not logged in|not signed in|"
                             r"UNAUTHENTICATED|unauthorized|\b401\b|incorrect api key|invalid api key|api key (?:is )?(?:missing|invalid|not set)|XAI_API_KEY|authentication required|"
                             # agy 1.5.16 says both of these where 1.5.14 said "Authentication required" (probe 24 Nov 2026);
                             # agy 1.5.23 --print also emits "error: authentication failed or timed out" (probe 3 Dec 2026);
                             # agy 1.5.25 added "Error: shared CLI server is not authenticated (...)" (probe 5 Dec 2026).
-                            # agy 1.5.30 says "Authentication expired. Please log back in." mid-session (probe 12 Dec 2026, SG-1-PSS7M-0636).
-                            r"authentication expired|log back in|not logged into|sign-in failed|authentication failed|not authenticated", re.I)
+                            r"not logged into|sign-in failed|authentication failed|not authenticated", re.I)
 _KEY_RUNTIMES = ("grok", "deepseek")        # these sign in with an API key, so there is no sign-in button, only a key to fix
 
 
@@ -153,10 +147,6 @@ def classify_runtime_text(runtime, text, credential_id=None, now=None):
         out["reason"] = "rate_limit"
         if not out.get("resets_at") and _CAPACITY_EXHAUSTED.search(text):
             out["resets_at"] = _iso((time.time() if now is None else now) + CAPACITY_RETRY_S)
-    elif runtime == "antigravity" and _AGY_TRANSIENT_404.search(text):
-        out["reason"] = "rate_limit"
-        if not out.get("resets_at"):
-            out["resets_at"] = _iso((time.time() if now is None else now) + AGY_TRANSIENT_404_RETRY_S)
     if runtime == "antigravity" and "RESOURCE_EXHAUSTED" in text and out["reason"] == "rate_limit" and secs:
         out["reason"] = "usage_limit"                     # agy prints RESOURCE_EXHAUSTED for a used-up quota and always gives the reset time with it
     return out

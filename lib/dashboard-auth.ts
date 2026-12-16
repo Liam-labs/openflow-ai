@@ -269,17 +269,87 @@ export async function clearPassword(): Promise<void> {
   });
 }
 
+export type UnifiedOwnerCheckResult =
+  | { mode: 'fallback_legacy' }
+  | { mode: 'unified'; ok: true }
+  | { mode: 'unified'; ok: false; reason: 'wrong' | 'totp_required' | 'wrong_totp' };
+
+export type UnifiedOwnerVerifier = (password: string, now: number) => Promise<UnifiedOwnerCheckResult>;
+
 export type LoginResult =
   | { ok: true; cookie: string; maxAgeSeconds: number }
-  | { ok: false; reason: 'no_password' | 'wrong' | 'throttled'; retryAfterSeconds?: number };
+  | { ok: false; reason: 'no_password' | 'wrong' | 'totp_required' | 'throttled'; retryAfterSeconds?: number };
 
-export async function login(password: string, ip: string, userAgent: string, now = Date.now()): Promise<LoginResult> {
+export async function login(
+  password: string,
+  ip: string,
+  userAgent: string,
+  now = Date.now(),
+  unifiedVerifier?: UnifiedOwnerVerifier,
+): Promise<LoginResult> {
   const snapshot = await load();
-  if (!snapshot.password) return { ok: false, reason: 'no_password' };
   const gate = loginThrottle(snapshot, ip, now);
   if (!gate.allowed) return { ok: false, reason: 'throttled', retryAfterSeconds: gate.retryAfterSeconds };
 
-  const good = typeof password === 'string' && password.length <= MAX_PASSWORD_LENGTH && (await verifyPasswordHash(password, snapshot.password.hash));
+  // Check unified DevFlow + Nimbus owner credentials first when a Node-runtime verifier is provided.
+  // Falls back safely to legacy scrypt ONLY when unified.mode === 'fallback_legacy' (ENOENT / setup incomplete).
+  // Any runtime/crypto/keyfile error fails closed — never downgrades to legacy 1FA.
+  let good = false;
+  let usedUnified = false;
+  if (unifiedVerifier && typeof password === 'string' && password.length <= MAX_PASSWORD_LENGTH) {
+    let unified: UnifiedOwnerCheckResult;
+    try {
+      unified = await unifiedVerifier(password, now);
+    } catch {
+      return { ok: false, reason: 'wrong' };
+    }
+    if (unified.mode === 'unified') {
+      usedUnified = true;
+      if (!unified.ok && unified.reason === 'totp_required') {
+        return { ok: false, reason: 'totp_required' };
+      }
+      good = unified.ok;
+    }
+  }
+
+  if (!usedUnified) {
+    if (!snapshot.password) return { ok: false, reason: 'no_password' };
+    good = typeof password === 'string' && password.length <= MAX_PASSWORD_LENGTH && (await verifyPasswordHash(password, snapshot.password.hash));
+  }
+
+  return mutate((store) => {
+    if (!good) {
+      const own = store.attempts[ip];
+      store.attempts[ip] = own && now - own.firstAt < LOGIN_WINDOW_MS ? { count: own.count + 1, firstAt: own.firstAt } : { count: 1, firstAt: now };
+      const g = store.globalAttempts;
+      store.globalAttempts = g.firstAt && now - g.firstAt < LOGIN_GLOBAL_WINDOW_MS ? { count: g.count + 1, firstAt: g.firstAt } : { count: 1, firstAt: now };
+      return { ok: false as const, reason: 'wrong' as const };
+    }
+    delete store.attempts[ip];
+    return mintSessionInStore(store, ip, userAgent, now);
+  });
+}
+
+/**
+ * Mint a dashboard session after an out-of-band Node-only owner verification (e.g. WebAuthn passkey).
+ * Shares the same per-IP/global throttle and fails closed if `verifier` throws.
+ */
+export async function loginWithVerifiedOwner(
+  ip: string,
+  userAgent: string,
+  verifier: (now: number) => Promise<boolean>,
+  now = Date.now(),
+): Promise<LoginResult> {
+  const snapshot = await load();
+  const gate = loginThrottle(snapshot, ip, now);
+  if (!gate.allowed) return { ok: false, reason: 'throttled', retryAfterSeconds: gate.retryAfterSeconds };
+
+  let good = false;
+  try {
+    good = await verifier(now);
+  } catch {
+    return { ok: false, reason: 'wrong' };
+  }
 
   return mutate((store) => {
     if (!good) {

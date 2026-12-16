@@ -1,9 +1,11 @@
 ---
 name: skills-skill
 description: >
-  Create, update, review or test a DevFlow skill: structure, trigger
-  descriptions, progressive disclosure and deployment. Also for diagnosing a
-  skill that does not trigger.
+  Creates, updates, reviews and tests DevFlow agent skills. Covers skill structure,
+  discovery descriptions, progressive disclosure, workflow design and deployment.
+  Applies when an agent authors a skill, improves an existing SKILL.md, captures a
+  reusable workflow or diagnoses skill triggering. Does not apply merely because
+  an agent is using another skill to complete ordinary work.
 ---
 
 # Building DevFlow Skills
