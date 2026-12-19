@@ -20,7 +20,7 @@ import {
   updateMessage,
   deleteChannelMessages,
 } from '@/lib/collab-message-io';
-import { parseAtMentions } from '@/lib/collab-utils';
+import { knownTargetParticipantIds, parseAtMentions } from '@/lib/collab-utils';
 import { applyThreadRootRecipients, resolveThreadRoot } from '@/lib/collab-threads';
 import { eventBus } from '@/lib/event-bus';
 import { emitApiEvent } from '@/lib/log-emitter';
@@ -829,9 +829,7 @@ export async function message(
     // name (e.g. an email watch alerting the agent that owns it) target it
     // explicitly instead of broadcasting to every agent in the channel.
     if (!isCrossChannel && Array.isArray(body.targetParticipantIds)) {
-      const explicit = (body.targetParticipantIds as unknown[]).filter(
-        (id): id is string => typeof id === 'string' && channel.participants.some(p => p.id === id),
-      );
+      const explicit = knownTargetParticipantIds(body.targetParticipantIds as unknown[], channel);
       if (explicit.length > 0) recipients = [...new Set([...(recipients ?? []), ...explicit])];
     }
     if (isCrossChannel && typeof targetParticipantId === 'string') {

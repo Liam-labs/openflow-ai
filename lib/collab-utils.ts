@@ -303,3 +303,20 @@ export function parseAtMentions(
 
   return Array.from(mentionedIds);
 }
+
+/**
+ * Explicit addressees of a service message (an email watch alerting its owner).
+ * An id counts when the channel knows it: a joined participant, or a roster
+ * agent. A stopped agent leaves `participants` but stays in `roster.agents`,
+ * so checking participants alone dropped its alert and woke nobody (0906).
+ * Unknown ids are ignored.
+ */
+export function knownTargetParticipantIds(
+  ids: readonly unknown[],
+  channel: { participants: ReadonlyArray<{ id: string }>; roster?: { agents: ReadonlyArray<{ participantId?: string | null }> } },
+): string[] {
+  const known = (id: string) =>
+    channel.participants.some(p => p.id === id)
+    || Boolean(channel.roster?.agents.some(a => a.participantId === id));
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string' && known(id)))];
+}
