@@ -6,7 +6,7 @@ import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, KeyRound, Loade
 import { useHarnessAuth } from '@/components/useHarnessAuth';
 import { LoginHints } from '@/components/LoginHints';
 import {
-  announceLoginsChanged, canStartSignIn, credentialTitle, isSignInActive, describeSignInError, formatResetTime, minutesLeft,
+  announceLoginsChanged, canRenew, canStartSignIn, credentialTitle, isSignInActive, describeSignInError, formatResetTime, minutesLeft,
   type SignInSession,
 } from '@/lib/harness-auth';
 
@@ -68,7 +68,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
     if (signIn?.state !== 'done') finishedRef.current = false;
   }, [signIn?.state, onChanged]);
 
-  const start = async () => {
+  const start = async (renew = false) => {
     // Starting a Codex sign-in removes the existing Codex login at once. When we can't tell whether one exists, ask first.
     if (credential?.harness === 'codex' && credential.state === 'unknown'
       && !window.confirm('Signing in to Codex first removes its current login on this machine. Agents already running keep working until they restart. Continue?')) return;
@@ -79,7 +79,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
       await post('/api/system/harness-auth/sign-in/cancel', { signInId: signIn.id });
       setLocalSignIn(null);
     }
-    const result = await post('/api/system/harness-auth/sign-in', { credentialId });
+    const result = await post('/api/system/harness-auth/sign-in', renew ? { credentialId, renew: true } : { credentialId });
     const session = (result.data.signIn as SignInSession | undefined) ?? null;
     if (result.ok || result.data.code === 'SIGN_IN_ACTIVE') {
       if (session) setLocalSignIn(session);
@@ -196,9 +196,19 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
 
               {/* Not while a sign-in is under way: a second start is refused, and the button sat above the steps as if it came first. */}
               {canStartSignIn(credential) && !active && signIn?.state !== 'done' && (
-                <button onClick={start} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
+                <button onClick={() => void start()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} {signIn?.state === 'failed' || signIn?.state === 'expired' ? 'Try again' : 'Sign in'}
                 </button>
+              )}
+
+              {/* A Claude login that works but ends within 3 days: the sign-in runs over it and replaces it only when the page approves. Never Codex. */}
+              {canRenew(credential) && !active && signIn?.state !== 'done' && (
+                <div className="space-y-2">
+                  <p className="text-white/75">This login ends {new Date(credential.loginExpiresAt!).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' })}. Renewing takes about a minute, and the current login keeps working until it is done.</p>
+                  <button onClick={() => void start(true)} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Renew sign-in
+                  </button>
+                </div>
               )}
 
               {signIn && active && (
