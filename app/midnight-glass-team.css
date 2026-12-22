@@ -86,7 +86,6 @@ html[data-theme="light"] .mg-tag--rank[data-rank-tier="bronze"]{
   box-shadow:none;color:var(--text);font-family:var(--font-sans);transition:border-color .2s,box-shadow .2s}
 .mg-agent--indigo{--model:var(--model-indigo)}
 .mg-agent--sky{--model:var(--model-sky)}
-.mg-agent--emerald{--model:#34d399}
 .mg-agent:hover{background:rgba(var(--ink-ch), .05)}
 .mg-agent--ready{}
 .mg-agent--working{}

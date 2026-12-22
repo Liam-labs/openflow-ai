@@ -15,14 +15,14 @@ import { emblemFamily, type EmblemFamily, type EmblemState } from '@/lib/model-e
 type Vars = React.CSSProperties;
 const vars = (v: Record<string, number>) => v as unknown as Vars;
 
-const PATHS: Record<Exclude<EmblemFamily, 'openai' | 'local'>, { href: string; w: number; h: number }> = {
+const PATHS: Record<Exclude<EmblemFamily, 'openai'>, { href: string; w: number; h: number }> = {
   claude: { href: '/icons/platforms/claude.png', w: 20, h: 20 },
   gemini: { href: '/icons/platforms/gemini.png', w: 20, h: 20 },
   deepseek: { href: '/icons/platforms/deepseek.png', w: 20, h: 20 },
   grok: { href: '/icons/platforms/grok.png', w: 20, h: 19.22 },
 };
 
-function Logo({ family }: { family: Exclude<EmblemFamily, 'openai' | 'local'> }) {
+function Logo({ family }: { family: Exclude<EmblemFamily, 'openai'> }) {
   const { href, w, h } = PATHS[family];
   return <image href={href} x={-w / 2} y={-h / 2} width={w} height={h} />;
 }
@@ -30,26 +30,6 @@ function Logo({ family }: { family: Exclude<EmblemFamily, 'openai' | 'local'> })
 // Use the same provider mark as chat, including in the animated states.
 function OpenAIMark() {
   return <path transform="translate(-12 -12) scale(0.833333) translate(2.4 2.4)" d={OPENAI_LOGO_PATH} fill="currentColor" />;
-}
-
-// ---- Local AI: on-device silicon processor die (frame + 4 directional pin-banks + neural core) ----
-const LOCAL_PIN_BANKS = [
-  { d: 'M-2.6-9.5v3.1M2.6-9.5v3.1', dx: 0, dy: -0.75 },   // top
-  { d: 'M9.5-2.6H6.4M9.5 2.6H6.4', dx: 0.75, dy: 0 },     // right
-  { d: 'M-2.6 6.4v3.1M2.6 6.4v3.1', dx: 0, dy: 0.75 },    // bottom
-  { d: 'M-9.5-2.6h3.1M-9.5 2.6h3.1', dx: -0.75, dy: 0 },  // left
-];
-
-function LocalMark() {
-  return (
-    <g fill="none">
-      <rect x="-6.2" y="-6.2" width="12.4" height="12.4" rx="2.6" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.6" />
-      {LOCAL_PIN_BANKS.map((bank, i) => (
-        <path key={i} d={bank.d} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      ))}
-      <path d="M0-3.3 3.3 0 0 3.3-3.3 0Z" fill="currentColor" />
-    </g>
-  );
 }
 
 // ---- Claude: 12 wedges, one per ray (angles measured clockwise from straight up) ----
@@ -129,23 +109,6 @@ function Pieces({ family, uid }: { family: EmblemFamily; uid: string }) {
       <g className="me-openai-orbit" aria-hidden="true"><circle r="10.8" fill="none" stroke="currentColor" strokeWidth="0.65" strokeDasharray="12 56" strokeLinecap="round" /></g>
     </g>;
   }
-  if (family === 'local') {
-    return (
-      <g fill="none">
-        <g className="me-part me-local-die">
-          <rect x="-6.2" y="-6.2" width="12.4" height="12.4" rx="2.6" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.6" />
-        </g>
-        {LOCAL_PIN_BANKS.map((bank, i) => (
-          <g key={i} className="me-part me-local-pin me-drift" style={vars({ '--i': i, '--dx': bank.dx, '--dy': bank.dy })}>
-            <path d={bank.d} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </g>
-        ))}
-        <g className="me-part me-local-core">
-          <path d="M0-3.3 3.3 0 0 3.3-3.3 0Z" fill="currentColor" />
-        </g>
-      </g>
-    );
-  }
   if (family === 'gemini') {
     return (
       <g className="me-turn">
@@ -218,7 +181,7 @@ export function ModelEmblem({
       data-state={state}
     >
       {state === 'idle'
-        ? (family === 'openai' ? <OpenAIMark /> : family === 'local' ? <LocalMark /> : family === 'grok' ? <GrokTile><Logo family="grok" /></GrokTile> : <Logo family={family} />)
+        ? (family === 'openai' ? <OpenAIMark /> : family === 'grok' ? <GrokTile><Logo family="grok" /></GrokTile> : <Logo family={family} />)
         : <Pieces family={family} uid={uid} />}
     </svg>
   );
