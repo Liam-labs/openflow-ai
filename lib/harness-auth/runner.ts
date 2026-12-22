@@ -9,7 +9,7 @@ import { defaultHost, hostCall } from '@/lib/host-executor';
 import type { HostId } from './model';
 
 export type SignInAction = 'probe' | 'start' | 'status' | 'code' | 'cancel' | 'list';
-export interface SignInArgs { harness?: string; id?: string; code?: string }
+export interface SignInArgs { harness?: string; id?: string; code?: string; renew?: boolean }
 export interface Refusal { error: string; code: string }
 
 export class HostOfflineError extends Error {
@@ -30,6 +30,7 @@ function runLocal(action: SignInAction, args: SignInArgs, timeoutMs: number): Pr
   const argv = [script(), action];
   if (args.harness) argv.push('--harness', args.harness);
   if (args.id) argv.push('--id', args.id);
+  if (args.renew === true && action === 'start') argv.push('--renew');
   return new Promise((resolve, reject) => {
     const child = spawn('python3', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';

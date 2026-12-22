@@ -43,6 +43,8 @@ export interface HarnessCredential {
   plan?: string;
   usage?: { percent: number; window: 'session' | 'weekly'; resetsAt: string };
   checkedAt?: string;
+  /** When a working Claude login ends for good. */
+  loginExpiresAt?: string;
   signIn: SignInSession | null;
   /** Optional plain-text guidance (Codex today): which account to use, and one-time setup with its link. */
   /** The email this login last used (kept across sign-outs). */
@@ -105,6 +107,16 @@ export function canStartSignIn(credential: Pick<HarnessCredential, 'state' | 'si
   return !credential.signIn || ['done', 'failed', 'expired'].includes(credential.signIn.state);
 }
 
+/** A Claude login that works can be renewed early from this long before its end (same lead time as scripts/harness_signin.py and the warning card). Codex never: starting its sign-in deletes the saved login. */
+export const RENEW_WINDOW_MS = 3 * 24 * 3_600_000;
+
+export function canRenew(credential: Pick<HarnessCredential, 'harness' | 'state' | 'signIn' | 'loginExpiresAt'>, nowMs: number = Date.now()): boolean {
+  if (credential.harness !== 'claude' || (credential.state !== 'ok' && credential.state !== 'limit_reached') || !credential.loginExpiresAt) return false;
+  if (credential.signIn && !['done', 'failed', 'expired'].includes(credential.signIn.state)) return false;
+  const end = Date.parse(credential.loginExpiresAt);
+  return Number.isFinite(end) && end > nowMs && end - nowMs <= RENEW_WINDOW_MS;
+}
+
 export function isSignInActive(signIn: SignInSession | null | undefined): boolean {
   return !!signIn && ['starting', 'waiting', 'verifying'].includes(signIn.state);
 }
@@ -132,12 +144,13 @@ export function isNotInstalled(credential: Pick<HarnessCredential, 'state' | 'de
   return credential.state === 'unknown' && /not installed/i.test(credential.detail || '');
 }
 
-export type LoginAction = 'sign-in' | 'continue' | 'details' | 'none';
+export type LoginAction = 'sign-in' | 'renew' | 'continue' | 'details' | 'none';
 
 /** What the Logins list offers for a credential. */
 export function loginAction(credential: HarnessCredential): LoginAction {
   if (isSignInActive(credential.signIn)) return 'continue';
   if (isNotInstalled(credential)) return 'none';
+  if (canRenew(credential)) return 'renew';                       // also while at the usage limit: the limit and the end date are separate problems
   if (credential.state === 'limit_reached') return 'details';
   if (credential.state === 'needs_login' || credential.state === 'unknown') return 'sign-in';
   return 'none';
