@@ -36,15 +36,12 @@ function startEventLoopMonitor(): void {
   if (monitorTimer) return; // Already running
 
   let lastCheck = Date.now();
-  let lastCpu = process.cpuUsage();
 
   monitorTimer = setInterval(() => {
     const now = Date.now();
     const elapsed = now - lastCheck;
     const lag = elapsed - CHECK_INTERVAL_MS;
-    const cpuDelta = process.cpuUsage(lastCpu);
     lastCheck = now;
-    lastCpu = process.cpuUsage();
 
     if (lag > WARN_THRESHOLD_MS) {
       const severity: 'critical' | 'high' | 'medium' | 'low' =
@@ -59,9 +56,7 @@ function startEventLoopMonitor(): void {
       lastLogAt = now;
       lastLogRank = rank;
 
-      const cpuUserMs = Math.round(cpuDelta.user / 1000);
-      const cpuSysMs = Math.round(cpuDelta.system / 1000);
-      const message = `Event loop blocked for ${lag}ms (expected ${CHECK_INTERVAL_MS}ms interval, actual ${elapsed}ms, cpu=${cpuUserMs}ms user / ${cpuSysMs}ms sys)`;
+      const message = `Event loop blocked for ${lag}ms (expected ${CHECK_INTERVAL_MS}ms interval, actual ${elapsed}ms)`;
 
       console.warn(`[EventLoopMonitor] ${severity.toUpperCase()}: ${message}`);
 
@@ -75,8 +70,6 @@ function startEventLoopMonitor(): void {
             lagMs: lag,
             elapsedMs: elapsed,
             expectedMs: CHECK_INTERVAL_MS,
-            cpuUserMs,
-            cpuSysMs,
             threshold:
               severity === 'critical' ? CRITICAL_THRESHOLD_MS :
               severity === 'high'     ? HIGH_THRESHOLD_MS :
