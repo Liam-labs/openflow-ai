@@ -35,6 +35,7 @@ export async function submit(body: AgentApiRequest): Promise<unknown> {
       model: body.model,
       engine: body.engine || 'claude',
       ollamaModel: body.ollamaModel,
+      tools: body.tools,
       systemPrompt: body.systemPrompt,
       timeout: body.timeout,
       workingDirectory: body.workingDirectory,
