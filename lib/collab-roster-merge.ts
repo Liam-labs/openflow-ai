@@ -10,11 +10,11 @@
  * (lib/collab-channel-store.ts, the only write path) its changes are replayed
  * onto the current file: only the roster fields it changed, only if nobody else
  * changed those fields meanwhile. An agent whose fields moved is left for the next
- * pass to re-evaluate. Inline messages are not replayed: the store never persists them.
+ * pass to re-evaluate. An agent that went down while away takes its participant's away mark with it. Inline messages are not replayed: the store never persists them.
  */
 
 import { mutateChannels, saveChannels } from './collab-channel-store';
-import type { CollabChannelsData } from './types';
+import type { CollabChannel, CollabChannelsData } from './types';
 
 export interface MonitorMergeReport {
   /** Roster entries whose changes were written. */
@@ -27,6 +27,21 @@ type Fields = Record<string, unknown>;
 
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * The pass found that an away agent is down and took the away mark off its participant too. That lived only in the pass's own copy, so the participant stayed
+ * "away" for good (SG-1-PSS7M-0972). Written only with the agent's own change, and only when nobody else has touched the mark since.
+ */
+function clearAwayParticipant(before: CollabChannel, changed: CollabChannel, fresh: CollabChannel, participantId?: string): void {
+  const find = (channel: CollabChannel) => channel.participants?.find(candidate => candidate.id === participantId);
+  const [was, mine, now] = [find(before), find(changed), find(fresh)];
+  if (!was || !mine || !now) return;
+  const mark = (p: NonNullable<typeof now>) => [p.status, p.awayInChannelId, p.awayInChannelName];
+  if (same(mark(mine), mark(was)) || !same(mark(now), mark(was))) return;
+  now.status = mine.status;
+  now.awayInChannelId = mine.awayInChannelId;
+  now.awayInChannelName = mine.awayInChannelName;
 }
 
 /** Replay the roster changes `changed` made relative to `baseline` onto `fresh`, in place. */
@@ -64,6 +79,7 @@ export function applyMonitorChanges(
       }
       report.applied++;
       touched = true;
+      if (was.status === 'away' && mine.status !== 'away') clearAwayParticipant(before, channel, current, agent.participantId);
     }
 
     if (touched && current.roster) {
