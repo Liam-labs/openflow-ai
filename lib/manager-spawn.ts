@@ -182,6 +182,9 @@ export function seatReadiness(row: { state?: string; start_problem?: string } | 
   return { ready: false, failed: false };
 }
 
+/** What waitForSeatReady says when the time ran out, as opposed to a seat that said why it will not start. */
+export const START_TIMED_OUT = /did not reach its prompt in time$|could not be confirmed$/;
+
 /** Wait (up to `timeoutMs` without progress, or `maxTimeoutMs` overall while loading history) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
 export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; maxTimeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
   const stallMs = opts.timeoutMs ?? 30_000;
@@ -189,7 +192,7 @@ export async function waitForSeatReady(seatId: string, opts: { host?: string | n
   let stallEnd = Date.now() + stallMs;
   let lastProgressAt = 0;
   for (;;) {
-    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; load_progress_at?: number | null; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', {}, { host: opts.host, timeoutMs: 8000 });
+    const r = await agentdCall<{ seats?: Array<{ seat_id: string; state?: string; start_problem?: string; load_progress_at?: number | null; codex?: { thread_id?: string }; session_ref?: string | null }> }>('seat.list', { seat_id: seatId }, { host: opts.host, timeoutMs: 8000 });
     const seat = (r.result?.seats ?? []).find(x => x.seat_id === seatId);
     const status = r.ok ? seatReadiness(seat) : { ready: false, failed: false } as ReturnType<typeof seatReadiness>;
     if (status.ready) { opts.onReady?.(seat!); return null; }
@@ -200,6 +203,9 @@ export async function waitForSeatReady(seatId: string, opts: { host?: string | n
       stallEnd = Math.min(hardEnd, Date.now() + stallMs);
     }
     const now = Date.now();
+    // No answer says nothing about the seat: on a busy PC the checks expired while the seat was already working, and it was stopped (SG-1-PSS7M-1002).
+    if (!r.ok) stallEnd = Math.min(hardEnd, now + stallMs);
+    if (now >= hardEnd && !r.ok) return 'the session manager did not answer, so the start could not be confirmed';
     if (now >= stallEnd || now >= hardEnd) return 'the seat did not reach its prompt in time';
     await new Promise(resolve => setTimeout(resolve, opts.stepMs ?? 1000));
   }
@@ -209,7 +215,7 @@ interface SeatRow { seat_id: string; agent: string; state: string; home_channel?
 
 /** The seats the manager holds that are not ended. An unreachable manager holds none that matter. */
 async function liveSeats(opts: { stateDir?: string; host?: string | null } = {}): Promise<SeatRow[] | null> {
-  const r = await agentdCall<{ seats?: SeatRow[] }>('seat.list', {}, opts);
+  const r = await agentdCall<{ seats?: SeatRow[] }>('seat.list', { live_only: true }, opts);
   if (!r.ok) return null;
   return (r.result?.seats ?? []).filter(s => s.state !== 'ended');
 }
@@ -255,9 +261,9 @@ export function createSeatLivenessChecker(): (
     if (otherHost !== targetHost) {
       const otherSeats = await seatsFor(otherHost);
       if (otherSeats?.some(s => s.seat_id === seatId)) return true;
-      if (seats === null && otherSeats === null) return null;
-      return false;
     }
+    // "Gone" is only the seat's own machine's to say. While the PC's manager restarted, the server's "not here" was read as gone and a second session replaced
+    // a running one (SG-1-PSS7M-1062).
     return seats === null ? null : false;
   };
 }
@@ -281,11 +287,12 @@ export async function interruptManagerSeat(seatId: string, opts: { stateDir?: st
   return null;
 }
 
-export async function stopManagerSeat(seatId: string, opts: { stateDir?: string; host?: string | null; waitMs?: number; onlyIfIdle?: boolean; timeoutMs?: number } = {}): Promise<string | null> {
+export async function stopManagerSeat(seatId: string, opts: { stateDir?: string; host?: string | null; waitMs?: number; onlyIfIdle?: boolean; onlyIfStarting?: boolean; timeoutMs?: number } = {}): Promise<string | null> {
   // `onlyIfIdle` is a sleep (H14 / SG-1-PSS7M-0320): the manager checks the seat is at rest, compacts right before sleep, and refuses with "busy: ..." if it is not, so a message
   // that arrived after DevFlow's own check is never cut off. The seat's leave then says it was a sleep (reason "sleep").
   const callOpts = opts.onlyIfIdle ? { ...opts, timeoutMs: opts.timeoutMs ?? 90_000 } : opts;
-  const stopped = await agentdCall('seat.stop', opts.onlyIfIdle ? { seat_id: seatId, only_if_idle: true } : { seat_id: seatId }, callOpts);
+  // `onlyIfStarting` cleans up a start that failed: the manager refuses with "ready: ..." when the seat did reach its prompt after all.
+  const stopped = await agentdCall('seat.stop', { seat_id: seatId, ...(opts.onlyIfIdle ? { only_if_idle: true } : {}), ...(opts.onlyIfStarting ? { only_if_starting: true } : {}) }, callOpts);
   if (!stopped.ok && !/no such seat|unknown seat|not found/i.test(stopped.error || '')) return stopped.error || 'The session manager could not stop the agent.';
   const deadline = Date.now() + (opts.waitMs ?? 10000);
   for (;;) {

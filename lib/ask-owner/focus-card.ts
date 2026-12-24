@@ -13,8 +13,9 @@ export function focusAskCard(questionId: string, timeoutMs = 30_000): () => void
     const go = () => el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     go();
     timers.push(setTimeout(go, 700), setTimeout(go, 1800));
-    el.style.outline = '2px solid #3b82f6';
-    el.style.outlineOffset = '4px';
+    // Drawn inside the edge: the box round the card hides anything outside it (AC-RWBHA-0002).
+    el.style.outline = '3px solid #3b82f6';
+    el.style.outlineOffset = '-3px';
     el.style.transition = 'outline-color 0.6s';
     timers.push(setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 7000));
   };
