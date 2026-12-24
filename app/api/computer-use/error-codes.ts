@@ -32,6 +32,7 @@ export type ComputerUseErrorCode =
   | 'COMPUTER_USE_BRIDGE_ERROR'
   | 'COMPUTER_USE_BRIDGE_PORT_HELD'
   | 'COMPUTER_USE_GAME_RUNNING'
+  | 'COMPUTER_USE_HUMAN_CONTROL'
   | 'COMPUTER_USE_TIMEOUT'
   // Headless
   | 'COMPUTER_USE_PLAYWRIGHT_MISSING'
@@ -89,6 +90,8 @@ export const ERROR_CODE_HTTP_STATUS: Record<ComputerUseErrorCode, number> = {
   COMPUTER_USE_BRIDGE_PORT_HELD: 503,
   // The game guard refused desktop control on purpose (scripts/game_guard.py): not a fault, retry when the game has closed.
   COMPUTER_USE_GAME_RUNNING: 409,
+  // The Windows bridge saw the person move the mouse or press Esc and stopped on purpose (Skydive P1): not a fault, the agent resumes after the person has been still.
+  COMPUTER_USE_HUMAN_CONTROL: 409,
   COMPUTER_USE_TIMEOUT: 504,
   COMPUTER_USE_PLAYWRIGHT_MISSING: 501,
   COMPUTER_USE_HEADLESS_LAUNCH_FAILED: 500,

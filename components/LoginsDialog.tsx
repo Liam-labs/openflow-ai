@@ -8,7 +8,7 @@ import { HarnessSignInModal } from '@/components/modals/HarnessSignInModal';
 import { LoginHints } from '@/components/LoginHints';
 import { credentialTitle, formatResetTime, loginAction, type HarnessCredential } from '@/lib/harness-auth';
 
-const ACTION_LABEL = { 'sign-in': 'Sign in', continue: 'Continue sign-in', details: 'Details', none: '' } as const;
+const ACTION_LABEL = { 'sign-in': 'Sign in', renew: 'Renew', continue: 'Continue sign-in', details: 'Details', none: '' } as const;
 
 /** Grok works on either a grok.com sign-in or an API key; only the key is described as a key. */
 function isApiKey(credential: HarnessCredential): boolean { return credential.harness === 'grok' && credential.plan === 'API key'; }
