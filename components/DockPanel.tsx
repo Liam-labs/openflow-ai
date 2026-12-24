@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState,
   type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Expand, GripVertical, Maximize2, Minimize2, Shrink, X } from 'lucide-react';
+import { ArrowLeft, Expand, GripVertical, Maximize2, Minimize2, Shrink, X } from 'lucide-react';
 import { dockAt, dockLabels, dockPositionLabels, dockSides, dockStorageKey, measureDock, readDockPreferences,
   type DockArrangement, type DockDivider, type DockId, type DockPreferences, type DockRect, type DockSide, type DockTarget } from './dock-geometry';
 import styles from './DockPanel.module.css';
@@ -364,13 +364,15 @@ export function DockLayout({ channelId, chat, children, open, maximized }: {
   );
 }
 
-export function DockPanel({ id, name, visible, maximized, onMaximize, onClose, controls, icon, children }: {
+export function DockPanel({ id, name, visible, maximized, onMaximize, onClose, onBack, controls, icon, children }: {
   id: string;
   name: DockId;
   visible: boolean;
   maximized: boolean;
   onMaximize: () => void;
   onClose: () => void;
+  /** Shows a "Back to chat" button in place of the title, for a panel that covers the chat. */
+  onBack?: () => void;
   controls?: ReactNode;
   icon?: ReactNode;
   children: ReactNode;
@@ -456,7 +458,12 @@ export function DockPanel({ id, name, visible, maximized, onMaximize, onClose, c
         onPointerUp={dock && !isFullscreen ? dock.drag.finish : undefined}
         onPointerCancel={dock && !isFullscreen ? dock.drag.cancel : undefined}
         onLostPointerCapture={dock && !isFullscreen ? dock.drag.cancel : undefined}>
-        <h2 id={`${id}-title`} title={title}>
+        {onBack && (
+          <button type="button" className={styles.back} data-dock-back="" onClick={() => { if (isFullscreen) exitFullscreen(); onBack(); }}>
+            <ArrowLeft size={17} aria-hidden="true" />Back to chat
+          </button>
+        )}
+        <h2 id={`${id}-title`} title={title} className={onBack ? 'sr-only' : undefined}>
           {dock && !isFullscreen && <GripVertical size={15} className={styles.grip} aria-hidden="true" />}
           {icon}<span>{title}</span>
         </h2>
@@ -476,7 +483,7 @@ export function DockPanel({ id, name, visible, maximized, onMaximize, onClose, c
             aria-pressed={maximized} onClick={() => { if (isFullscreen) exitFullscreen(); onMaximize(); }}>
             {maximized ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}
           </button>
-          <button type="button" aria-label={`Close ${title} panel`} onClick={() => { if (isFullscreen) exitFullscreen(); onClose(); }}><X size={18} aria-hidden="true" /></button>
+          {!onBack && <button type="button" aria-label={`Close ${title} panel`} onClick={() => { if (isFullscreen) exitFullscreen(); onClose(); }}><X size={18} aria-hidden="true" /></button>}
         </div>
       </header>
       <div className={styles.body}>
