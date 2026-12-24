@@ -103,6 +103,15 @@ export function takePendingArtifact(): ArtifactTarget | null {
   return target;
 }
 
+/** The list beside a page (`.rail` in ArtifactPanel.module.css), and the least width at which a page still reads well: about a phone's. */
+const LIST_WIDTH = 272;
+const READABLE_PAGE_WIDTH = 400;
+
+/** Whether a panel this wide has room for the list and a readable page side by side (SG-1-PSS7M-1094). */
+export function pageFitsBesideList(panelWidth: number): boolean {
+  return panelWidth >= LIST_WIDTH + READABLE_PAGE_WIDTH;
+}
+
 /** The versions of an artifact as the picker lists them, oldest first, ending with the current one. */
 export function versionList(a: { version?: number; versions?: Array<{ n: number }> }): number[] {
   const current = a.version ?? 1;

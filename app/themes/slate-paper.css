@@ -55,8 +55,10 @@ html[data-theme="light"] .nb-cap:not(:has(:is([data-a="at"], .nb-grp--pin:not([h
 html[data-theme="light"] .nb-burger { display: inline-grid; }
 html[data-theme="light"] .group :is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"], [title="Add reaction"]) { flex: none; box-sizing: border-box; width: var(--sp-icon-size); height: var(--sp-icon-size); min-width: var(--sp-icon-size); min-height: var(--sp-icon-size); padding: 0; justify-content: center; border-radius: var(--sp-icon-radius); }
 @media (max-width: 767px) { html[data-theme="light"] .group :is([aria-label="Reply to this message"], [aria-label="Copy message"], [aria-label="Emoji reaction"], [aria-label="Pin message"], [title="Add reaction"]) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
-/* Team header: title, count chip and actions on one row */
-html[data-theme="light"] .mg-team .mg-title > div:first-child { display: flex; align-items: center; gap: 8px; }
+/* Team header: title, count chip and actions on one row. In a narrow panel the chip drops under the title, so the actions stay side by side. */
+html[data-theme="light"] .mg-team .mg-title > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+html[data-theme="light"] .mg-team .mg-title > div:last-child { display: flex; flex: none; }
+html[data-theme="light"] .mg-team .mg-title .mg-pill { white-space: nowrap; }
 html[data-theme="light"] .mg-team .mg-title h1 { font-size: 15px; }
 /* Dialog shell and buttons (Paper): white, 22px corners, pill buttons, one blue primary */
 html[data-theme="light"] .sp-dialog { background: var(--d-surface-white); border: 1px solid var(--d-line); border-radius: 22px; padding: 24px; color: var(--d-text-body); box-shadow: 0 24px 60px rgba(23, 24, 26, .18), 0 4px 12px rgba(23, 24, 26, .08); }
