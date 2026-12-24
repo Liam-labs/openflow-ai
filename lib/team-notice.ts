@@ -19,7 +19,7 @@ import type { CollabChannel, CollabChannelsData, CollabMessage } from '@/lib/typ
 
 export const TEAM_NOTICE_MAX_CHARS = 2000;
 
-export interface TeamNoticeInput { channelId: string; text: string; /** Same key, same message: a repeated call does not post twice. */ key?: string; /** Tell this participant instead of the Team Lead. */ toParticipantId?: string; /** Internal task instructions stay in the durable journal but out of normal human chat. */ audience?: 'agent' | 'channel' }
+export interface TeamNoticeInput { channelId: string; text: string; /** Same key, same message: a repeated call does not post twice. */ key?: string; /** Tell this participant instead of the Team Lead. */ toParticipantId?: string; /** Internal task instructions stay in the durable journal but out of normal human chat. */ audience?: 'agent' | 'channel'; /** Also wake the recipient when it is asleep, once per message. Without this a system notice waits until something else wakes it. */ wake?: boolean }
 export type TeamNoticeResult = { ok: true; messageId: string; appended: boolean; lead: string | null; postedAt?: string } | { ok: false; status: number; error: string };
 
 async function escalateMissingRecipient(channel: CollabChannel, text: string, subject: string, key: string, detailReason: Record<string, unknown>): Promise<string | null> {
@@ -40,6 +40,17 @@ async function escalateMissingRecipient(channel: CollabChannel, text: string, su
   return null;
 }
 
+/** Not awaited by the notice: a start can take a while, and the message is already stored and waits for the agent. */
+async function wakeSleepingRecipient(channelId: string, agent: { id: string; name: string }): Promise<void> {
+  try {
+    const { wake } = await import('@/lib/hibernation-runtime');
+    const r = await wake(channelId, agent.id);
+    if (!r.ok && r.code !== 'not-hibernating') console.warn(`[team-notice] could not wake ${agent.name} for a notice: ${r.reason}`);
+  } catch (err) {
+    console.warn(`[team-notice] could not wake ${agent.name} for a notice:`, err instanceof Error ? err.message : err);
+  }
+}
+
 export async function postTeamNotice(input: TeamNoticeInput): Promise<TeamNoticeResult> {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
   if (!text) return { ok: false, status: 400, error: 'text is required' };
@@ -56,7 +67,7 @@ export async function postTeamNotice(input: TeamNoticeInput): Promise<TeamNotice
   if (input.toParticipantId !== undefined) {
     toId = input.toParticipantId;
   } else {
-    const target = selectAskLeadTarget(channel);
+    const target = selectAskLeadTarget(channel, { sleepingLead: input.wake === true });
     if (target.kind === 'riley') {
       const lead = await escalateMissingRecipient(channel, text, 'a driver notice for a channel with no Team Lead', fallbackKey, {
         channelId: channel.id,
@@ -93,6 +104,7 @@ export async function postTeamNotice(input: TeamNoticeInput): Promise<TeamNotice
     await enqueueDurableDeliveries('system', canonical.message, channel);
     eventBus.emitEvent('collab:message', { channelId: channel.id, message: canonical.message });
     deliverMessage('system', canonical.message, channel);
+    if (input.wake && rosterAgent?.status === 'hibernating' && channel.settings?.paused !== true) void wakeSleepingRecipient(channel.id, rosterAgent);
   }
   return { ok: true, messageId: canonical.message.id, appended: canonical.appended, lead: lead.name ?? null, postedAt: canonical.message.timestamp };
 }
