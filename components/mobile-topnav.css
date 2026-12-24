@@ -8,4 +8,8 @@
 .mobile-topnav__tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 6px 2px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: rgba(var(--ink-ch), 0.66); border-bottom: 3px solid transparent; transition: color 160ms, border-color 160ms, background-color 160ms; }
 .mobile-topnav__tab[aria-current='page'] { color: var(--tx-ffffff); border-bottom-color: #3b8cff; background: linear-gradient(180deg, transparent, rgba(var(--glow-ch), 0.14)); }
 .mobile-topnav :focus-visible { outline: 2px solid #a9d0ff; outline-offset: -2px; }
+/* The full-screen menu. Its own class, because the light theme turns any inset-0 + bg-[#0a0a0a] into a see-through modal scrim. */
+.mobile-topnav__menu { background: rgba(10, 10, 10, 0.95); }
+html[data-theme="light"] .mobile-topnav__menu { background: var(--d-surface-white); }
+html[data-theme="light"] .mobile-topnav__menu .bg-blue-500 { background: var(--d-accent); color: var(--d-surface-white); }
 @media (prefers-reduced-motion: reduce) { .mobile-topnav__tab { transition: none; } }
