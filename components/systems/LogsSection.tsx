@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { UnifiedLogEntry, LogSource, LogSeverity } from '@/lib/log-types';
 import { useLogsTail } from '@/lib/hooks/useLogsTail';
+import { useLogsKeyboard } from '@/lib/hooks/useLogsKeyboard';
 import dynamic from 'next/dynamic';
 import { LogsConfigPanel } from './LogsConfigPanel';
 import type { LoggingConfig } from './LogsConfigPanel';
@@ -108,6 +109,7 @@ export function LogsSection() {
   const [verboseMode, setVerboseMode]           = useState(false);
   const [verboseToggling, setVerboseToggling]   = useState(false);
   const [configPanelOpen, setConfigPanelOpen]   = useState(false);
+  const sectionRef      = useRef<HTMLDivElement>(null);
   const toolsMenuRef    = useRef<HTMLDivElement>(null);
   const timePickerRef   = useRef<HTMLDivElement>(null);
   const timeFromInputRef = useRef<HTMLInputElement>(null);
@@ -249,23 +251,19 @@ export function LogsSection() {
   }, []);
 
   // ── Keyboard shortcuts (j/k/Enter/Esc handled inside LogsEntryList) ────────
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const inInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
-      if (inInput) return;
-
-      if (e.key === '1') { e.preventDefault(); setTimePreset('1h');  setAppliedFrom(''); setAppliedTo(''); return; }
-      if (e.key === '6') { e.preventDefault(); setTimePreset('6h');  setAppliedFrom(''); setAppliedTo(''); return; }
-      if (e.key === 'd') { e.preventDefault(); setTimePreset('24h'); setAppliedFrom(''); setAppliedTo(''); return; }
-      if (e.key === 'w') { e.preventDefault(); setTimePreset('7d');  setAppliedFrom(''); setAppliedTo(''); return; }
-      if (e.key === 'g') { e.preventDefault(); handleOpenTimePicker(); return; }
-      if (e.key === '/') { e.preventDefault(); searchInputRef.current?.focus(); return; }
-      if (e.key === 'L') { e.preventDefault(); isLive ? disableLive() : enableLive(); return; }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [isLive, enableLive, disableLive, handleOpenTimePicker]);
+  useLogsKeyboard(sectionRef, e => {
+    const showLast = (preset: TimePreset) => { setTimePreset(preset); setAppliedFrom(''); setAppliedTo(''); };
+    switch (e.key) {
+      case '1': showLast('1h'); return true;
+      case '6': showLast('6h'); return true;
+      case 'd': showLast('24h'); return true;
+      case 'w': showLast('7d'); return true;
+      case 'g': handleOpenTimePicker(); return true;
+      case '/': searchInputRef.current?.focus(); return true;
+      case 'L': if (isLive) disableLive(); else enableLive(); return true;
+      default: return false;
+    }
+  });
 
   // ── Toggle helpers ─────────────────────────────────────────────────────────
   const toggleSource = useCallback((id: LogSource) => {
@@ -345,7 +343,8 @@ export function LogsSection() {
   }, [entries]);
 
   return (
-    <div className={`logs-section${drawerEntry ? ' logs-section--drawer-open' : ''}`}>
+    // tabIndex: a click anywhere in Logs gives it the focus, which its shortcuts need.
+    <div ref={sectionRef} tabIndex={-1} style={{ outline: 'none' }} className={`logs-section${drawerEntry ? ' logs-section--drawer-open' : ''}`}>
       {/* ── Stat pills ───────────────────────────────────────────────────── */}
       <div className="logs-stats">
         <span className="logs-stat-pill logs-stat-pill--total">

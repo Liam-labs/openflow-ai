@@ -74,6 +74,17 @@ export class ChannelDraftAttachments {
     this.changed(channelId);
   }
 
+  /** A send failed: its attachments go back into the draft, before anything added since. */
+  restore(channelId: string, attachments: DraftAttachment[]): void {
+    const current = this.entries.get(channelId);
+    this.entries.set(channelId, {
+      attachments: [...attachments, ...(current?.attachments ?? NONE)],
+      ordinal: Math.max(attachments.length, current?.ordinal ?? 0),
+      savedAt: Date.now(),
+    });
+    this.changed(channelId);
+  }
+
   /** Next "Image N" number for this channel's draft. */
   nextOrdinal(channelId: string): number {
     const current = this.entries.get(channelId);
