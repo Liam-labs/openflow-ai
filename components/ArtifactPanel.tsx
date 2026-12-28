@@ -11,6 +11,7 @@ interface Props {
   maximized: boolean;
   onMaximize: () => void;
   onCollapse: () => void;
+  onBack?: () => void;
   activeKey?: string;
   activeTitle?: string;
   rail?: ReactNode;
@@ -28,6 +29,7 @@ export function ArtifactPanel({
   maximized,
   onMaximize,
   onCollapse,
+  onBack,
   activeKey,
   activeTitle,
   rail,
@@ -83,6 +85,7 @@ export function ArtifactPanel({
       maximized={maximized}
       onMaximize={onMaximize}
       onClose={onCollapse}
+      onBack={onBack}
       controls={controls}
       icon={<PanelsTopLeft size={17} aria-hidden="true" />}
     >

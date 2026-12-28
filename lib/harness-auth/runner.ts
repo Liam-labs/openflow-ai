@@ -9,7 +9,7 @@ import { defaultHost, hostCall } from '@/lib/host-executor';
 import type { HostId } from './model';
 
 export type SignInAction = 'probe' | 'start' | 'status' | 'code' | 'cancel' | 'list';
-export interface SignInArgs { harness?: string; id?: string; code?: string }
+export interface SignInArgs { harness?: string; id?: string; code?: string; renew?: boolean }
 export interface Refusal { error: string; code: string }
 
 export class HostOfflineError extends Error {
@@ -20,7 +20,7 @@ export const isRefusal = (value: unknown): value is Refusal =>
   !!value && typeof value === 'object' && typeof (value as Refusal).error === 'string' && typeof (value as Refusal).code === 'string';
 
 const ID_RE = /^[0-9a-f]{8}$/;
-const HARNESS_RE = /^(claude|codex|antigravity|grok)$/;
+const HARNESS_RE = /^(claude|claude-agent|codex|antigravity|grok)$/;
 const script = () => process.env.DEVFLOW_SIGNIN_SCRIPT || path.join(/*turbopackIgnore: true*/ process.cwd(), 'scripts', 'harness_signin.py');
 
 /** True when the agents' machine is a different one from this server (DEVFLOW_AGENT_HOST is set). */
@@ -30,6 +30,7 @@ function runLocal(action: SignInAction, args: SignInArgs, timeoutMs: number): Pr
   const argv = [script(), action];
   if (args.harness) argv.push('--harness', args.harness);
   if (args.id) argv.push('--id', args.id);
+  if (args.renew === true && action === 'start') argv.push('--renew');
   return new Promise((resolve, reject) => {
     const child = spawn('python3', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
@@ -47,7 +48,7 @@ function runLocal(action: SignInAction, args: SignInArgs, timeoutMs: number): Pr
 }
 
 export async function runSignInTool(host: HostId, action: SignInAction, args: SignInArgs, timeoutMs = 45_000): Promise<unknown> {
-  if (args.harness !== undefined && !HARNESS_RE.test(args.harness)) throw new Error('harness must be claude, codex or antigravity');
+  if (args.harness !== undefined && !HARNESS_RE.test(args.harness)) throw new Error('harness must be claude, claude-agent, codex, antigravity or grok');
   if (args.id !== undefined && !ID_RE.test(args.id)) return { error: 'That sign-in is gone; start again', code: 'NOT_FOUND' } satisfies Refusal;
   const remote = host === 'desktop' ? defaultHost() : null;
   if (remote) {

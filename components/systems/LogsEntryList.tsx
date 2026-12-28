@@ -6,6 +6,7 @@ import React, {
 import { VariableSizeList } from 'react-window';
 import { ChevronRight } from 'lucide-react';
 import type { UnifiedLogEntry, LogSource, LogSeverity } from '@/lib/log-types';
+import { useLogsKeyboard } from '@/lib/hooks/useLogsKeyboard';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -383,48 +384,42 @@ export function LogsEntryList({
   }, []);
 
   // ── Keyboard navigation ────────────────────────────────────────────────────
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-
-      if (e.key === 'j' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        setFocusedIdx(prev => {
-          const pos = entryIndices.indexOf(prev);
-          const next = entryIndices[Math.min(pos + 1, entryIndices.length - 1)] ?? prev;
-          listRef.current?.scrollToItem(next, 'smart');
-          return next;
-        });
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        setFocusedIdx(prev => {
-          const pos = entryIndices.indexOf(prev);
-          const next = entryIndices[Math.max(pos - 1, 0)] ?? prev;
-          listRef.current?.scrollToItem(next, 'smart');
-          return next;
-        });
-      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
-        if (focusedIdx >= 0) {
-          const item = items[focusedIdx];
-          if (item?.type === 'entry') toggleExpand(item.entry.id, focusedIdx);
-        }
-      } else if (e.key === 'Escape' || e.key === 'ArrowLeft') {
-        if (focusedIdx >= 0) {
-          const item = items[focusedIdx];
-          if (item?.type === 'entry') {
-            setExpandedIds(prev => {
-              const next = new Set(prev);
-              next.delete(item.entry.id);
-              return next;
-            });
-          }
+  useLogsKeyboard(containerRef, e => {
+    if (e.key === 'j' || e.key === 'ArrowDown') {
+      setFocusedIdx(prev => {
+        const pos = entryIndices.indexOf(prev);
+        const next = entryIndices[Math.min(pos + 1, entryIndices.length - 1)] ?? prev;
+        listRef.current?.scrollToItem(next, 'smart');
+        return next;
+      });
+      return true;
+    } else if (e.key === 'k' || e.key === 'ArrowUp') {
+      setFocusedIdx(prev => {
+        const pos = entryIndices.indexOf(prev);
+        const next = entryIndices[Math.max(pos - 1, 0)] ?? prev;
+        listRef.current?.scrollToItem(next, 'smart');
+        return next;
+      });
+      return true;
+    } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+      if (focusedIdx >= 0) {
+        const item = items[focusedIdx];
+        if (item?.type === 'entry') toggleExpand(item.entry.id, focusedIdx);
+      }
+    } else if (e.key === 'Escape' || e.key === 'ArrowLeft') {
+      if (focusedIdx >= 0) {
+        const item = items[focusedIdx];
+        if (item?.type === 'entry') {
+          setExpandedIds(prev => {
+            const next = new Set(prev);
+            next.delete(item.entry.id);
+            return next;
+          });
         }
       }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [items, entryIndices, focusedIdx, toggleExpand]);
+    }
+    return false;
+  });
 
   // ── Row renderer ──────────────────────────────────────────────────────────
   const Row = useCallback(({ index, style }: { index: number; style: React.CSSProperties }) => {
