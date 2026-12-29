@@ -6,7 +6,7 @@ import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, KeyRound, Loade
 import { useHarnessAuth } from '@/components/useHarnessAuth';
 import { LoginHints } from '@/components/LoginHints';
 import {
-  announceLoginsChanged, canStartSignIn, credentialTitle, isSignInActive, describeSignInError, formatResetTime, minutesLeft,
+  announceLoginsChanged, canRenew, canStartSignIn, credentialTitle, isSignInActive, describeSignInError, formatResetTime, minutesLeft,
   type SignInSession,
 } from '@/lib/harness-auth';
 
@@ -18,6 +18,8 @@ interface Props {
   /** Setup wizard use: own title, no machine name, no "restart agents" step, and the sign-in starts by itself. */
   title?: string;
   simple?: boolean;
+  /** Opened from a card or a phone alert: the sign-in (or renewal) starts by itself, and the agents that were waiting restart when it is done. */
+  autoStart?: boolean;
 }
 
 async function post(path: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
@@ -31,7 +33,7 @@ async function post(path: string, body: Record<string, unknown>): Promise<{ ok: 
   }
 }
 
-export function HarnessSignInModal({ credentialId, onClose, onChanged, title, simple = false }: Props) {
+export function HarnessSignInModal({ credentialId, onClose, onChanged, title, simple = false, autoStart = false }: Props) {
   const { credentials, available, loaded, refresh } = useHarnessAuth(true);
   const credential = credentials?.find(item => item.id === credentialId) ?? null;
   const [localSignIn, setLocalSignIn] = useState<SignInSession | null>(null);
@@ -68,7 +70,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
     if (signIn?.state !== 'done') finishedRef.current = false;
   }, [signIn?.state, onChanged]);
 
-  const start = async () => {
+  const start = async (renew = false) => {
     // Starting a Codex sign-in removes the existing Codex login at once. When we can't tell whether one exists, ask first.
     if (credential?.harness === 'codex' && credential.state === 'unknown'
       && !window.confirm('Signing in to Codex first removes its current login on this machine. Agents already running keep working until they restart. Continue?')) return;
@@ -79,7 +81,7 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
       await post('/api/system/harness-auth/sign-in/cancel', { signInId: signIn.id });
       setLocalSignIn(null);
     }
-    const result = await post('/api/system/harness-auth/sign-in', { credentialId });
+    const result = await post('/api/system/harness-auth/sign-in', renew ? { credentialId, renew: true } : { credentialId });
     const session = (result.data.signIn as SignInSession | undefined) ?? null;
     if (result.ok || result.data.code === 'SIGN_IN_ACTIVE') {
       if (session) setLocalSignIn(session);
@@ -136,16 +138,28 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
 
   // In the setup wizard the person already pressed "Sign in to ...", so start as soon as the login's state is known.
   useEffect(() => {
-    if (!simple || autoStartedRef.current) return;
+    if ((!simple && !autoStart) || autoStartedRef.current) return;
     // The modal opened on a session that already exists (a failed or waiting one): the person is resuming it, not starting fresh. Mark auto-start
     // done so it never fires now, and never fires later when a cancel clears the session. Otherwise cancelling that session immediately starts a
     // new one and the cancel looks like it did nothing (BUG-50, 30 Oct 2026).
-    if (signIn) { autoStartedRef.current = true; return; }
-    if (!credential || busy || !canStartSignIn(credential)) return;
+    // A finished session from an earlier sign-in is not one to resume when the login has ended again since.
+    const finishedEarlier = autoStart && signIn?.state === 'done' && credential?.state === 'needs_login';
+    if (signIn && !finishedEarlier) { autoStartedRef.current = true; return; }
+    const renew = !!credential && autoStart && canRenew(credential);
+    if (!credential || busy || !(renew || canStartSignIn(credential))) return;
     autoStartedRef.current = true;
-    queueMicrotask(() => void start()); // after the effect, which must not set state itself
+    queueMicrotask(() => void start(renew)); // after the effect, which must not set state itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simple, credential, busy, signIn]);
+  }, [simple, autoStart, credential, busy, signIn]);
+
+  // From a card or an alert: once signed in, the agents that were waiting start again without another press.
+  const autoRestartedRef = useRef(false);
+  useEffect(() => {
+    if (!autoStart || signIn?.state !== 'done' || credential?.state === 'needs_login' || autoRestartedRef.current) return;
+    autoRestartedRef.current = true;
+    queueMicrotask(() => void restart());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, signIn?.state, credential?.state]);
 
   // In the wizard, close the box a moment after "Signed in" so the page behind shows the new status.
   useEffect(() => {
@@ -196,9 +210,19 @@ export function HarnessSignInModal({ credentialId, onClose, onChanged, title, si
 
               {/* Not while a sign-in is under way: a second start is refused, and the button sat above the steps as if it came first. */}
               {canStartSignIn(credential) && !active && signIn?.state !== 'done' && (
-                <button onClick={start} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
+                <button onClick={() => void start()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} {signIn?.state === 'failed' || signIn?.state === 'expired' ? 'Try again' : 'Sign in'}
                 </button>
+              )}
+
+              {/* A Claude login that works but ends within 3 days: the sign-in runs over it and replaces it only when the page approves. Never Codex. */}
+              {canRenew(credential) && !active && signIn?.state !== 'done' && (
+                <div className="space-y-2">
+                  <p className="text-white/75">This login ends {new Date(credential.loginExpiresAt!).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' })}. Renewing takes about a minute, and the current login keeps working until it is done.</p>
+                  <button onClick={() => void start(true)} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-medium text-sky-100 hover:bg-sky-500/25 disabled:opacity-50">
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Renew sign-in
+                  </button>
+                </div>
               )}
 
               {signIn && active && (

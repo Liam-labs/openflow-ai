@@ -81,7 +81,7 @@ export function LoginAttentionBanner() {
   return (
     <>
       {visible && (
-        <div role="alert" className="fixed left-1/2 top-3 z-[9000] flex w-[min(42rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-400/40 bg-[#1a1408]/95 px-4 py-2.5 text-sm text-amber-50 shadow-2xl backdrop-blur">
+        <div role="alert" className="login-attention fixed left-1/2 top-3 z-[9000] flex w-[min(42rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-400/40 bg-[#1a1408]/95 px-4 py-2.5 text-sm text-amber-50 shadow-2xl backdrop-blur">
           <KeyRound className="h-4 w-4 flex-shrink-0 text-amber-300" aria-hidden />
           <span className="min-w-0 flex-1">{message}</span>
           <button type="button" onClick={() => setShowLogins(true)} className="flex-shrink-0 rounded-lg border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-xs font-medium text-amber-50 hover:bg-amber-400/30">
