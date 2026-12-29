@@ -29,6 +29,15 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const AUTO_DISMISS_MS = 4000;
 
+/** An error message is gone in seconds, so keep a copy in DevFlow's log: "what was that error?" can then be answered. */
+function recordError(message: string): void {
+  void fetch('/api/logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source: 'tools', severity: 'low', title: `Error shown on screen: ${message.slice(0, 300)}`, metadata: { event: 'toast.error', page: window.location.pathname, origin: window.location.origin } }),
+  }).catch(() => {});
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -44,6 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts(prev => [...prev, { id, message, variant }]);
     const timer = setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
     timers.current.set(id, timer);
+    if (variant === 'error') recordError(message);
   }, [dismiss]);
 
   const toast = {

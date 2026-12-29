@@ -41,8 +41,8 @@ export function resolveAttachmentReferences(
   return content.replace(ATTACHMENT_REFERENCE_RE, (_match, label: string, clientId: string) => {
     const url = urls.get(clientId);
     // A rejected/failed upload must not leave an inert internal scheme in the
-    // canonical message. Keep the positional label, but remove the dead target.
-    return url ? `[${label}](${url})` : label;
+    // canonical message, and whoever reads it must see that something is missing.
+    return url ? `[${label}](${url})` : `[${label} didn't arrive]`;
   });
 }
 
@@ -53,6 +53,14 @@ export function removeAttachmentReference(content: string, clientId: string): st
     .replace(target, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/^[ \t]+|[ \t]+$/gm, '');
+}
+
+/** The references in a draft whose file the composer no longer holds: sending would deliver only their labels. */
+export function missingAttachments(content: string, heldClientIds: string[]): Array<{ label: string; clientId: string }> {
+  const held = new Set(heldClientIds);
+  return [...content.matchAll(ATTACHMENT_REFERENCE_RE)]
+    .map(([, label, clientId]) => ({ label, clientId }))
+    .filter(reference => !held.has(reference.clientId));
 }
 
 export function stripAttachmentReferences(content: string): string {

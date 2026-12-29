@@ -55,6 +55,16 @@ export function AgentDetailsModal({ roster, participantName, channelName, roles,
   const [crashEvents, setCrashEvents] = useState<CrashEvent[]>([]);
   const [crashLoading, setCrashLoading] = useState(true);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault(); // Used up here: the channel behind must not close its search as well.
+      onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   // Fetch task history for this participant
   useEffect(() => {
     async function fetchTasks() {

@@ -20,6 +20,15 @@ export function sessionName(name: unknown): string {
   return name;
 }
 
+const APP_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$/;
+const SCRIPT_FILE_RE = /\.(?:[cm]?[jt]sx?|json|ya?ml|py|sh|php|rb|pl)$/i;
+
+/** The name of an app pm2 already runs. Throws for a path, an option, shell text, or a file name: "pm2 start x.js" would start that file. */
+export function appName(name: unknown): string {
+  if (typeof name !== 'string' || !APP_NAME_RE.test(name) || SCRIPT_FILE_RE.test(name)) throw new Error('invalid app name');
+  return name;
+}
+
 /** A model name as the CLIs take it (gemma4:26b, org/model, name@sha). Throws for anything else. */
 export function modelName(name: unknown): string {
   if (typeof name !== 'string' || !MODEL_NAME_RE.test(name)) throw new Error('invalid model name');
