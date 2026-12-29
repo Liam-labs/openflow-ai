@@ -10,7 +10,7 @@ export function announceLoginsChanged(): void {
 /** What the UI calls the laptop that runs agents remotely. */
 export const REMOTE_SERVER_NAME = 'Remote server';
 
-const HARNESS_TITLE: Record<string, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity', grok: 'Grok' };
+const HARNESS_TITLE: Record<string, string> = { claude: 'Claude', 'claude-agent': 'Claude for agents', codex: 'Codex', antigravity: 'Antigravity', grok: 'Grok' };
 
 /** Row and dialog title for a login, e.g. "Claude on the Remote server". */
 export function credentialTitle(credential: Pick<HarnessCredential, 'harness' | 'host' | 'label'>): string {
@@ -35,7 +35,7 @@ export interface SignInSession {
 
 export interface HarnessCredential {
   id: string;
-  harness: 'claude' | 'codex' | 'antigravity' | 'grok';
+  harness: 'claude' | 'claude-agent' | 'codex' | 'antigravity' | 'grok';
   host: 'desktop' | 'server';
   label: string;
   state: CredentialState;
@@ -43,6 +43,8 @@ export interface HarnessCredential {
   plan?: string;
   usage?: { percent: number; window: 'session' | 'weekly'; resetsAt: string };
   checkedAt?: string;
+  /** When a working Claude login ends for good. */
+  loginExpiresAt?: string;
   signIn: SignInSession | null;
   /** Optional plain-text guidance (Codex today): which account to use, and one-time setup with its link. */
   /** The email this login last used (kept across sign-outs). */
@@ -105,6 +107,16 @@ export function canStartSignIn(credential: Pick<HarnessCredential, 'state' | 'si
   return !credential.signIn || ['done', 'failed', 'expired'].includes(credential.signIn.state);
 }
 
+/** A Claude login that works can be renewed early from this long before its end (same lead time as scripts/harness_signin.py and the warning card). Codex never: starting its sign-in deletes the saved login. */
+export const RENEW_WINDOW_MS = 3 * 24 * 3_600_000;
+
+export function canRenew(credential: Pick<HarnessCredential, 'harness' | 'state' | 'signIn' | 'loginExpiresAt'>, nowMs: number = Date.now()): boolean {
+  if ((credential.harness !== 'claude' && credential.harness !== 'claude-agent') || (credential.state !== 'ok' && credential.state !== 'limit_reached') || !credential.loginExpiresAt) return false;
+  if (credential.signIn && !['done', 'failed', 'expired'].includes(credential.signIn.state)) return false;
+  const end = Date.parse(credential.loginExpiresAt);
+  return Number.isFinite(end) && end > nowMs && end - nowMs <= RENEW_WINDOW_MS;
+}
+
 export function isSignInActive(signIn: SignInSession | null | undefined): boolean {
   return !!signIn && ['starting', 'waiting', 'verifying'].includes(signIn.state);
 }
@@ -132,12 +144,16 @@ export function isNotInstalled(credential: Pick<HarnessCredential, 'state' | 'de
   return credential.state === 'unknown' && /not installed/i.test(credential.detail || '');
 }
 
-export type LoginAction = 'sign-in' | 'continue' | 'details' | 'none';
+/** The page that opens one login's sign-in by itself, for a card or a phone alert (SG-1-PSS7M-0939). */
+export function signInPagePath(credentialId: string): string { return `/logins/${encodeURIComponent(credentialId)}`; }
+
+export type LoginAction = 'sign-in' | 'renew' | 'continue' | 'details' | 'none';
 
 /** What the Logins list offers for a credential. */
 export function loginAction(credential: HarnessCredential): LoginAction {
   if (isSignInActive(credential.signIn)) return 'continue';
   if (isNotInstalled(credential)) return 'none';
+  if (canRenew(credential)) return 'renew';                       // also while at the usage limit: the limit and the end date are separate problems
   if (credential.state === 'limit_reached') return 'details';
   if (credential.state === 'needs_login' || credential.state === 'unknown') return 'sign-in';
   return 'none';

@@ -213,6 +213,8 @@ const defaultDependencies: AlwaysOnMonitorDependencies = {
         pm2Name: app.pm2Name,
         alwaysOn: true,
         success,
+        requestedBy: 'DevFlow (Always On check)',
+        requestedByKind: 'devflow',
         ...(error ? { error } : {}),
       },
       error,

@@ -1,130 +1,44 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
-// ─── Public interface ─────────────────────────────────────────────────────────
-
-export type LogsTimePreset = '1h' | '6h' | '24h' | '7d';
-
-export interface LogsKeyboardActions {
-  /** j — move selection down one row */
-  onMoveDown: () => void;
-  /** k — move selection up one row */
-  onMoveUp: () => void;
-  /** Enter or ArrowRight — expand the selected row */
-  onExpand: () => void;
-  /** Escape or ArrowLeft — collapse the selected row */
-  onCollapse: () => void;
-  /** g — open the go-to-time picker */
-  onOpenTimePicker: () => void;
-  /** / — focus the search input */
-  onFocusSearch: () => void;
-  /** L — toggle live tail on/off */
-  onToggleLive: () => void;
-  /** 1=1h, 6=6h, d=24h, w=7d — apply a time range preset */
-  onSetTimePreset: (preset: LogsTimePreset) => void;
-}
-
-// ─── Hook ─────────────────────────────────────────────────────────────────────
+const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
 /**
- * useLogsKeyboard
+ * Single-key shortcuts for the Logs page (j, k, g, d, w and so on).
  *
- * Registers keyboard shortcuts for the Logs Dashboard.
- * Shortcuts are suppressed when focus is on an input, textarea, select,
- * or contenteditable element — except Escape, which always fires.
+ * They work only while the focus is inside the Operations area, never while someone is typing, and never with
+ * Ctrl, Alt or Cmd held. Do not listen on `window` instead: Operations also sits beside the chat, and closing that
+ * tab only hides it, so a window listener keeps taking letters from the message box (SG-1-PSS7M-1172).
  *
- * Shortcuts:
- *   j / k         — move selection down / up
- *   Enter / →     — expand selected row
- *   Esc / ←       — collapse selected row
- *   g             — open time picker (go to time)
- *   /             — focus search input (preventDefault to block browser search)
- *   L             — toggle live tail
- *   1             — set time range to Last 1h
- *   6             — set time range to Last 6h
- *   d             — set time range to Last 24h
- *   w             — set time range to Last 7d
- *
- * @param actions  Callback handlers — updated on every render via ref (no stale closures)
- * @param active   Set to false to disable all shortcuts (e.g., when a modal is open)
+ * @param inside  any element inside the Operations area
+ * @param onKey   returns true when it used the key, which stops the browser's own action
  */
-export function useLogsKeyboard(
-  actions: LogsKeyboardActions,
-  active = true,
-): void {
-  // Keep latest actions in a ref so the registered handler never goes stale
-  const actionsRef = useRef(actions);
-  actionsRef.current = actions;
+export function useLogsKeyboard(inside: RefObject<HTMLElement | null>, onKey: (e: KeyboardEvent) => boolean): void {
+  const latest = useRef(onKey);
+  useEffect(() => { latest.current = onKey; });
 
   useEffect(() => {
-    if (!active) return;
+    const shell = inside.current?.closest<HTMLElement>('.ops-shell');
+    if (!shell) return;
 
-    const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const inInput =
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable;
-
-      const a = actionsRef.current;
-
-      switch (e.key) {
-        // ── Navigation ────────────────────────────────────────────
-        case 'j':
-          if (!inInput) { e.preventDefault(); a.onMoveDown(); }
-          break;
-        case 'k':
-          if (!inInput) { e.preventDefault(); a.onMoveUp(); }
-          break;
-
-        // ── Expand / collapse ─────────────────────────────────────
-        case 'Enter':
-          if (!inInput) { e.preventDefault(); a.onExpand(); }
-          break;
-        case 'ArrowRight':
-          if (!inInput) { e.preventDefault(); a.onExpand(); }
-          break;
-        case 'Escape':
-          // Always fires — also closes dialogs/drawers
-          e.preventDefault();
-          a.onCollapse();
-          break;
-        case 'ArrowLeft':
-          if (!inInput) { e.preventDefault(); a.onCollapse(); }
-          break;
-
-        // ── Time / search ─────────────────────────────────────────
-        case 'g':
-          if (!inInput) { e.preventDefault(); a.onOpenTimePicker(); }
-          break;
-        case '/':
-          if (!inInput) { e.preventDefault(); a.onFocusSearch(); }
-          break;
-
-        // ── Live tail ─────────────────────────────────────────────
-        case 'L':
-          if (!inInput) { e.preventDefault(); a.onToggleLive(); }
-          break;
-
-        // ── Time range presets ────────────────────────────────────
-        case '1':
-          if (!inInput) { e.preventDefault(); a.onSetTimePreset('1h'); }
-          break;
-        case '6':
-          if (!inInput) { e.preventDefault(); a.onSetTimePreset('6h'); }
-          break;
-        case 'd':
-          if (!inInput) { e.preventDefault(); a.onSetTimePreset('24h'); }
-          break;
-        case 'w':
-          if (!inInput) { e.preventDefault(); a.onSetTimePreset('7d'); }
-          break;
-      }
+    const handle = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as Element;
+      if (target.closest(TYPING)) return;
+      // The side menu uses the arrow keys itself.
+      if (e.key.startsWith('Arrow') && target.closest('.ops-sidebar')) return;
+      if (latest.current(e)) e.preventDefault();
     };
+    // On its own page nothing else wants these keys, so they also work before anything has the focus.
+    const fromPage = (e: KeyboardEvent) => { if (e.target === document.body) handle(e); };
+    const ownPage = !shell.classList.contains('ops-shell--docked');
 
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [active]);
+    shell.addEventListener('keydown', handle);
+    if (ownPage) document.addEventListener('keydown', fromPage);
+    return () => {
+      shell.removeEventListener('keydown', handle);
+      if (ownPage) document.removeEventListener('keydown', fromPage);
+    };
+  }, [inside]);
 }

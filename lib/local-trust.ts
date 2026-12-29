@@ -24,8 +24,38 @@ export interface RequestFacts {
   host: string | null;
   origin: string | null;
   secFetchSite: string | null;
-  /** Only for the report-mode log: which API route was asked. */
+  /** Only for the log: which API route was asked. */
   path?: string | null;
+  method?: string | null;
+  secFetchMode?: string | null;
+  secFetchDest?: string | null;
+}
+
+/**
+ * What a route that only reads tells the check about itself. Without it, a request another website caused is always refused.
+ *   file         one of DevFlow's file routes (artifacts, design kits, channel tools)
+ *   signed-file  the same, and the address carries a genuine signature (lib/signed-file-link.ts)
+ *   page         the page gate, which only answers whether a DevFlow page may be shown
+ */
+export type Reading = 'file' | 'signed-file' | 'page';
+
+/**
+ * The facts to judge for a route that only reads. Three cases lose their "another website" mark, and only that: the Host check stays.
+ *   - A person who clicks a link on another website and so opens a DevFlow file in a tab of its own (navigate + document). The other
+ *     website cannot read what it opened, and our pages refuse to be framed.
+ *   - The same for a DevFlow page. middleware.ts asks the gate on the caller's behalf, so the gate never sees navigate + document. It
+ *     needs no more than "no Origin": a script on another website that wants to read the answer has to send one.
+ *   - One of our own sandboxed pages, which has no origin, reading its own folder through a signed address.
+ * Anything but GET and HEAD, and any request that names another website as its origin, stays as it is.
+ */
+export function factsForReading(facts: RequestFacts, reading?: Reading): RequestFacts {
+  const method = (facts.method || '').toUpperCase();
+  if (!reading || (method !== 'GET' && method !== 'HEAD')) return facts;
+  const noOrigin = !facts.origin;
+  const ownTab = facts.secFetchMode?.toLowerCase() === 'navigate' && facts.secFetchDest?.toLowerCase() === 'document';
+  if (noOrigin && (ownTab || reading === 'page')) return { ...facts, secFetchSite: null };
+  if (reading === 'signed-file' && (noOrigin || facts.origin?.trim().toLowerCase() === 'null')) return { ...facts, origin: null, secFetchSite: null };
+  return facts;
 }
 
 export interface Verdict {
@@ -108,7 +138,7 @@ function clean(value: string | null | undefined): string {
   return (value || '-').replace(/[^\x20-\x7e]/g, '?').slice(0, 80);
 }
 
-/** Report mode logs the first request of each kind and then the 10th, 100th, ... so a flood cannot hide what it is and a repeat is still counted. */
+/** The log shows the first request of each kind and then the 10th, 100th, ... so a flood cannot hide what it is and a repeat is still counted. */
 function reportKey(facts: RequestFacts, reason: string): string {
   let origin = '-';
   try {
@@ -116,26 +146,28 @@ function reportKey(facts: RequestFacts, reason: string): string {
   } catch {
     origin = 'unreadable';
   }
-  return clean(reason) + ' [host=' + clean(facts.host) + ' origin=' + clean(origin) + ' site=' + clean(facts.secFetchSite) + ' path=' + clean(facts.path) + ']';
+  const path = facts.path?.replace(/\/~[^/]*/g, '/~');      // never a signature (lib/signed-file-link.ts), which would also make every expired one a new kind
+  return clean(reason) + ' [host=' + clean(facts.host) + ' origin=' + clean(origin) + ' site=' + clean(facts.secFetchSite)
+    + ' ' + clean(facts.method) + ' mode=' + clean(facts.secFetchMode) + ' dest=' + clean(facts.secFetchDest) + ' path=' + clean(path) + ']';
 }
 
 const OTHER_KINDS = 'more kinds of refused request than are tracked individually';
 
-/** Apply the mode: true when this request may count as a local user. In report mode a refusal is logged and still allowed. */
+/** Apply the mode: true when this request may count as a local user. A refusal is logged in both modes; report mode still allows the request. */
 export function allowLocalTrust(facts: RequestFacts, env: Env = process.env, machineName = '', log: (line: string) => void = console.warn): boolean {
   const mode = originCheckMode(env);
   if (mode === 'off') return true;
   const verdict = verdictFor(facts, env, machineName);
   if (verdict.ok) return true;
-  if (mode === 'report') {
-    let key = reportKey(facts, verdict.reason || '');
-    if (!reported.has(key) && reported.size >= 200) key = OTHER_KINDS;     // past the limit new kinds share one counter instead of vanishing
-    const seen = (reported.get(key) || 0) + 1;
-    reported.set(key, seen);
-    if (/^10*$/.test(String(seen))) log('[local-trust] would refuse local trust: ' + key + ' x' + seen + ' (DEVFLOW_ORIGIN_CHECK=report, nothing refused)');
-    return true;
+  let key = reportKey(facts, verdict.reason || '');
+  if (!reported.has(key) && reported.size >= 200) key = OTHER_KINDS;     // past the limit new kinds share one counter instead of vanishing
+  const seen = (reported.get(key) || 0) + 1;
+  reported.set(key, seen);
+  const report = mode === 'report';
+  if (/^10*$/.test(String(seen))) {
+    log('[local-trust] ' + (report ? 'would refuse' : 'refused') + ' local trust: ' + key + ' x' + seen + (report ? ' (DEVFLOW_ORIGIN_CHECK=report, nothing refused)' : ''));
   }
-  return false;
+  return report;
 }
 
 export function resetReportedForTests(): void {
