@@ -43,10 +43,10 @@ describe('inline AgentChat attachment references', () => {
     expect(stripAttachmentReferences(content)).toBe('Review  please');
   });
 
-  it('fails closed to a positional label when an upload URL is unavailable', () => {
+  it('says so when an upload URL is unavailable', () => {
     expect(resolveAttachmentReferences(
       createAttachmentReference('Image 1', 'upload-1'),
       [{ clientId: 'upload-1' }],
-    )).toBe('Image 1');
+    )).toBe("[Image 1 didn't arrive]");
   });
 });
