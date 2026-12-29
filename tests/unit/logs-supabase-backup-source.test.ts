@@ -13,6 +13,7 @@ vi.mock('@/lib/api-auth', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/api-auth');
   return {
     ...actual,
+    requireAuthOrLocal: vi.fn().mockResolvedValue(null),
     validateApiToken: vi.fn().mockResolvedValue({
       valid: true,
       token: { id: 't1', name: 'Test', scope: 'admin', createdBy: 'test' },

@@ -22,7 +22,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { queryLogs } from '@/lib/log-reader';
 import { logEvent } from '@/lib/log-writer';
-import { validateApiToken } from '@/lib/api-auth';
 import type { LogSource, LogSeverity } from '@/lib/log-types';
 import { tracked, withTiming } from '@/lib/api-tracking';
 import { requireAuthOrLocal } from '@/lib/api-auth';
@@ -106,13 +105,9 @@ export const GET = withTiming('/api/logs', tracked('/api/logs', async (request: 
  */
 export const POST = tracked('/api/logs', async (request: NextRequest) => {
   try {
-    const authResult = await validateApiToken(request);
-    if (!authResult.valid) {
-      return NextResponse.json(
-        { success: false, error: authResult.error || 'Authentication required' },
-        { status: authResult.code === 'RATE_LIMITED' ? 429 : 401 }
-      );
-    }
+    // Also the signed-in browser: its reports carry no token and were all refused (SG-1-PSS7M-1048).
+    const denied = await requireAuthOrLocal(request, 'write');
+    if (denied) return denied;
 
     const body = await request.json();
     const { source, severity, title, metadata, details } = body;

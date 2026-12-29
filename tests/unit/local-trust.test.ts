@@ -96,11 +96,13 @@ describe('modes', () => {
     expect(originCheckMode({ DEVFLOW_ORIGIN_CHECK: 'nonsense' })).toBe('enforce');
   });
 
-  it('enforce refuses, report allows but logs the first of each kind, off allows silently', () => {
+  it('enforce refuses and report allows, both log the first of each kind, off allows silently', () => {
     const bad = facts({ origin: 'https://evil.example' });
     const lines: string[] = [];
     const log = (l: string) => lines.push(l);
     expect(allowLocalTrust(bad, {}, '', log)).toBe(false);
+    expect(lines.splice(0)).toEqual([expect.stringMatching(/ refused local trust: .* x1$/)]);
+    resetReportedForTests();
     expect(allowLocalTrust(bad, { DEVFLOW_ORIGIN_CHECK: 'report' }, '', log)).toBe(true);
     expect(allowLocalTrust(bad, { DEVFLOW_ORIGIN_CHECK: 'report' }, '', log)).toBe(true);
     expect(lines).toHaveLength(1);
