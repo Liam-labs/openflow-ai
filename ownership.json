@@ -705,6 +705,10 @@
     {
       "path": "tests/unit/system-update.test.ts",
       "kind": "openflow-only"
+    },
+    {
+      "path": "tests/unit/session-manager-loads.test.ts",
+      "kind": "openflow-only"
     }
   ]
 }

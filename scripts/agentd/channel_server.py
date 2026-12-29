@@ -18,7 +18,7 @@ import time
 _PKG_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PKG_PARENT not in sys.path:
     sys.path.insert(0, _PKG_PARENT)
-from agentd.wall import AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, PASSPORT_LOOKUP_TOOL, seat_tool_names  # noqa: E402
+from agentd.wall import AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, seat_tool_names  # noqa: E402
 
 INSTRUCTIONS_NATIVE = (
     # Natural replies (plan Natural-replies.md, task N4). Keep it this short: how to reply,
@@ -442,7 +442,7 @@ def handle(msg, link, seat, *, tasks_only=False, context_only=False):
         offered = [] if tasks_only else list(TOOLS)
         walled = os.environ.get("AGENTD_WALLED") == "1"
         if walled:                                   # the manager refuses the rest as well; this only keeps them out of the seat's list
-            by_name = {t["name"]: t for t in offered + [AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL, PASSPORT_LOOKUP_TOOL]}
+            by_name = {t["name"]: t for t in offered + [AIRLINE_WINDOW_TOOL, FLIGHT_LOOKUP_TOOL]}
             offered = [by_name[name] for name in seat_tool_names() if name in by_name]
         if link.task_available() and not walled:
             offered.append(TASK_TOOL)
