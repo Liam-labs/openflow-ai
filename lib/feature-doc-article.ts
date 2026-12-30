@@ -81,15 +81,17 @@ Respond with ONLY the markdown article. Start with the # title line.`;
 }
 
 /** Remove a wrapping code fence the model sometimes adds, then check the article is documentation and not a task list. */
-export function finalizeArticle(raw: string, sprint: CollabSprint, delivered: string): { title: string; content: string } {
+export function finalizeArticle(raw: string, sprint: CollabSprint, delivered: string, supplied = false): { title: string; content: string } {
   let text = raw.trim().replace(/^```(?:markdown|md)?\s*\n/i, '').replace(/\n```\s*$/, '').trim();
+  // Someone in the channel wrote this one: it may be short, and without a title it gets the sprint's name.
+  if (supplied && !/^#\s+\S/.test(text)) text = `# ${sprint.name}\n\n${text}`;
   const h1 = text.match(/^#\s+(.+)$/m);
   if (!h1 || text.split('\n').find(l => l.trim()) !== h1[0]) {
     throw new ArticleError('The generated article does not start with a "# Title" line.', 'validate');
   }
-  if (text.length < 500) throw new ArticleError(`The generated article is too short to be useful (${text.length} characters).`, 'validate');
+  if (!supplied && text.length < 500) throw new ArticleError(`The generated article is too short to be useful (${text.length} characters).`, 'validate');
   const taskish = text.split('\n').filter(l => /\[(DONE|TODO|CANCELLED|IN PROGRESS)\]/i.test(l) || /^\s*[-*]\s*\[[ xX]\]/.test(l)).length;
-  if (taskish >= 2) throw new ArticleError('The generated article is a task checklist, not a feature explanation.', 'validate');
+  if (!supplied && taskish >= 2) throw new ArticleError('The generated article is a task checklist, not a feature explanation.', 'validate');
 
   if (!/\*\*Delivered:?\*\*|^Delivered:/im.test(text)) {
     // Put the Delivered line after the opening paragraph, so the title section still reads as one block.

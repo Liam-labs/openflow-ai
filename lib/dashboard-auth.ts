@@ -6,7 +6,7 @@
  * machine signs in at /login and is then accepted by requireAuthOrLocal like the owner at the keyboard.
  *
  * What a session is allowed: everything requireAuthOrLocal guards (the dashboard, and so every agent the dashboard drives). It is
- * NOT accepted by requireTokenOrLocal (restart WSL, systemd, folders, dev servers) or by the agent API (/api/agent): those stay
+ * NOT accepted by requireTokenOrLocal (systemd, folders, dev servers; the whole list is in lib/api-auth.ts) or by the agent API (/api/agent): those stay
  * for this machine and for tokens.
  *
  * Storage: .AppData/dashboard-auth.json (0600). The password is a scrypt hash; a session is stored as the SHA-256 of its random

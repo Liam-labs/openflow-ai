@@ -208,6 +208,7 @@ export function ColabInput({
         body: JSON.stringify({
           draft: inputValue,
           mode,
+          channelId: activeChannel.id,
           channelName: activeChannel.name,
           participants: (activeChannel.participants ?? []).map(p => p.name),
         }),

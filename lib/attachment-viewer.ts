@@ -28,6 +28,14 @@ export async function readAttachmentText(response: Response): Promise<string> {
  const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
  return new TextDecoder().decode(bytes);
 }
+/** False only when the browser says it has no PDF reader of its own, as some phone browsers do. A PDF in a frame is an empty white sheet there. */
+export function browserReadsPdf(): boolean {
+ return typeof navigator==='undefined' || navigator.pdfViewerEnabled!==false;
+}
+/** The link that hands a PDF to whatever opens PDFs on this device. A browser refuses to open embedded bytes in a tab, so those are saved instead. */
+export function pdfHandOver(source: string, name: string): { href: string; download?: string; target?: string; rel?: string } {
+ return source.startsWith('data:') ? { href: source, download: name } : { href: source.split('#')[0], target: '_blank', rel: 'noopener noreferrer' };
+}
 /** Only attachment storage or explicitly typed embedded bytes may enter an in-app viewer. */
 export function safeAttachmentPreview(file: ViewableAttachment): string | null {
  const source=file.url || file.data || '';

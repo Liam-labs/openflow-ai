@@ -14,6 +14,11 @@
 .header h2 { margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:600; }
 .content { flex:1; min-height:0; overflow:auto; }
 .pdf { width:100%; height:100%; border:0; background:var(--d-file-bg,#101d32); }
+.noReader { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; box-sizing:border-box; min-height:100%; padding:40px 24px; text-align:center; color:var(--d-file-secondary,#a1a1aa); }
+.noReader p { margin:0; max-width:34ch; font-size:15px; line-height:1.5; color:var(--d-file-fg,#e4e4e7); }
+.noReader a { display:inline-flex; align-items:center; gap:8px; min-height:44px; margin-top:4px; padding:0 18px; border:1px solid var(--d-file-border,#ffffff20); border-radius:10px; background:var(--d-file-hover,#233451); color:var(--d-file-action,#93c5fd); font-size:14px; font-weight:600; text-decoration:none; }
+.noReader a:hover { border-color:currentColor; }
+.noReader a:focus-visible { outline:2px solid var(--d-file-action,#93c5fd); outline-offset:2px; }
 .notice { font-size:13px; line-height:1.5; padding:12px 16px; color:var(--d-file-secondary,#a1a1aa); }
 .code { margin:0; padding:24px; font:13px/1.65 ui-monospace,monospace; white-space:pre; tab-size:2; }
 .markdown { max-width:76ch; margin:0 auto; padding:24px; line-height:1.7; font-size:15px; overflow-wrap:anywhere; }
