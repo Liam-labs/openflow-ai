@@ -116,5 +116,16 @@
       "app/api/setup/key-store/",
       "components/setup/KeyStorePanel.tsx"
     ]
+  },
+  {
+    "id": "local-router",
+    "title": "Local-first job router",
+    "page": "kb/local-router.md",
+    "paths": [
+      "app/local-router/",
+      "app/api/local-router/",
+      "components/local-router/",
+      "lib/local-router/"
+    ]
   }
 ]
