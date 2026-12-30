@@ -30,9 +30,11 @@ export function LocalRouterInspector() {
 
   const load = useCallback(async () => {
     try { setStatus(await fetchStatus()); setStatusError(null); }
-    catch (e) { setStatusError(message(e)); }
+    // An old verdict must not stay on screen when the profiles can no longer be read.
+    catch (e) { setStatusError(message(e)); setStatus(null); setReceipt(null); }
     finally { setLoading(false); }
   }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- load() only sets state after the fetch
   useEffect(() => { void load(); }, [load]);
 
   /** Only the newest question may write its answer, so quick changes never show an older verdict. */
