@@ -152,9 +152,9 @@ A health address can answer for one model, or list several:
 }
 ```
 
-`status` is `ready`, `on_demand`, `busy`, `offline` or `insufficient_ram`. The router treats a status word it does not know as offline.
+`status` is `ready`, `on_demand`, `busy`, `offline` or `insufficient_ram`. The router treats a missing status, or a word it does not know, as offline.
 
-If you have several local models that are not in Ollama, the health address must name each one. The router shows them all as offline if it cannot tell which model an answer is about.
+If you have several local models that are not in Ollama, the health address must name each one. An answer about one model can name it with `modelId`. The router shows all of these models as offline if it cannot tell which one an answer is about.
 
 **Limits to know:**
 
