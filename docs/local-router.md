@@ -60,11 +60,11 @@ You list these paths in `leavesPc` in the profile file. For each path:
 
 **The router believes your list.** It does not look at network traffic. If `leavesPc` is empty, it reports that nothing leaves the computer, even for a seat. List the seat paths for every local model that an agent uses.
 
-Set `local: true` only for a model that runs on your own machine. Some local tools can also pass a request to a cloud service.
+Set `local: true` only for a model that runs on your own machine. Ollama can also list models that run in Ollama's cloud. The router treats those as offline, because they do not run on your computer. It cannot spot this for other tools.
 
 ## Add your own models
 
-Until you add a profile file, the page shows made-up example models. Their ratings are placeholders, not test results.
+Until you add a profile file, the page shows made-up example models. Their ratings are starting points that nobody has measured. The same is true of the ratings on the built-in cloud suggestions. The router marks them all as having no evidence, and warns you when it uses one.
 
 1. Save the file as `.AppData/local-router-profiles.json` in the OpenFlow folder. To keep it somewhere else, set `LOCAL_ROUTER_PROFILES_PATH` in `.env` to its full path, then restart OpenFlow.
 2. Start from this example and change the values:
@@ -112,7 +112,7 @@ Until you add a profile file, the page shows made-up example models. Their ratin
 
 If your file lists local models only, the router adds its built-in cloud suggestions, so a `cloud` answer is still possible.
 
-**A mistake in the file stops the router.** It shows an error and gives no advice. It does not go back to the examples, because that would drop your privacy rules. A missing file is different: the router then uses the examples. If your own models do not appear, check the file path first.
+**A mistake in the file stops the router.** It shows an error and gives no advice. It does not go back to the examples, because that would drop your privacy rules. A missing file is different: the router then uses the examples. If you set `LOCAL_ROUTER_PROFILES_PATH` and no file is there, the status API returns a warning. If your own models do not appear, check the file path first.
 
 ### Fields
 
@@ -139,7 +139,7 @@ The router refuses a field that it does not know, so a spelling mistake shows up
 
 The router reads status only. It never loads a model, and it only contacts servers on the same machine as OpenFlow.
 
-- **Ollama:** it reads the list of installed models and the list of loaded models. It uses `OLLAMA_HOST`, then `OLLAMA_BASE_URL`, then Ollama's usual local address. If `OLLAMA_HOST` is `0.0.0.0` or another machine, the router ignores it and shows the models as offline.
+- **Ollama:** it reads the list of installed models and the list of loaded models. It uses `OLLAMA_HOST`, then `OLLAMA_BASE_URL`, then Ollama's usual local address. If the address is on another machine, the router does not contact it and shows the models as offline.
 - **Another local server:** set `LOCAL_ROUTER_HEALTH_URL` in `.env` to its health address. Without it, the router shows those models as offline.
 
 A health address can answer for one model, or list several:
@@ -152,7 +152,9 @@ A health address can answer for one model, or list several:
 }
 ```
 
-`status` is `ready`, `on_demand`, `busy`, `offline` or `insufficient_ram`.
+`status` is `ready`, `on_demand`, `busy`, `offline` or `insufficient_ram`. The router treats a status word it does not know as offline.
+
+If you have several local models that are not in Ollama, the health address must name each one. The router shows them all as offline if it cannot tell which model an answer is about.
 
 **Limits to know:**
 
@@ -175,4 +177,4 @@ A **receipt** is the record of one answer. The router saves one only when you as
 
 ## What we have tested
 
-On 30 December 2026, unit tests passed for the decision rules, the profile file, the policy file and the status checks. They use pretend model servers. We have not yet used the router with a real model or a real job.
+On 30 December 2026, unit tests passed for the decision rules, the profile file, the policy file, the status checks and the API. They use pretend model servers. We have not yet used the router with a real model or a real job.

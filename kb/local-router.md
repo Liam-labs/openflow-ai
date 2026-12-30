@@ -25,7 +25,7 @@ Each answer comes with its reasons, and with what would change it.
 ## What it needs
 
 - A model that runs on your own computer, for example with Ollama.
-- A **profile file** that describes your models and how well each one does each kind of job. Without it, the page shows made-up example models.
+- A **profile file** that describes your models and how well each one does each kind of job. Without it, the page shows made-up example models, with ratings that nobody has measured.
 - For cloud suggestions, an API key for at least one provider. The router does not count a subscription sign-in.
 
 ## How to set it up
