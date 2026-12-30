@@ -709,6 +709,26 @@
     {
       "path": "tests/unit/session-manager-loads.test.ts",
       "kind": "openflow-only"
+    },
+    {
+      "path": "lib/local-router/**",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "app/api/local-router/**",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "app/local-router/**",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "components/local-router/**",
+      "kind": "openflow-only"
+    },
+    {
+      "path": "tests/unit/local-router/**",
+      "kind": "openflow-only"
     }
   ]
 }
