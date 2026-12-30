@@ -192,6 +192,7 @@ The dashboard listens on this machine only. API calls need the access token. Age
 ## Learn more
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how a message gets from a person to an agent and back.
+- [docs/local-router.md](docs/local-router.md): find out which jobs a free local model can do.
 - [docs/guides/model-integration-framework.md](docs/guides/model-integration-framework.md): how to add another AI tool.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to help.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSE](LICENSE): Apache License 2.0.

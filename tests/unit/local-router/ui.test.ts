@@ -158,6 +158,19 @@ describe('page', () => {
     expect($('[data-testid="verdict-panel"]')).toBeNull();
   });
 
+  it('takes the old verdict away when the profile file breaks later', async () => {
+    await open();
+    expect(badge()).toBe('LOCAL · $0');
+    const working = reply;
+    reply = async () => ({ status: 500, data: { success: false, error: 'The profile file is not valid JSON.' } });
+    await click(button('Check again'));
+    expect($('[role="alert"]').textContent).toContain('The profile file is not valid JSON.');
+    expect(badge()).toBeUndefined();
+    reply = working;
+    await click(button('Check again'));
+    expect(badge()).toBe('LOCAL · $0');
+  });
+
   it('replaces the old verdict when a check fails', async () => {
     await open();
     reply = async () => ({ status: 400, data: { success: false, error: 'Invalid job: no' } });
