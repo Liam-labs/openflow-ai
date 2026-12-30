@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getModelLabel, isReasoningOnlyModel } from '../../lib/model-label';
+import { getModelLabel, getModelShortLabel, isReasoningOnlyModel } from '../../lib/model-label';
 
 const registry = [
   { id: 'opus', label: 'Opus', apiId: 'claude-opus-4-6[1m]' },
@@ -96,5 +96,15 @@ describe('isReasoningOnlyModel', () => {
 
   it('returns false when registry is empty', () => {
     expect(isReasoningOnlyModel('grok-4', [])).toBe(false);
+  });
+});
+
+describe('getModelShortLabel', () => {
+  const local = [{ id: 'qwen4:q2', label: 'Qwen 4 35B-A3B Abliterated (Local llama.cpp)', shortLabel: 'Qwen Local' }, { id: 'sonnet', label: 'Sonnet' }];
+  it('uses the short label, else the normal one', () => {
+    expect(getModelShortLabel('qwen4:q2', local)).toBe('Qwen Local');
+    expect(getModelLabel('qwen4:q2', local)).toBe('Qwen 4 35B-A3B Abliterated (Local llama.cpp)');
+    expect(getModelShortLabel('sonnet', local)).toBe('Sonnet');
+    expect(getModelShortLabel(undefined, local)).toBe('');
   });
 });

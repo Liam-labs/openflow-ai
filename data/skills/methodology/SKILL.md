@@ -1,10 +1,9 @@
 ---
 name: methodology
 description: >
-  Choose proportionate testing, verification, and debugging for engineering work.
-  Use when deciding how to prove a change, fixing a bug, investigating a failure,
-  or preparing to report completion. Focused work gets focused checks; broader or
-  high-risk work gets stronger evidence.
+  How much proof a change needs: proportionate testing, verification and
+  debugging. Use when fixing a bug, investigating a failure or before
+  reporting work done.
 ---
 
 # Proportionate Engineering Method

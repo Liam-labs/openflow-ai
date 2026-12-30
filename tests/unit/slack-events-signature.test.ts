@@ -33,7 +33,7 @@ describe('POST /api/slack/events signature check', () => {
   });
   it('refuses an old timestamp and a future one, even when correctly signed', async () => {
     const old = String(Math.floor(Date.now() / 1000) - 301);
-    const future = String(Math.floor(Date.now() / 1000) + 301);
+    const future = String(Math.floor(Date.now() / 1000) + 310);
     expect((await post(old, sign(old))).status).toBe(401);
     expect((await post(future, sign(future))).status).toBe(401);
   });

@@ -419,6 +419,25 @@ class TestCrossChannelPost(unittest.TestCase):
         self.assertNotIn('participantId', payload)
 
     @patch('collab_helper._agent_api_call')
+    def test_informational_cross_channel_send_passes_the_explicit_reply_intent(self, mock_agent_api):
+        mock_agent_api.return_value = {'success': True, 'data': {'messageId': 'm', 'sent': True}}
+        session = self._make_session()
+        session.post_cross_channel('target-channel', '@Jack required')
+        session.post_cross_channel('target-channel', '@Jack FYI', expects_reply=False)
+        required, optional = [call.args[0] for call in mock_agent_api.call_args_list]
+        self.assertNotIn('metadata', required)
+        self.assertEqual(optional['metadata'], {'client': {'expectsReply': False}})
+
+    @patch('collab_helper._api_call')
+    @patch('collab_helper._report_context_health')
+    def test_informational_send_to_own_channel_keeps_the_local_reply_intent(self, health, mock_api):
+        mock_api.return_value = {'success': True, 'messageId': 'm'}
+        self._make_session().post_cross_channel('source-channel', '@Jack FYI', expects_reply=False)
+        payload = mock_api.call_args.args[2]
+        self.assertEqual(payload['action'], 'message')
+        self.assertEqual(payload['metadata'], {'client': {'expectsReply': False}})
+
+    @patch('collab_helper._agent_api_call')
     def test_agent_api_failure_does_not_fall_back_to_local_post(self, mock_agent_api):
         mock_agent_api.return_value = {
             'success': False,

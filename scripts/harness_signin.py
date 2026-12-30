@@ -46,10 +46,21 @@ PROBE_TIMEOUT = 20
 LINK_WAIT_SECONDS = 30       # a sign-in that has shown no link by then is reported as failed, with the screen it is stuck at
 EXTRA_PATH = [os.path.join(HOME, ".local", "bin"), os.path.join(HOME, ".npm-global", "bin"), "/usr/local/bin", "/usr/bin", "/bin"]
 
+AGENT_LAUNCH = "/usr/local/lib/devflow/agent-launch"
+AGENT_CLAUDE = ["sudo", "-n", AGENT_LAUNCH, "--chdir", HOME, "--", "/usr/bin/env", "HOME=" + HOME, "claude"]      # a sign-in belongs to no project, so it needs no shared folder
+CLAUDE_HARNESSES = ("claude", "claude-agent")
+
 HARNESSES = {
     "claude": {
         "bin": "claude", "login": ["auth", "login", "--claudeai"], "status": ["auth", "status"], "kind": "paste-code",
         "label": "Claude", "config_env": "CLAUDE_CONFIG_DIR",
+    },
+    # The Claude login the server's isolated seats use: the Linux user devflow-agent, whose home is /home/devflow-agent. It cannot be reached as the owner,
+    # so the login and the status check both run as that user through agent-launch (19 Dec 2026, SG-1-PSS7M-0929: a server seat was signed out while the
+    # health view, which only looked at the owner's login, said "Signed in", and the sign-in button signed in the wrong user).
+    "claude-agent": {
+        "bin": "claude", "kind": "paste-code", "label": "Claude (server seats)", "config_env": None,
+        "argv_login": AGENT_CLAUDE + ["auth", "login", "--claudeai"], "argv_status": AGENT_CLAUDE + ["auth", "status"],
     },
     "codex": {
         "bin": "codex", "login": ["login", "--device-auth"], "status": ["login", "status"], "kind": "device-code",
@@ -96,7 +107,7 @@ def iso(epoch):
 
 def spec(harness):
     if harness not in HARNESSES:
-        raise SignInError("BAD_HARNESS", "harness must be claude, codex, antigravity or grok")
+        raise SignInError("BAD_HARNESS", "harness must be claude, claude-agent, codex, antigravity or grok")
     base = dict(HARNESSES[harness])
     override = os.environ.get("DEVFLOW_SIGNIN_COMMANDS")  # tests only: {"claude": {"login": [...], "status": [...]}}, full argv lists
     if override:
@@ -268,7 +279,7 @@ def parse_pane(harness, text):
     url = None
     for m in URL_RE.finditer(text):
         u = m.group(0).rstrip(".,)")
-        if harness == "claude" and "oauth/authorize" in u:
+        if harness in CLAUDE_HARNESSES and "oauth/authorize" in u:
             url = u
             break
         if harness == "codex" and ("auth.openai.com" in u or "openai.com/codex" in u):
@@ -294,9 +305,9 @@ def parse_pane(harness, text):
 
 def friendly_failure(harness, parsed):
     last = URL_RE.sub("", parsed.get("lastLine") or "").strip()
-    if harness == "claude" and "400" in last:
+    if harness in CLAUDE_HARNESSES and "400" in last:
         return "That code didn't work. The link is single-use, so start the sign-in again for a new one."
-    if harness == "claude" and "invalid code" in last.lower():
+    if harness in CLAUDE_HARNESSES and "invalid code" in last.lower():
         return "That code didn't work. Make sure you copied the whole code. If it still fails, start the sign-in again for a new link."
     if harness == "antigravity":
         return "That code didn't work. Start the sign-in again for a new link."
@@ -316,6 +327,8 @@ def probe(harness):
     s = spec(harness)
     if harness == "antigravity":
         return antigravity_probe(base)
+    if harness == "claude-agent" and not agent_login_here():
+        return dict(base, state="unknown", detail="Agents on this machine have no separate Claude login", plan=None, account=None)
     try:
         argv = argv_for(harness, "status")
     except SignInError as e:
@@ -327,31 +340,50 @@ def probe(harness):
     out = (r.stdout or "") + (r.stderr or "")
     plan = None
     account = None
-    if harness == "claude":
+    if harness in CLAUDE_HARNESSES:
         try:
             info = json.loads(r.stdout)
         except ValueError:
             info = {}
+        if harness == "claude-agent" and "loggedIn" not in info:      # the launcher failed before Claude ran: that says nothing about the login
+            return dict(base, state="unknown", detail="The status check did not run", plan=None, account=None)
         logged_in = bool(info.get("loggedIn")) and r.returncode == 0
         plan = info.get("subscriptionType") if logged_in else None
         account = _email(info.get("email")) if logged_in else None
+        ends = _iso_or_none(info.get("loginExpiresAt")) if logged_in else None
     else:
         logged_in = r.returncode == 0 and "logged in" in out.lower() and "not logged in" not in out.lower()
         m = re.search(r"Logged in using (.+)", out)
         plan = m.group(1).strip() if (logged_in and m) else None
         account = codex_account() if logged_in else None
     if logged_in:
-        return dict(base, state="ok", detail="Signed in", plan=plan, account=account)
+        return dict(base, state="ok", detail="Signed in", plan=plan, account=account, **({"loginExpiresAt": ends} if harness in CLAUDE_HARNESSES and ends else {}))
     return dict(base, state="needs_login", detail="Not signed in", plan=None, account=None)
 
 
-RENEW_WITHIN_SECONDS = 24 * 3600
+# A Claude login that works can be renewed early from this long before its end. It is the same lead time as the card that tells the owner (lib/harness-auth), so
+# the card never leads to a refusal (SG-1-PSS7M-0971).
+RENEW_WITHIN_SECONDS = 3 * 24 * 3600
 
 
-def claude_login_expiry():
+def _iso_or_none(text):
+    """`loginExpiresAt` from `claude auth status` as an ISO UTC time ending in Z, or None. Never raises."""
+    try:
+        import datetime
+        return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (ValueError, TypeError):
+        return None
+
+
+def agent_login_here():
+    """True on a machine whose agents run as their own Linux user, with a Claude login of their own (the DevFlow server)."""
+    return bool(os.environ.get("DEVFLOW_SIGNIN_COMMANDS")) or os.path.exists(AGENT_LAUNCH)
+
+
+def claude_login_expiry(harness="claude"):
     """When the saved Claude login ends (epoch seconds), from `claude auth status`'s loginExpiresAt, or None when it does not say. Read-only, never raises."""
     try:
-        r = subprocess.run(argv_for("claude", "status"), capture_output=True, text=True, timeout=PROBE_TIMEOUT, env=clean_env())
+        r = subprocess.run(argv_for(harness, "status"), capture_output=True, text=True, timeout=PROBE_TIMEOUT, env=clean_env())
         text = json.loads(r.stdout).get("loginExpiresAt")
         if not text:
             return None
@@ -362,19 +394,11 @@ def claude_login_expiry():
 
 
 def grok_key():
-    """The xAI API key Grok uses: XAI_API_KEY or GROK_API_KEY from the environment, else that line in ~/.secrets. The value is only ever sent to xAI, never printed or stored."""
+    """The xAI API key Grok uses: XAI_API_KEY or GROK_API_KEY from the environment. The value is only ever sent to xAI, never printed or stored."""
     for name in ("XAI_API_KEY", "GROK_API_KEY"):
         key = os.environ.get(name, "").strip()
         if key:
             return key
-    try:
-        with open(os.path.join(HOME, ".secrets")) as f:
-            for line in f:
-                m = re.match(r"\s*(?:export\s+)?(?:XAI|GROK)_API_KEY\s*=\s*(.*)$", line.rstrip("\n"))
-                if m:
-                    return m.group(1).strip().strip("'\"")
-    except OSError:
-        pass
     return ""
 
 
@@ -524,7 +548,7 @@ def active_for(harness):
 def start(harness, settle=10.0, renew=False):
     """Begin a sign-in. Waits up to `settle` seconds for the link to appear, then returns whatever state it has; callers poll status().
 
-    `renew` is for a Claude login that still works but ends soon (loginExpiresAt within 24 hours): the program's own login runs over it and replaces it when
+    `renew` is for a Claude login that still works but ends soon (loginExpiresAt within 3 days): the program's own login runs over it and replaces it when
     the owner approves, and a failed or abandoned one leaves the old login as it was. It is refused for a login that has no end date or is not near it,
     and for every other program (a Codex sign-in deletes its saved login at once, so those are never restarted while they work)."""
     s = spec(harness)
@@ -536,14 +560,14 @@ def start(harness, settle=10.0, renew=False):
     # Starting a Codex sign-in deletes its saved login at once, before anything is approved (seen on 18 Oct 2026, and it signed the owner's desktop
     # Codex out). So a login that works is never restarted. Only a probe that positively says "signed in" blocks; an unsure one does not.
     if (grok_login_state()[0] if harness == "grok" else probe(harness)["state"] == "ok"):     # for Grok only a real login blocks: a working API key must not stop a sign-in
-        if not (renew and harness == "claude"):
-            hint = " Its login ends soon? Use `start --harness claude --renew` within 24 hours of the end." if harness == "claude" else ""
+        if not (renew and harness in CLAUDE_HARNESSES):
+            hint = " Its login ends soon? Use `start --harness %s --renew` within 3 days of the end." % harness if harness in CLAUDE_HARNESSES else ""
             raise SignInError("ALREADY_SIGNED_IN", "Already signed in. A new sign-in would replace the working login, so DevFlow won't start one." + hint)
-        ends = claude_login_expiry()
+        ends = claude_login_expiry(harness)
         if ends is None:
             raise SignInError("NOT_EXPIRING", "This Claude login has no end date, so there is nothing to renew.")
         if ends - now() > RENEW_WITHIN_SECONDS:
-            raise SignInError("NOT_EXPIRING", "This Claude login is good until %s. Renewing starts within 24 hours of the end." % iso(ends))
+            raise SignInError("NOT_EXPIRING", "This Claude login is good until %s. Renewing starts within 3 days of the end." % iso(ends))
     argv = argv_for(harness, "login")
     sid = uuid.uuid4().hex[:8]
     name = "signin-%s-%s" % (harness, sid)
@@ -600,7 +624,7 @@ def refresh(rec):
         if re.search(r"(?i)\b(invalid|failed|denied|expired|error)\b", "\n".join([l for l in text.splitlines() if l.strip()][-6:])) or now() - (rec.get("submittedAt") or now()) > ANTIGRAVITY_VERIFY_SECONDS:
             finish(rec, "failed", friendly_failure("antigravity", parsed))
             return rec
-    if rec["harness"] == "claude" and alive and rec["submitted"] and parsed["exit"] is None:
+    if rec["harness"] in CLAUDE_HARNESSES and alive and rec["submitted"] and parsed["exit"] is None:
         # A wrong code does not end `claude auth login`: it prints this line and asks for the code again, which would leave the
         # dialog spinning until the link expires. Only the lines after the submission can hold it, so an old one cannot trigger this.
         tail = "\n".join([l for l in text.splitlines() if l.strip()][-6:])
@@ -702,7 +726,7 @@ def main(argv=None):
         p = sub.add_parser(name)
         p.add_argument("--harness", required=True)
         if name == "start":
-            p.add_argument("--renew", action="store_true", help="renew a Claude login that still works but ends within 24 hours")
+            p.add_argument("--renew", action="store_true", help="renew a Claude login that still works but ends within 3 days")
     for name in ("status", "code", "cancel"):
         p = sub.add_parser(name)
         p.add_argument("--id", required=True)

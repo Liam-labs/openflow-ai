@@ -52,6 +52,17 @@ state revalidate historical evidence unless the contract explicitly says that
 state change invalidates the evidence. A safety control that breaks or routinely
 blocks the normal feature path is itself a regression.
 
+## Optional Extra Pass: the Labs' Own Reviews
+
+Use one on a medium-risk change and both on a high-risk one, after writing your own findings. They find bugs but do not know the card, so
+check each finding against the code and the agreed plan. A reviewer from another lab than the author still decides. Run them in a clean copy
+(`git worktree add --detach DIR COMMIT`), and remove the copy afterwards.
+
+- **Codex:** `codex review --commit COMMIT` (also `--uncommitted` or `--base BRANCH`). It prints its findings and exits.
+- **Claude:** this skill hides Claude's built-in `/code-review`. In the copy, start
+  `claude --setting-sources project --strict-mcp-config --permission-mode auto` in a tmux session of your own, with `ANTHROPIC_API_KEY` unset,
+  and send `/code-review high COMMIT`. Do not use `claude -p`.
+
 ## Blocking Standard
 
 Block only for:

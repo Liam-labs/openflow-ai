@@ -198,3 +198,21 @@ def test_packs_json_listing_a_missing_skill_warns(tmp_path, monkeypatch, capsys)
     _skill(catalogue, "code-review")
     sync.deploy_skills({}, [{"name": "Builder"}], allow_dirty=True)
     assert "not in the catalogue" in capsys.readouterr().out
+
+
+def _hint_builder(tmp_path, body):
+    script = tmp_path / "build-index.py"
+    script.write_text(body, encoding="utf-8")
+    return script
+
+
+def test_stale_skill_hint_warns_and_names_the_fix(tmp_path, capsys):
+    builder = _hint_builder(tmp_path, "import sys; print('No routing line for: blender', file=sys.stderr); sys.exit(1)")
+    assert sync.warn_if_skill_hint_is_stale(builder) is True
+    out = capsys.readouterr().out
+    assert "blender" in out and "router-routing.json" in out
+
+
+def test_current_skill_hint_says_nothing(tmp_path, capsys):
+    assert sync.warn_if_skill_hint_is_stale(_hint_builder(tmp_path, "print('router index is current')")) is False
+    assert capsys.readouterr().out == ""

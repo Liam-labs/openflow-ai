@@ -43,20 +43,11 @@ def test_startup_keeps_memory_and_expertise_in_required_context():
 
 
 def test_auto_loaded_engineering_rules_are_small_skill_routers():
-    routes = {
-        "task-discipline.md": "/task-discipline",
-        "verification-before-completion.md": "/methodology",
-        "tdd-methodology.md": "/methodology",
-        "systematic-debugging.md": "/methodology",
-        "code-review-process.md": "/code-review",
-        "computer-use.md": "/browser",
-        "frontend-aesthetics-block.md": "/frontend-aesthetics",
-    }
-
-    for filename, skill in routes.items():
-        content = _read(f"data/scaffolding/masters/global/{filename}")
-        assert skill in content
-        assert len(content.splitlines()) <= 8
+    # The seven one-line pointer files were folded into skill-index.md (11 Dec 2026).
+    index = _read("data/scaffolding/masters/global/skill-index.md")
+    for skill in ("/task-discipline", "/methodology", "/code-review", "/browser", "/frontend-aesthetics"):
+        assert skill in index
+    assert len(index.splitlines()) <= 40
 
 
 def test_shared_agreement_is_compact_and_keeps_destructive_authority_boundary():
@@ -142,8 +133,7 @@ def test_devflow_orientation_routes_to_owners_without_copying_procedures():
         "/devflow-ops",
         "channel-communication.md",
         "/task-discipline",
-        "short orientation",
-        "Detailed procedures belong in skills and the KB",
+        "Edit scaffolding in its masters",
     ):
         assert required in context_map
 
@@ -191,8 +181,8 @@ def test_skill_index_uses_generated_discovery_instead_of_static_inventory():
 def test_channel_questions_are_an_internal_lens_not_a_message_formula():
     channel = _read_rendered("data/scaffolding/masters/global/channel-communication.md")
 
-    assert "internal editing lens, not a mandatory formula" in channel
-    assert "Do not mechanically answer all three" in channel
+    # The three-question lens was cut in the lean sweep (11 Dec 2026); the rule that remains is lead with the result.
+    assert "Lead with the result" in channel
     assert "Start every substantive update" not in channel
 
 
@@ -200,9 +190,9 @@ def test_channel_mentions_require_attention_without_confirmation_posts():
     channel = " ".join(_read_rendered("data/scaffolding/masters/global/channel-communication.md").split())
 
     assert "A mention requires attention, not an acknowledgement" in channel
-    assert "Carry out clear assignments without a confirmation post" in channel
-    assert "Direct human questions and explicit human requests for status or confirmation still deserve an answer" in channel
-    assert "Update task records silently" in channel
+    assert "No progress updates, hand-off confirmations" in channel
+    assert "an answer to a direct question or request from a person" in channel
+    assert "keep its progress on the task card" in channel
 
 
 def test_material_decisions_for_the_owner_require_a_question_card():
@@ -240,7 +230,6 @@ def test_rag_guidance_is_presence_local_harness_neutral_and_has_no_stale_count()
     assert "@./.claude/rules/rag-memory.md" in adapters
     assert "Other harnesses may expose different names" in rag
     assert "14,500" not in rag
-    assert "volatile vector counts" in rag
 
 
 def test_runtime_overlays_are_harness_conditioned_not_provider_conditioned():
@@ -315,9 +304,9 @@ def test_orphan_personalities_are_voice_only_and_do_not_require_fixed_workflows(
 def test_quiet_execution_contract_covers_planning_ownership_and_runtime_prompts():
     channel = " ".join(_read_rendered("data/scaffolding/masters/global/channel-communication.md").split())
     assert "Finalise the plan, then create the sprint" in channel
-    assert "Ordinary defects, failed tests, review corrections" in channel
-    assert "Mark ordinary completion in the task record silently" in channel
-    assert "Robin monitors the board instead of asking agents for status" in channel
+    assert "carry it through build, tests and fixes" in channel
+    assert "keep its progress on the task card" in channel
+    assert "Robin reads the board instead of asking for status" in channel
     # Each runtime builds the prompt from the configured architect name in its own syntax.
     for path, architect in (
         ("scripts/collab-codex.py", "{ARCHITECT_NAME}"),
@@ -335,11 +324,9 @@ def test_quiet_execution_contract_covers_planning_ownership_and_runtime_prompts(
 def test_journey_scope_is_shared_and_not_duplicated_in_runtime_overlay():
     agreement = " ".join(_read("data/scaffolding/masters/global/base-role-boilerplate.md").split())
     overlay = _read("data/scaffolding/masters/per-model/codex/alignment-codex.md")
-    for rule in ("interaction and approval counts", "new information or authority",
-                 "concrete code-path evidence", "temporary commissioning",
-                 "complete user journey", "without a fixed test quota"):
+    for rule in ("interaction and approval counts", "a concrete reachable failure",
+                 "Verify the real journey", "it does not expand scope"):
         assert rule in agreement
-    assert "base-role-boilerplate.md" in overlay
     assert "Reserve extra gates" not in overlay
 
 

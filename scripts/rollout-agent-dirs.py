@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codex_workspace_trust import ensure_codex_workspace_trusted
 from agent_lifecycle_hooks import build_hooks
+from devflow_copy import refuse_live
 
 
 DEVFLOW_DIR = Path(os.environ.get("DEVFLOW_HOME") or str(Path.home() / "DevFlow"))
@@ -278,6 +279,7 @@ def main() -> None:
     parser.add_argument("--team-id", default="sg1")
     parser.add_argument("--personality", default="")
     args = parser.parse_args()
+    refuse_live(str(resolve_agent_dir(args.working_dir, args.name)) if args.single_agent and args.name and args.working_dir else None, option="--single-agent --working-dir")
 
     if args.single_agent:
         if not args.name or not args.working_dir:

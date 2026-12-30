@@ -138,6 +138,18 @@ def test_probe_names_the_account_a_signed_in_login_belongs_to(env, tmp_path, mon
     assert hs.probe("codex")["account"] == "other@example.com"
 
 
+def test_probe_carries_the_end_date_of_a_working_claude_login_and_the_renew_window_is_three_days(env, monkeypatch):
+    """SG-1-PSS7M-0971: the watcher reports `loginExpiresAt` so DevFlow can warn before the login ends, and a renewal is allowed from the same lead time."""
+    (env["fake"] / "loggedin").write_text("1")
+    (env["fake"] / "claude_status.py").write_text("import json; print(json.dumps({'loggedIn': True, 'email': 'user@example.com', 'loginExpiresAt': '2027-01-03T19:06:00.000Z'}))")
+    assert hs.probe("claude")["loginExpiresAt"] == "2027-01-03T19:06:00Z"
+    (env["fake"] / "claude_status.py").write_text("import json; print(json.dumps({'loggedIn': True, 'email': 'user@example.com'}))")
+    assert "loginExpiresAt" not in hs.probe("claude")                                                # no date, no key
+    assert hs.probe("codex").get("loginExpiresAt") is None                                           # only Claude has one
+    assert hs.RENEW_WITHIN_SECONDS == 3 * 24 * 3600
+    assert hs._iso_or_none("not a date") is None
+
+
 def test_probe_names_no_account_when_signed_out_even_if_an_old_login_file_is_left_behind(env, tmp_path, monkeypatch):
     monkeypatch.setenv("DEVFLOW_CODEX_AUTH_FILE", str(fake_codex_auth(tmp_path)))
     for harness in ("claude", "codex"):
@@ -558,3 +570,26 @@ def test_grok_models_timeout_reports_unknown_not_needs_login(monkeypatch):
     result = hs.probe("grok")
     assert result["state"] == "unknown"
     assert "timed out" in result["detail"].lower()
+
+
+def test_the_agents_own_claude_login_can_be_renewed_like_the_owners(env, monkeypatch):
+    """SG-1-PSS7M-0939: the renewal reads the end date of the login it renews, not of the owner's."""
+    cmds = json.loads(os.environ["DEVFLOW_SIGNIN_COMMANDS"])
+    cmds["claude-agent"] = cmds["claude"]
+    monkeypatch.setenv("DEVFLOW_SIGNIN_COMMANDS", json.dumps(cmds))
+    (env["fake"] / "loggedin").write_text("1")
+    asked = []
+    monkeypatch.setattr(hs, "claude_login_expiry", lambda harness="claude": asked.append(harness) or hs.now() + 3600)
+    started = hs.start("claude-agent", renew=True)
+    try:
+        assert started["harness"] == "claude-agent" and started["state"] in ("starting", "waiting")
+        assert asked == ["claude-agent"]
+    finally:
+        hs.cancel(started["id"])
+
+
+def test_a_status_check_that_did_not_run_does_not_say_the_agents_are_signed_out(env, monkeypatch, tmp_path):
+    broken = tmp_path / "broken.py"
+    broken.write_text("import sys; print('sudo: not allowed'); sys.exit(1)")
+    monkeypatch.setenv("DEVFLOW_SIGNIN_COMMANDS", json.dumps({"claude-agent": {"login": [], "status": [sys.executable, str(broken)]}}))
+    assert hs.probe("claude-agent")["state"] == "unknown"

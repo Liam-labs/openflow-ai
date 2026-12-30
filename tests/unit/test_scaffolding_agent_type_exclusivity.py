@@ -53,6 +53,7 @@ def test_agent_owned_presence_is_distinguished_from_shared_project_root():
 
 
 def test_skill_target_dirs_include_every_agent_owned_presence(monkeypatch):
+    monkeypatch.setattr(sync, "may_change", lambda path: True)   # as in the live DevFlow, also when this runs in a copy
     teams = {
         "sg1": {
             "projectDir": "/home/user/SG-1",
@@ -115,6 +116,7 @@ def test_skill_target_dirs_resolves_legacy_project_root_presence(
 
 
 def test_skill_target_dirs_skip_windows_native_paths_on_posix(monkeypatch):
+    monkeypatch.setattr(sync, "may_change", lambda path: True)   # as in the live DevFlow, also when this runs in a copy
     teams = {
         "sg1": {
             "projectDir": "/home/user/SG-1",
