@@ -15,6 +15,7 @@
 import {
   JOB_KINDS,
   PROFILE_SCHEMA_VERSION,
+  type EgressItem,
   type ModelProfile,
   type ProfileCatalog,
   type RouterPolicy,
@@ -130,6 +131,34 @@ export const BUILT_IN_CLOUD_FALLBACKS: ModelProfile[] = [
   },
 ];
 
+/**
+ * What can leave the PC when any local model works from an agent seat. It comes
+ * from the seat, not the model, so every example local model carries it.
+ */
+const SEAT_EGRESS: EgressItem[] = [
+  {
+    id: 'channel_leave_summary',
+    what: 'Channel leave summaries may be sent to a cloud model if enabled',
+    scope: 'seat',
+    stoppedBy: 'Disable cloud channel summaries for private channels',
+    canStop: true,
+  },
+  {
+    id: 'shared_channel',
+    what: 'Messages posted to a shared channel can be read by cloud-backed seats in that channel',
+    scope: 'seat',
+    stoppedBy: 'Use a local-only channel or a direct call instead of a shared channel',
+    canStop: true,
+  },
+  {
+    id: 'question_cards',
+    what: 'Question cards and approval prompts are forwarded outside the local seat',
+    scope: 'seat',
+    stoppedBy: 'Use direct execution mode when zero data may leave the PC',
+    canStop: false,
+  },
+];
+
 const BUILT_IN_LOCAL_EXAMPLES: ModelProfile[] = [
   {
     modelId: 'local-coder-example',
@@ -175,29 +204,7 @@ const BUILT_IN_LOCAL_EXAMPLES: ModelProfile[] = [
         evidence: 'none',
       },
     },
-    leavesPc: [
-      {
-        id: 'channel_leave_summary',
-        what: 'Channel leave summaries may be sent to a cloud model if enabled',
-        scope: 'seat',
-        stoppedBy: 'Disable cloud channel summaries for private channels',
-        canStop: true,
-      },
-      {
-        id: 'shared_channel',
-        what: 'Messages posted to a shared channel can be read by cloud-backed seats in that channel',
-        scope: 'seat',
-        stoppedBy: 'Use a local-only channel or a direct call instead of a shared channel',
-        canStop: true,
-      },
-      {
-        id: 'question_cards',
-        what: 'Question cards and approval prompts are forwarded outside the local seat',
-        scope: 'seat',
-        stoppedBy: 'Use direct execution mode when zero data may leave the PC',
-        canStop: false,
-      },
-    ],
+    leavesPc: structuredClone(SEAT_EGRESS),
   },
   {
     modelId: 'local-vision-example',
@@ -224,7 +231,7 @@ const BUILT_IN_LOCAL_EXAMPLES: ModelProfile[] = [
         note: 'Example rating. Replace it with your own test result.',
       },
     },
-    leavesPc: [],
+    leavesPc: structuredClone(SEAT_EGRESS),
   },
   {
     modelId: 'local-untested-example',
@@ -246,7 +253,7 @@ const BUILT_IN_LOCAL_EXAMPLES: ModelProfile[] = [
       plan_review: { rating: 'not_tried', evidence: 'none' },
       image_reading: { rating: 'not_tried', evidence: 'none' },
     },
-    leavesPc: [],
+    leavesPc: structuredClone(SEAT_EGRESS),
   },
 ];
 
