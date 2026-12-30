@@ -34,7 +34,7 @@ export function PolicyForm({ policy, onSaved }: { policy: RouterPolicy; onSaved:
           </label>
         ))}
       </fieldset>
-      <p className={styles.privacyFoot}>OpenFlow does not switch agents by itself yet. The mode is saved and shown on each receipt.</p>
+      <p className={styles.privacyFoot}>This version never switches a model, whichever mode you pick. Your choice is saved and recorded on each receipt.</p>
       <fieldset className={styles.policyOptionList}>
         <legend className={styles.groupLabel}>Local models the router may choose</legend>
         <label className={styles.checkToggle}><input type="checkbox" checked={check} onChange={(e) => setCheck(e.target.checked)} /><span>Rated Check, with a reminder to review the output</span></label>

@@ -133,6 +133,24 @@ describe('page', () => {
     expect(save().disabled).toBe(true);
   });
 
+  it('says that no mode switches a model yet', async () => {
+    await open();
+    const form = $('[data-testid="policy-form"]').textContent!;
+    expect(form).toContain('This version never switches a model');
+    expect(form.match(/Not active yet: it suggests only/g)).toHaveLength(2);
+  });
+
+  it('shows the warning when the named profile file is missing', async () => {
+    const normal = reply;
+    reply = async (path, body) => {
+      const answer = await normal(path, body);
+      if (path === 'status') Object.assign(answer.data as object, { warnings: ['LOCAL_ROUTER_PROFILES_PATH names a file that does not exist, so example profiles are in use.'], overrideMissing: true });
+      return answer;
+    };
+    await open();
+    expect(container.textContent).toContain('names a file that does not exist');
+  });
+
   it('shows a damaged profile file as an error, with no verdict', async () => {
     reply = async () => ({ status: 500, data: { success: false, error: 'The profile file is not valid JSON.' } });
     await open();

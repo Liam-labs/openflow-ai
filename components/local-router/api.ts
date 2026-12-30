@@ -40,8 +40,8 @@ export const GATE_LABELS: Record<string, string> = {
 };
 export const POLICY_MODES: ReadonlyArray<{ value: RouterMode; label: string; summary: string }> = [
   { value: 'suggest', label: 'Suggest only', summary: 'Show the choice and the reason. Never switch a model.' },
-  { value: 'auto_local_only', label: 'Automatic for local', summary: 'Allow automatic routing to local models. Cloud choices stay suggestions.' },
-  { value: 'auto', label: 'Automatic', summary: 'Allow automatic routing to local and cloud models. Cloud models can cost money.' },
+  { value: 'auto_local_only', label: 'Automatic for local', summary: 'Meant to switch to local models by itself. Not active yet: it suggests only.' },
+  { value: 'auto', label: 'Automatic', summary: 'Meant to switch to local or cloud models by itself. Cloud models can cost money. Not active yet: it suggests only.' },
 ];
 
 /** Every route answers { success, ... } or { success: false, error }. Anything else is shown as an error, never guessed at. */
