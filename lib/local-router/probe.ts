@@ -11,11 +11,12 @@
  *   free memory for the engine's host (`freeRamGb`, `free_ram_gb`, or `hostFreeRamGb`).
  */
 
-import type {
-  LocalRuntimeSnapshot,
-  ModelProfile,
-  ModelRuntimeState,
-  RuntimeStatus,
+import {
+  RUNTIME_DETAIL,
+  type LocalRuntimeSnapshot,
+  type ModelProfile,
+  type ModelRuntimeState,
+  type RuntimeStatus,
 } from './types';
 
 export interface ProbeOptions {
@@ -100,9 +101,8 @@ function mapHealthStatus(raw: Record<string, unknown>, httpStatus: number): Runt
   if (s === 'offline' || s === 'down' || s === 'stopped') return 'offline';
 
   if (httpStatus === 503 && errMsg.includes('loading')) return 'busy';
-  // A status word we do not know (for example "degraded") is never read as ready.
-  if (s) return 'offline';
-  if (httpStatus >= 200 && httpStatus < 300) return 'ready';
+  // Ready needs a server that says so. An unknown word, or a page from some
+  // other app on that port, is never read as ready.
   return 'offline';
 }
 
@@ -120,19 +120,11 @@ function parseSingleHealthEntry(
   // A bare `held` is ignored: it can mean another caller holds the engine.
   const heldRaw = raw.heldForCaller ?? raw.held_for_caller;
   const heldForCaller = typeof heldRaw === 'boolean' ? heldRaw : undefined;
-  const detail =
-    typeof raw.detail === 'string'
-      ? raw.detail
-      : typeof raw.message === 'string'
-        ? raw.message
-        : undefined;
-
   return {
     status,
     ...(activeSeats !== undefined ? { activeSeats } : {}),
     freeRamGb,
     ...(heldForCaller !== undefined ? { heldForCaller } : {}),
-    ...(detail ? { detail } : {}),
   };
 }
 
@@ -157,7 +149,7 @@ async function fetchJsonSafe(
       try {
         data = JSON.parse(text);
       } catch {
-        data = { message: text.slice(0, 200) };
+        data = null;
       }
     }
     return { ok: res.ok, status: res.status, data };
@@ -196,7 +188,7 @@ export async function probeLocalRuntimes(
   if (!ollamaBase) {
     probeNotes.push('Ignored non-loopback Ollama address; only loopback endpoints are probed.');
     for (const m of ollamaModels) {
-      states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Non-loopback endpoint rejected' };
+      states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.nonLoopbackOllama };
     }
   } else if (ollamaModels.length > 0) {
     const [tagsRes, psRes] = await Promise.all([
@@ -235,19 +227,19 @@ export async function probeLocalRuntimes(
       for (const m of ollamaModels) {
         const key = normalizeOllamaName(m.modelId);
         if (remote.has(key) || /[:-]cloud$/.test(key)) {
-          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Ollama runs this model in its cloud, not on this PC' };
+          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.ollamaCloud };
         } else if (running.has(key)) {
-          states[m.modelId] = { status: 'ready', freeRamGb: null, detail: 'Loaded in Ollama (/api/ps)' };
+          states[m.modelId] = { status: 'ready', freeRamGb: null, detail: RUNTIME_DETAIL.ollamaLoaded };
         } else if (installed.has(key)) {
-          states[m.modelId] = { status: 'on_demand', freeRamGb: null, detail: 'Installed in Ollama (/api/tags), not loaded' };
+          states[m.modelId] = { status: 'on_demand', freeRamGb: null, detail: RUNTIME_DETAIL.ollamaInstalled };
         } else {
-          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Not installed in Ollama' };
+          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.ollamaMissing };
         }
       }
     } else {
       probeNotes.push('Local Ollama endpoint did not respond on loopback.');
       for (const m of ollamaModels) {
-        states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Ollama unreachable' };
+        states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.ollamaUnreachable };
       }
     }
   }
@@ -263,7 +255,7 @@ export async function probeLocalRuntimes(
       healthEndpointReachable = false;
       probeNotes.push('Ignored non-loopback LOCAL_ROUTER_HEALTH_URL; only loopback health endpoints are probed.');
       for (const m of healthManagedModels) {
-        states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Non-loopback health URL rejected' };
+        states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.nonLoopbackHealth };
       }
     } else {
       const res = await fetchJsonSafe(fetchImpl, healthUrl, timeoutMs);
@@ -271,7 +263,7 @@ export async function probeLocalRuntimes(
         healthEndpointReachable = false;
         probeNotes.push('Configured LOCAL_ROUTER_HEALTH_URL did not respond.');
         for (const m of healthManagedModels) {
-          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Health endpoint unreachable' };
+          states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.healthUnreachable };
         }
       } else {
         healthEndpointReachable = res.ok || res.status === 503;
@@ -285,7 +277,7 @@ export async function probeLocalRuntimes(
             if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
               states[m.modelId] = parseSingleHealthEntry(entry as Record<string, unknown>, res.status);
             } else {
-              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Not reported by health endpoint' };
+              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.healthNotReported };
             }
           }
         } else if (Array.isArray(body.models)) {
@@ -301,7 +293,7 @@ export async function probeLocalRuntimes(
             const rec = byId.get(m.modelId);
             states[m.modelId] = rec
               ? parseSingleHealthEntry(rec, res.status)
-              : { status: 'offline', freeRamGb: null, detail: 'Not reported by health endpoint' };
+              : { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.healthNotReported };
           }
         } else {
           // Case C: Single-engine health response (e.g. llama.cpp / local bridge `/health`)
@@ -315,11 +307,11 @@ export async function probeLocalRuntimes(
           for (const m of healthManagedModels) {
             if (!namedModel && healthManagedModels.length > 1) {
               // One unnamed answer cannot be pinned on several engines.
-              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'Health endpoint does not say which model it serves' };
+              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.healthUnnamed };
             } else if (!namedModel || namedModel === m.modelId) {
               states[m.modelId] = { ...parsed };
             } else {
-              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: `Health endpoint serves "${namedModel}"` };
+              states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.healthOtherModel };
             }
           }
         }
@@ -328,7 +320,7 @@ export async function probeLocalRuntimes(
   } else if (healthManagedModels.length > 0) {
     probeNotes.push('No LOCAL_ROUTER_HEALTH_URL configured; non-Ollama local engines default to offline until probed or simulated.');
     for (const m of healthManagedModels) {
-      states[m.modelId] = { status: 'offline', freeRamGb: null, detail: 'No health endpoint configured' };
+      states[m.modelId] = { status: 'offline', freeRamGb: null, detail: RUNTIME_DETAIL.noHealthEndpoint };
     }
   }
 
