@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Download, X } from 'lucide-react';
-import { attachmentDownload, attachmentKind, safeAttachmentPreview, readAttachmentText, type ViewableAttachment } from '@/lib/attachment-viewer';
+import { Download, ExternalLink, FileText, X } from 'lucide-react';
+import { attachmentDownload, attachmentKind, browserReadsPdf, pdfHandOver, safeAttachmentPreview, readAttachmentText, type ViewableAttachment } from '@/lib/attachment-viewer';
 import styles from './AttachmentViewer.module.css';
 
 const safeMarkdownComponents: Components = {
@@ -32,7 +32,7 @@ export function MarkdownDocument({ text, reader = false, embeddedImages = false 
  </article>;
 }
 
-export function AttachmentContent({file, reader=false}: {file:ViewableAttachment; reader?:boolean}) {
+export function AttachmentContent({file, reader=false, onFailed}: {file:ViewableAttachment; reader?:boolean; /** There is a message to read instead of the file. */ onFailed?:()=>void}) {
  const kind=attachmentKind(file), source=safeAttachmentPreview(file);
  const [pdfReady,setPdfReady]=useState(false);
  const [text,setText]=useState<string|null>(null),[error,setError]=useState('');
@@ -52,9 +52,12 @@ export function AttachmentContent({file, reader=false}: {file:ViewableAttachment
   fetch(source,{signal:controller.signal}).then(readAttachmentText).then(setText).catch(e=>{if(!controller.signal.aborted)setError(e.message || 'Preview unavailable.');});
   return()=>controller.abort();
  },[source,kind]);
+ const failed=useRef(onFailed);failed.current=onFailed;
+ useEffect(()=>{if(error||!source)failed.current?.();},[error,source]);
  if(!source)return <p role="alert" className={styles.notice}>This attachment cannot be previewed here. Use Download to open it.</p>;
  if(error)return <p role="alert" className={styles.notice}>{error}</p>;
  if(kind==='pdf'&&!pdfReady)return <p role="status" className={styles.notice}>Loading PDF preview…</p>;
+ if(kind==='pdf'&&!browserReadsPdf())return <div className={styles.noReader}><FileText size={36} strokeWidth={1.4} aria-hidden/><p>This browser can&apos;t show a PDF inside DevFlow.</p><a {...pdfHandOver(source,file.name)}><ExternalLink size={16} aria-hidden/> Open the PDF</a></div>;
  if(kind==='pdf')return <iframe className={styles.pdf} src={source} title={`PDF: ${file.name}`} />;
  if(kind==='video')return <video className={styles.video} controls playsInline preload="metadata" src={source} />;
  if(text===null)return <p role="status" className={styles.notice}>Loading preview…</p>;

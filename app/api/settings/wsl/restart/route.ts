@@ -4,6 +4,9 @@
  * Triggers `wsl --shutdown` via a detached Windows-side process with a 2-second
  * delay so the HTTP response reaches the client before WSL dies. DevFlow and all
  * WSL processes will terminate — WSL must be reopened manually.
+ *
+ * It accepts a signed-in browser on purpose (requireAuthOrLocal, since 11 December 2026): with the stricter
+ * requireTokenOrLocal the Restart WSL button answered the signed-in owner with "Authentication required".
  */
 
 import { NextRequest, NextResponse } from 'next/server';
