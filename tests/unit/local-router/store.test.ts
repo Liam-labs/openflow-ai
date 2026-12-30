@@ -369,4 +369,47 @@ describe('Local-First Job Router — schema, store & non-loading probe', () => {
     });
     expect(urls[0] ?? null).toBe(expected);
   });
+
+  const privateSeatJob = {
+    jobKind: 'data_extraction' as const,
+    privacy: 'local_only' as const,
+    executionMode: 'seat' as const,
+    mitigatedEgressIds: ['channel_leave_summary', 'shared_channel', 'question_cards'],
+    estimatedInputTokens: 2000,
+    requiredInputModes: ['text' as const],
+    requiresToolUse: false,
+  };
+
+  it('never passes an example local model for a private job in a seat', () => {
+    const locals = DEFAULT_CATALOG.models.filter((m) => m.local);
+    const receipt = routeJob(
+      privateSeatJob,
+      DEFAULT_CATALOG,
+      { probedAt: '2026-12-30T05:00:00Z', models: Object.fromEntries(locals.map((m) => [m.modelId, { status: 'ready' as const }])) },
+      { ...getDefaultPolicy(), allowNotTriedLocal: true },
+      { hasCloudKey: () => true },
+    );
+    expect(receipt.decision).toBe('refuse');
+    for (const model of locals) {
+      const reasons = receipt.rejected.find((r) => r.modelId === model.modelId)?.reasons.join(' ');
+      expect(reasons).toContain('question_cards');
+    }
+  });
+
+  it("does not treat someone else's hold as the caller's", async () => {
+    const catalog = makeLocalOnlyCatalog();
+    const live = await probeLocalRuntimes(catalog.models, {
+      env: {},
+      healthUrl: 'http://127.0.0.1:18080/health',
+      fetchImpl: async () => json({ status: 'on_demand', held: true }),
+    });
+    const receipt = routeJob(
+      { ...privateSeatJob, jobKind: 'bug_fixing', privacy: 'standard', executionMode: 'direct' },
+      catalog,
+      live,
+      getDefaultPolicy(),
+      { hasCloudKey: () => false },
+    );
+    expect(receipt.decision).toBe('hold_then_local');
+  });
 });

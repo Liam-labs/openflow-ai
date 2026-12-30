@@ -87,6 +87,7 @@ describe('/api/local-router routes', () => {
     vi.stubEnv('LOCAL_ROUTER_PROFILES_PATH', path.join(root, 'gone.json'));
     const data = await (await getStatus()).json();
     expect(data.warnings).toHaveLength(1);
+    expect(data.overrideMissing).toBe(true);
     expect(JSON.stringify(data)).not.toContain(root);
   });
 

@@ -43,6 +43,7 @@ export const GET = tracked('/api/local-router/status', async (request: NextReque
         supplementedCloudDefaults: loaded.supplementedCloudDefaults,
       },
       warnings,
+      overrideMissing: loaded.overrideMissing,
     });
   } catch (err) {
     return storedFileError(err);
