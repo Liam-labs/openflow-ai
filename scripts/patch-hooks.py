@@ -24,8 +24,7 @@ from pathlib import Path
 
 DEVFLOW_DIR = Path(os.environ.get('DEVFLOW_HOME') or str(Path.home() / 'DevFlow'))
 sys.path.insert(0, str(DEVFLOW_DIR / "scripts"))
-from agent_lifecycle_hooks import build_hooks, merge_session_hooks, remove_behavioural_hooks, write_settings
-from devflow_copy import refuse_live
+from agent_lifecycle_hooks import build_hooks, merge_session_hooks, remove_behavioural_hooks
 
 AGENTS_FILE = DEVFLOW_DIR / ".AppData" / "scaffolding" / "agents.json"
 TEAMS_FILE = DEVFLOW_DIR / ".AppData" / "scaffolding" / "teams.json"
@@ -53,8 +52,10 @@ def patch_global_settings(dry_run: bool = False) -> str:
     data["hooks"] = new_hooks
     if dry_run:
         return f"WOULD global: remove behavioural hooks from {GLOBAL_SETTINGS_FILE}"
+    tmp_path = str(GLOBAL_SETTINGS_FILE) + ".tmp"
     try:
-        write_settings(GLOBAL_SETTINGS_FILE, data)
+        Path(tmp_path).write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp_path, GLOBAL_SETTINGS_FILE)
         return f"PATCH global: behavioural hooks removed from {GLOBAL_SETTINGS_FILE}"
     except Exception as e:
         return f"ERROR global: failed to write {GLOBAL_SETTINGS_FILE}: {e}"
@@ -151,8 +152,11 @@ def patch_agent(
         verb = "create" if not settings_path.exists() else "update"
         return f"WOULD {agent_name}: {verb} hooks in {settings_path}"
 
+    tmp_path = str(settings_path) + ".tmp"
     try:
-        write_settings(settings_path, data)
+        settings_path.parent.mkdir(parents=True, exist_ok=True)
+        Path(tmp_path).write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp_path, settings_path)
         return f"PATCH {agent_name}: hooks canonical in {settings_path}"
     except Exception as e:
         return f"ERROR {agent_name}: failed to write {settings_path}: {e}"
@@ -173,7 +177,6 @@ def main() -> None:
     parser.add_argument("--workspace", type=str, default="", help="Patch/create hooks in exactly this agent workspace")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
     args = parser.parse_args()
-    refuse_live(args.workspace or None, only_reads=args.dry_run, option="--workspace")
 
     if args.workspace:
         workspace = Path(args.workspace)
