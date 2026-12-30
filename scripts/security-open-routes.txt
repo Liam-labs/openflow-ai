@@ -16,3 +16,8 @@ POST /api/gateway               # same stand-in
 POST /api/auth/password         # first-password exception for the tailnet owner: needs loopback peer stamp, owner login, tailnet address, no password yet; closes after the first password
 GET /api/auth/setup              # first-login availability and server-mode booleans only; no code or account data
 POST /api/auth/setup             # installer code creates only the first password/session; expiring single-use hash, same-origin check, per-address/global rate limit
+GET /api/capture/agent/poll      # screenshot device's own bearer token, checked against its stored hash; unknown or revoked gets 401
+POST /api/capture/agent/result   # same device token; only delivers into a job waiting for that device, with a size cap
+POST /api/capture/agent/self-revoke  # same device token; can only revoke itself
+GET /api/capture/agent/state     # same device token; returns that device's own name and paused flag
+POST /api/capture/enroll         # the way a device signs in: a single-use expiring code, refused after 10 wrong tries in 15 minutes
