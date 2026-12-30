@@ -43,6 +43,10 @@
       "kind": "core"
     },
     {
+      "path": "scripts/security-open-routes.txt",
+      "kind": "openflow-only"
+    },
+    {
       "path": "slack-integration/**",
       "kind": "core"
     },
