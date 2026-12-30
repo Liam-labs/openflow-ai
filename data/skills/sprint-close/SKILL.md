@@ -27,15 +27,16 @@ outcome is usable and the remaining work has an explicit disposition.
 6. **Summary:** tell the owner what shipped, what was verified, and any material
    limitation or carry-over.
 
-Then call `sprints.complete`. Do not rerun the whole close sequence after every
-minor correction; rerun only the affected check.
+Then the Team Lead closes the sprint. Do not rerun the whole close sequence after
+every minor correction; rerun only the affected check.
 
 ```bash
-source ~/.secrets
-curl -s -X POST ${DEVFLOW_URL:-http://localhost:3000}/api/agent \
-  -H "Authorization: Bearer $DEVFLOW_API_TOKEN" \
-  -d '{"action":"sprints.complete","channelId":"<channel-id>","sprintId":"<sprint-id>"}'
+devflow-tasks sprints              # the channel's open sprints and their codes
+devflow-tasks close-sprint CODE    # refused while a card in it is still open
 ```
+
+This runs from the Team Lead's own seat and own channel, and needs no token.
+Never read the session manager's token file for it.
 
 ## Active Sprint Handling
 

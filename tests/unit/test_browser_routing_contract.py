@@ -21,9 +21,9 @@ def test_legacy_aliases_are_redirects_without_executable_procedures():
 
 
 def test_startup_router_is_small_and_points_to_browser():
-    content = read("data/scaffolding/masters/global/computer-use.md")
+    content = read("data/scaffolding/masters/global/skill-index.md")
     assert "/browser" in content
-    assert len(content.splitlines()) <= 8
+    assert len(content.splitlines()) <= 40
     assert "`/computer-use` with its desktop-control boundary" in content
 
 

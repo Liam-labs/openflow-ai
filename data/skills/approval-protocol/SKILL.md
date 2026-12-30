@@ -1,10 +1,9 @@
 ---
 name: approval-protocol
 description: >
-  Authorization protocol for destructive or materially out-of-scope operations.
-  A clear direct assignment already authorizes normal reversible implementation
-  work; use this skill only when authority is missing for an irreversible,
-  high-blast-radius, external-live, or destructive action.
+  The destructive-operation protocol: deleting data, wipes, migrations without
+  rollback and other irreversible or out-of-scope actions. Ordinary assigned
+  work needs no approval.
 ---
 
 # Authorization Protocol — Destructive Operations
@@ -81,6 +80,27 @@ No rollback plan = don't do it.
 
 3. Act only on `APPROVED` for that newly requested operation. Silence is not
    consent. Log the request and verdict, then report the result.
+
+## When a Gate Holds Your Request
+
+A gate in code (a database wipe, a payment, an outside message, a web patch) may
+give you a reference and say it needs an explanation. The owner sees nothing until
+you add one:
+
+```bash
+devflow-why REF --for "what you are working on" --does "what happens if he approves" \
+  --why "why it is needed now" --detail-file FILE
+```
+
+- The first three take up to 300 characters each and show under "See why". The
+  detail takes up to 4,000 and shows under "Longer explanation": what led here,
+  what is lost or changed, how to undo it, and what happens if he says no.
+- Write for someone who has not seen your work: plain words, no bare codes. State
+  known faults and what was not tested. It cannot be changed afterwards.
+- Only the agent who made the request can explain it. For a web patch, wait until
+  its review has passed.
+- After his yes, run the same thing again. A web patch lands by itself, then needs
+  a DevFlow build.
 
 ## Emergency Exception
 

@@ -331,6 +331,7 @@ def test_lifecycle_generators_share_one_canonical_policy_module():
     hook_rollout = (ROOT / "scripts/hooks/rollout-hooks.py").read_text()
 
     assert "def build_hooks" in canonical
+    assert "pre-compact-write.sh" in canonical  # retired: migration filter only (test_precompact_retirement.py)
     assert "write-session-end.sh" in canonical  # migration filter, never a configured hook
     for consumer in (rollout, patcher, hook_rollout):
         assert "agent_lifecycle_hooks import" in consumer

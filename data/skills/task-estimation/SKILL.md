@@ -1,11 +1,8 @@
 ---
 name: task-estimation
 description: >
-  Estimate and time coding work done by AI agents so project quotes are based on
-  measured agent speed, not human-developer habits. Use when asked to estimate or
-  quote effort for a build, when starting a task you want a timing record for, or
-  when comparing estimate against actual after finishing. Provides est.py, an
-  append-only phase log with estimate-vs-actual reports.
+  Estimate or quote coding effort from measured AI-agent speed with est.py, an
+  append-only phase log that reports estimate against actual.
 ---
 
 # Task estimation for AI agents
