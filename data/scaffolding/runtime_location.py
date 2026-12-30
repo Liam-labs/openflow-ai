@@ -146,6 +146,13 @@ def render_permanent_note(registry: dict) -> str:
         "the knowledge base as a fact about you. It is true for one session only, and you may",
         "be restarted on the other machine.",
         "",
+        "**On the server and need the PC?** Use `dx` (on your PATH; `dx --help`). `dx ops` lists",
+        "what you may ask for. Do not try `ssh` to the PC: the server has no key to it, by design.",
+        "Reads (processes, pm2, docker, files, event log, free-form read-only shell) work for every",
+        "agent. Changes (stop or start a pm2 app, container or service, a pinned script) need the",
+        "control grant; if `dx ops` shows it as not allowed, ask the owner of the PC route instead",
+        "of moving yourself to the PC. Never restart an agent on the other machine just to reach it.",
+        "",
         "Only what a row below says runs on your machine is local to you. Never assume a",
         "service is on `localhost` because it used to be: use the column for your machine and",
         "prefer the named environment variable when one is given.",
@@ -232,6 +239,11 @@ def render_session_note(registry: dict, location: str | None) -> str:
         else:
             lines += ["- You cannot run commands on the desktop. If a task needs one (git or a build in a desktop",
                       "  project, a Windows program), say so in the channel for a desktop agent; do not try ssh."]
+        if caps.get("notHere"):
+            lines += ["- Not on the laptop: " + caps["notHere"],
+                      "  If the task needs one of these, or a path from your rules or handoff is missing, you are on",
+                      f"  the wrong machine for it: tell {OWNER} in the channel that this agent needs \"Run locally\"",
+                      "  (Config page), instead of working around it."]
         for note in caps.get("toolNotes", []):
             lines.append(f"- Tools: {note}")
         if caps.get("fileShare"):
@@ -255,7 +267,15 @@ def bundle_age(directory: str, entry: str | None = None, runner=None) -> dict:
     import time
     run = runner or (lambda cmd: (lambda r: (r.returncode, r.stdout))(
         subprocess.run(cmd, capture_output=True, text=True, timeout=15)))
-    bundle = Path(directory) / (entry or "dist/index.js")
+    base = Path(directory)
+    if entry:
+        bundle = base / entry
+    elif (base / "dist/index.js").is_file():
+        bundle = base / "dist/index.js"
+    elif (base / ".next/BUILD_ID").is_file():
+        bundle = base / ".next/BUILD_ID"
+    else:
+        bundle = base / "dist/index.js"
     if not bundle.is_file():
         return {"bundle": str(bundle), "known": False,
                 "why": "there is no built bundle at this path on this host, so nothing here is served from it"}
@@ -269,11 +289,13 @@ def bundle_age(directory: str, entry: str | None = None, runner=None) -> dict:
     if not isinstance(apps, list):
         return {"bundle": str(bundle), "built": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(built)),
                 "known": False, "why": "pm2 could not be read here"}
-    name = Path(directory).name
+    dir_real = os.path.realpath(directory)
     for app in apps:
         env = app.get("pm2_env") or {}
         served = (env.get("pm_exec_path") or "")
-        if Path(directory).name not in served and served.rsplit("/", 1)[-1] not in ("index.js", "main.js"):
+        pm_cwd = env.get("pm_cwd") or ""
+        cwd_match = bool(pm_cwd) and os.path.realpath(pm_cwd) == dir_real
+        if not cwd_match and Path(directory).name not in served and served.rsplit("/", 1)[-1] not in ("index.js", "main.js"):
             continue
         if env.get("status") != "online":
             continue
@@ -369,7 +391,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path, default=REGISTRY)
     parser.add_argument("--location", choices=LOCATIONS, help="Override detection (testing)")
     parser.add_argument("--dir", help="Service directory to answer about (copy, bundle)")
-    parser.add_argument("--entry", help="Built entry file inside --dir (bundle; default dist/index.js)")
+    parser.add_argument("--entry", help="Built entry file inside --dir (bundle; default dist/index.js or .next/BUILD_ID)")
     args = parser.parse_args(argv)
     try:
         registry = load_registry(args.registry)
