@@ -25,6 +25,7 @@ import {
 } from './schema';
 import {
   JOB_KIND_LABELS,
+  RUNTIME_DETAIL,
   type ActivationMode,
   type ChosenModel,
   type CostTier,
@@ -43,6 +44,8 @@ import {
   type RoutingReceipt,
   type RuntimeStatus,
 } from './types';
+
+const ROUTER_DETAILS = new Set<string>(Object.values(RUNTIME_DETAIL));
 
 const CONTEXT_HEADROOM_FACTOR = 1.25;
 
@@ -393,6 +396,8 @@ export function routeJob(
     const runtime: ModelRuntimeState = runtimeState.models[model.modelId] ?? {
       status: runtimeState.defaultLocalStatus ?? 'offline',
     };
+    // Receipts are saved, so only the router's own wording may go into one.
+    const detail = ROUTER_DETAILS.has(runtime.detail ?? '') ? runtime.detail : undefined;
     const activationMode: ActivationMode = model.activationMode ?? 'always_ready';
     const activeSeats = runtime.activeSeats ?? 0;
     const slotFull =
@@ -411,7 +416,7 @@ export function routeJob(
         provider: model.provider,
         local: true,
         reasons: [
-          `Local runtime is offline${runtime.detail ? ` (${runtime.detail})` : ''}`,
+          `Local runtime is offline${detail ? ` (${detail})` : ''}`,
         ],
         privacyFixes: [],
       });
@@ -426,7 +431,7 @@ export function routeJob(
         provider: model.provider,
         local: true,
         reasons: [
-          `Host reported insufficient free RAM to load ${model.label}${model.minFreeRamGb !== undefined ? ` (needs ${model.minFreeRamGb} GB)` : ''}${runtime.detail ? ` — ${runtime.detail}` : ''}`,
+          `Host reported insufficient free RAM to load ${model.label}${model.minFreeRamGb !== undefined ? ` (needs ${model.minFreeRamGb} GB)` : ''}${detail ? ` — ${detail}` : ''}`,
         ],
         privacyFixes: [],
       });

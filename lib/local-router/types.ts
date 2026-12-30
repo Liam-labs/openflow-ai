@@ -209,3 +209,23 @@ export interface EvaluateOptions {
   now?: () => Date;
   receiptId?: string;
 }
+
+/**
+ * The router's own explanations for a runtime state. A receipt repeats a
+ * `detail` only when it is one of these, so text from a local server or a caller
+ * is never saved.
+ */
+export const RUNTIME_DETAIL = {
+  nonLoopbackOllama: 'Non-loopback endpoint rejected',
+  ollamaCloud: 'Ollama runs this model in its cloud, not on this PC',
+  ollamaLoaded: 'Loaded in Ollama (/api/ps)',
+  ollamaInstalled: 'Installed in Ollama (/api/tags), not loaded',
+  ollamaMissing: 'Not installed in Ollama',
+  ollamaUnreachable: 'Ollama unreachable',
+  nonLoopbackHealth: 'Non-loopback health URL rejected',
+  healthUnreachable: 'Health endpoint unreachable',
+  healthNotReported: 'Not reported by health endpoint',
+  healthUnnamed: 'Health endpoint does not say which model it serves',
+  healthOtherModel: 'Health endpoint serves a different model',
+  noHealthEndpoint: 'No health endpoint configured',
+} as const;
