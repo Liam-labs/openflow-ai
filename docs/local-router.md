@@ -173,8 +173,8 @@ The policy is saved in `.AppData/local-router-policy.json`:
 | `allowNotTriedLocal` | `false` | Use local models that nobody has rated for this kind of job. |
 | `preferCostOrder` | cheapest first | Which price level to prefer when two cloud models have the same rating. |
 
-A **receipt** is the record of one answer. The router saves one only when you ask it to. It keeps the newest 500 in `.AppData/local-router-receipts.jsonl`. A receipt holds the job settings, the answer and the reasons. It never holds your prompt, your files or a key. The reasons can repeat the labels and notes from your profile file.
+A **receipt** is the record of one answer. The router saves one only when you ask it to. The page saves receipts for the live state only, not for pretend states. It keeps the newest 500 in `.AppData/local-router-receipts.jsonl`. A receipt holds the job settings, the answer and the reasons. It never holds your prompt, your files or a key. The reasons can repeat the labels and notes from your profile file.
 
 ## What we have tested
 
-On 30 December 2026, unit tests passed for the decision rules, the profile file, the policy file, the status checks and the API. They use pretend model servers. We have not yet used the router with a real model or a real job.
+On 30 December 2026, unit tests passed for the decision rules, the profile file, the policy file, the status checks, the API and the page. They use pretend model servers. We have not yet used the router with a real model or a real job.
