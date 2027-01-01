@@ -26,12 +26,15 @@ interface SetupStatusResponse {
   nextStep: number;
 }
 
+/** Only "there is no such file" means a step is not done. Any other error is an error: it must not read as a new install (SG-1-PSS7M-1268). */
 async function fileExists(path: string): Promise<boolean> {
   try {
     await fs.access(path);
     return true;
-  } catch {
-    return false;
+  } catch (e) {
+    const { code } = e as NodeJS.ErrnoException;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return false;
+    throw e;
   }
 }
 

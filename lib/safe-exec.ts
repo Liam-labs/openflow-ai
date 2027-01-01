@@ -14,31 +14,37 @@ export const execFileAsync = promisify(execFile);
 const SESSION_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$/;
 const MODEL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,120}$/;
 
+/** Bad input from the caller (400), not a fault of the server: a route that passes the status on raises no alert (SG-1-PSS7M-1225). */
+const badInput = (message: string): Error => Object.assign(new Error(message), { statusCode: 400 });
+
 /** A tmux session name made only of letters, digits, "_", "." and "-". Throws for anything else. */
 export function sessionName(name: unknown): string {
-  if (typeof name !== 'string' || !SESSION_NAME_RE.test(name)) throw new Error('invalid tmux session name');
+  if (typeof name !== 'string' || !SESSION_NAME_RE.test(name)) throw badInput('invalid tmux session name');
   return name;
 }
 
 const APP_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$/;
 const SCRIPT_FILE_RE = /\.(?:[cm]?[jt]sx?|json|ya?ml|py|sh|php|rb|pl)$/i;
 
-/** The name of an app pm2 already runs. Throws for a path, an option, shell text, or a file name: "pm2 start x.js" would start that file. */
+/**
+ * The name of an app pm2 already runs. Throws for a path, an option, shell text, or a file name: "pm2 start x.js" would start that file.
+ * Also for "all", which pm2 reads as every app it has (SG-1-PSS7M-1177).
+ */
 export function appName(name: unknown): string {
-  if (typeof name !== 'string' || !APP_NAME_RE.test(name) || SCRIPT_FILE_RE.test(name)) throw new Error('invalid app name');
+  if (typeof name !== 'string' || !APP_NAME_RE.test(name) || SCRIPT_FILE_RE.test(name) || name === 'all') throw badInput('invalid app name');
   return name;
 }
 
 /** A model name as the CLIs take it (gemma4:26b, org/model, name@sha). Throws for anything else. */
 export function modelName(name: unknown): string {
-  if (typeof name !== 'string' || !MODEL_NAME_RE.test(name)) throw new Error('invalid model name');
+  if (typeof name !== 'string' || !MODEL_NAME_RE.test(name)) throw badInput('invalid model name');
   return name;
 }
 
 /** An integer in [min, max]. Throws otherwise (a port, a process id, a line count). */
 export function boundedInt(value: unknown, min: number, max: number, what = 'number'): number {
   const n = typeof value === 'string' && /^\d{1,10}$/.test(value) ? Number(value) : value;
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) throw new Error(`invalid ${what}`);
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) throw badInput(`invalid ${what}`);
   return n;
 }
 

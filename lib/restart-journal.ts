@@ -2,7 +2,7 @@ import { agentdCall } from '@/lib/agentd-client';
 import { defaultHost } from '@/lib/host-executor';
 import { loadConfig } from '@/lib/config';
 import { prepareLaptopLaunch } from '@/lib/laptop-view';
-import { managerFieldsForView } from '@/lib/manager-spawn';
+import { managerFieldsForView, RUNTIME_MISSING } from '@/lib/manager-spawn';
 import type { AgentRosterEntry, CollabChannelsData } from '@/lib/types';
 
 type Intent = 'check' | 'restart' | 'stop';
@@ -20,7 +20,7 @@ export async function restartFromJournal(
   intent: Intent,
   channel?: Pick<CollabChannelsData['channels'][number], 'projectPath' | 'projectId'>,
   call = agentdCall<RestartResult>,
-): Promise<{ ok: true; result: RestartResult } | { ok: false; reason: string }> {
+): Promise<{ ok: true; result: RestartResult } | { ok: false; reason: string; refused?: true }> {
   if (agent.runtime !== 'manager' || !agent.managerSeatId) {
     return { ok: false, reason: 'This agent has no managed recovery journal. Its session was left alone.' };
   }
@@ -48,7 +48,8 @@ export async function restartFromJournal(
     }
   }
   if (!answer.ok || !answer.result) {
-    return { ok: false, reason: answer.error || 'The manager did not report a restart outcome.' };
+    // `refused`: this runtime cannot start here at all, as opposed to a refusal that passes (a manager that is still starting, a folder that is not mounted yet).
+    return { ok: false, reason: answer.error || 'The manager did not report a restart outcome.', ...(!answer.ok && RUNTIME_MISSING.test(answer.error ?? '') ? { refused: true as const } : {}) };
   }
   const expected = intent === 'check' ? 'ready' : intent === 'restart' ? 'restarted' : 'stopped';
   const result = answer.result;

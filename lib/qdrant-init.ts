@@ -11,6 +11,10 @@
  *   - colbert: ColBERTv2, 128 dimensions, MAX_SIM, HNSW disabled (reranking only)
  */
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { getHomeDir } from '@/lib/home-dir';
+
 const QDRANT_URL = process.env.QDRANT_URL || 'http://localhost:6333';
 const COLLECTION_NAME = 'agent-memory';
 const MAX_RETRIES = 5;
@@ -24,11 +28,19 @@ interface QdrantCollectionsResponse {
   result: { collections: Array<{ name: string }> };
 }
 
+/** Qdrant's key: QDRANT_API_KEY, or the file the RAG tools use too. An install without a key has neither, and Qdrant then asks for none. */
+async function authHeaders(): Promise<Record<string, string>> {
+  const key = process.env.QDRANT_API_KEY?.trim()
+    || (await readFile(path.join(/*turbopackIgnore: true*/ getHomeDir(), '.config', 'devflow', 'qdrant.key'), 'utf8').catch(() => '')).trim();
+  return key ? { 'api-key': key } : {};
+}
+
 /**
  * Ensure the agent-memory collection exists in Qdrant.
  * Retries on connection failure (Qdrant may still be starting).
  */
 export async function ensureQdrantCollection(): Promise<void> {
+  const auth = await authHeaders();
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       // Check if Qdrant is reachable
@@ -38,7 +50,7 @@ export async function ensureQdrantCollection(): Promise<void> {
       }
 
       // List collections
-      const collectionsRes = await fetch(`${QDRANT_URL}/collections`, { signal: AbortSignal.timeout(5000) });
+      const collectionsRes = await fetch(`${QDRANT_URL}/collections`, { headers: auth, signal: AbortSignal.timeout(5000) });
       if (!collectionsRes.ok) {
         throw new Error(`Failed to list collections: ${collectionsRes.status}`);
       }
@@ -48,7 +60,7 @@ export async function ensureQdrantCollection(): Promise<void> {
 
       if (exists) {
         // Verify collection is healthy
-        const infoRes = await fetch(`${QDRANT_URL}/collections/${COLLECTION_NAME}`, { signal: AbortSignal.timeout(5000) });
+        const infoRes = await fetch(`${QDRANT_URL}/collections/${COLLECTION_NAME}`, { headers: auth, signal: AbortSignal.timeout(5000) });
         if (infoRes.ok) {
           const info = await infoRes.json() as QdrantCollectionInfo;
           console.log(`[Qdrant] Collection '${COLLECTION_NAME}' exists (status: ${info.result.status})`);
@@ -61,7 +73,7 @@ export async function ensureQdrantCollection(): Promise<void> {
 
       const createRes = await fetch(`${QDRANT_URL}/collections/${COLLECTION_NAME}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...auth, 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(10000),
         body: JSON.stringify({
           vectors: {

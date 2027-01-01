@@ -17,6 +17,8 @@ export interface ServeOptions {
   downloadName?: string;
   /** Cache-Control for the response. */
   cacheControl?: string;
+  /** Send an ETag and answer "not changed" (304) when the reader's copy is current. For files that can be replaced. */
+  revalidate?: boolean;
 }
 
 export async function serveStoredFile(request: NextRequest, filePath: string, filename: string, opts: ServeOptions = {}): Promise<NextResponse> {
@@ -30,6 +32,16 @@ export async function serveStoredFile(request: NextRequest, filePath: string, fi
     'Cache-Control': opts.cacheControl ?? 'public, max-age=31536000, immutable',
     'X-Content-Type-Options': 'nosniff',
   };
+
+  // A replaced file has a new size or time, so it gets a new tag and the old copy is never reused.
+  const etag = opts.revalidate ? `"${stat.size}-${Math.trunc(stat.mtimeMs)}"` : null;
+  if (etag) {
+    headers.ETag = etag;
+    const held = request.headers.get('if-none-match')?.split(',').map(t => t.trim().replace(/^W\//, ''));
+    if (held?.includes(etag)) {
+      return new NextResponse(null, { status: 304, headers: { ETag: etag, 'Cache-Control': headers['Cache-Control'], 'X-Content-Type-Options': 'nosniff' } });
+    }
+  }
 
   // Non-inline files (scriptable types, archives, documents) get a download disposition.
   // Honour ?name=<original> when the UI passes the user-visible filename;
@@ -45,7 +57,9 @@ export async function serveStoredFile(request: NextRequest, filePath: string, fi
   // Video, audio and PDF are read in pieces (seeking, large files), so they are streamed and honour Range.
   if (!forceDownload && (serving.kind === 'media' || serving.kind === 'pdf')) {
     headers['Accept-Ranges'] = 'bytes';
-    const range = parseRange(request.headers.get('range'), stat.size);
+    // If-Range names the copy the reader already has part of. When the file has since changed, send all of it, not a piece of the new one.
+    const ifRange = request.headers.get('if-range');
+    const range = parseRange(etag && ifRange && ifRange !== etag ? null : request.headers.get('range'), stat.size);
     if (range.kind === 'unsatisfiable') {
       return new NextResponse(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${stat.size}` } });
     }
