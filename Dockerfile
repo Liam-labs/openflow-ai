@@ -7,7 +7,7 @@
 #   --target published what CI publishes to ghcr.io/liam-labs/openflow-ai. It leaves out Claude Code and Antigravity, which
 #                      we may not pass on, and the build tools. docker/entrypoint.sh fetches the AI tools from their makers on
 #                      first start.
-FROM qdrant/qdrant@sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac AS memory-database
+FROM qdrant/qdrant@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23 AS memory-database
 
 # ── The app: dependencies and the production build, then only the runtime dependencies kept ──
 FROM node:22-bookworm AS app-build
