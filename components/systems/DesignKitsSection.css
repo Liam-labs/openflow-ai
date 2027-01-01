@@ -166,7 +166,7 @@
 .dk-viewer__spacer { flex: 1; }
 .dk-viewer__frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg-040816); }
 
-@media (max-width: 720px) {
+@container ops (max-width: 720px) {
   .dk-body { padding: 12px; }
   .dk-detail__top { grid-template-columns: minmax(0, 1fr); }
   .dk-table--palette .dk-usage { display: none; }

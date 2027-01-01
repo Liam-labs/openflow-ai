@@ -48,4 +48,4 @@
 .gmb__items { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 18px; }
 .gmb__items li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.74rem; color: rgba(var(--ink-ch), 0.7); }
 .gmb__item-state { color: rgba(var(--ink-ch), 0.45); white-space: nowrap; }
-@media (max-width: 640px) { .gmb { padding: 10px 14px; } }
+@container ops (max-width: 640px) { .gmb { padding: 10px 14px; } }

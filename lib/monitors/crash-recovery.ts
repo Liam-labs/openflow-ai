@@ -1,27 +1,31 @@
 /**
  * Crash recovery + heartbeat writer
  * On startup: checks stale heartbeat to detect unclean shutdown and files a crash log event.
+ * A stop that was asked for (pm2, a reboot) leaves a mark, so a long one is not taken for a crash (SG-1-PSS7M-1432).
  * Then writes heartbeat every 30s and runs daily log rotation check every hour.
  */
 import { exec as execCb } from 'child_process';
 import { promisify } from 'util';
-import { promises as fs } from 'fs';
+import { promises as fs, writeFileSync } from 'fs';
 import path from 'path';
 import { logEvent, checkRotationNeeded, rotateEventLogs } from '../log-writer';
 import { appPath } from '@/lib/app-paths';
 
 const execAsync = promisify(execCb);
 const HEARTBEAT_PATH = appPath('logs', 'event-logs', '.heartbeat');
+const STOPPED_PATH = appPath('logs', 'event-logs', '.stopped');
 const HEARTBEAT_INTERVAL = 30_000;
 const ROTATION_INTERVAL = 60 * 60 * 1000; // 1 hour
 const STALE_THRESHOLD_MS = 2 * 60 * 1000; // 2 minutes
 
 export async function startCrashRecovery(): Promise<() => void> {
+  const askedToStop = await fs.unlink(STOPPED_PATH).then(() => true, () => false);
+
   // Check for stale heartbeat (unclean shutdown)
   try {
     const stat = await fs.stat(HEARTBEAT_PATH);
     const ageMs = Date.now() - stat.mtimeMs;
-    if (ageMs > STALE_THRESHOLD_MS) {
+    if (!askedToStop && ageMs > STALE_THRESHOLD_MS) {
       console.warn(`[DevFlow] Crash recovery: stale heartbeat detected (${Math.round(ageMs / 1000)}s old)`);
 
       const forensic: Record<string, string> = {};
@@ -93,7 +97,16 @@ export async function startCrashRecovery(): Promise<() => void> {
   await doRotation();
   const rotationTimer = setInterval(doRotation, ROTATION_INTERVAL);
 
+  // Written at once: the process may exit before anything asynchronous finishes.
+  const markStopped = () => {
+    try { writeFileSync(STOPPED_PATH, new Date().toISOString() + '\n', 'utf-8'); } catch { /* non-fatal */ }
+  };
+  process.on('SIGINT', markStopped);
+  process.on('SIGTERM', markStopped);
+
   return () => {
+    process.off('SIGINT', markStopped);
+    process.off('SIGTERM', markStopped);
     clearInterval(heartbeatTimer);
     clearInterval(rotationTimer);
   };

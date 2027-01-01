@@ -184,6 +184,10 @@ export function seatReadiness(row: { state?: string; start_problem?: string } | 
 
 /** What waitForSeatReady says when the time ran out, as opposed to a seat that said why it will not start. */
 export const START_TIMED_OUT = /did not reach its prompt in time$|could not be confirmed$/;
+/** The seat ended without a reason of its own (seatReadiness above), because the manager or the PC restarted or its folder share was down. */
+export const SEAT_WENT_AWAY = /^the seat ended while starting$|^the session manager no longer holds the seat$|its folder cannot be read/;
+/** The one refusal of `seat.start` that no later try can change by itself. */
+export const RUNTIME_MISSING = /program is not installed here/;
 
 /** Wait (up to `timeoutMs` without progress, or `maxTimeoutMs` overall while loading history) until the started seat is ready or has said why it will not be. Returns null when ready, else a sentence for the caller. */
 export async function waitForSeatReady(seatId: string, opts: { host?: string | null; timeoutMs?: number; maxTimeoutMs?: number; stepMs?: number; onReady?: (seat: { codex?: { thread_id?: string }; session_ref?: string | null }) => void } = {}): Promise<string | null> {
